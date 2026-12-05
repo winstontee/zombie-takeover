@@ -1,6 +1,7 @@
 package com.zombietakeover.world;
 
 import com.zombietakeover.city.CityLayout;
+import com.zombietakeover.city.HousePlan;
 import com.zombietakeover.city.Lot;
 import com.zombietakeover.registry.ModBlocks;
 import net.minecraft.world.level.block.Block;
@@ -42,8 +43,9 @@ public final class CityBuilder {
         Lot lot = layout.lotAt(x, z);
         if (lot == null) return road(dy);
         int lx = x - lot.minX(), lz = z - lot.minZ();
+        if (lot.type() == com.zombietakeover.city.LotType.HOUSE) return house(lot, lx, dy, lz);
         Block b = switch (lot.type()) {
-            case HOUSE -> house(lot, lx, dy, lz);
+            case HOUSE -> null;
             case MARKET -> market(layout, lot, x, z, lx, dy, lz);
             case DEPOT -> depot(layout, lot, x, z, lx, dy, lz);
             case GUARD_POST -> guardPost(lx, dy, lz);
@@ -58,25 +60,31 @@ public final class CityBuilder {
         return dy == -1 ? Blocks.GRAY_CONCRETE.defaultBlockState() : null;
     }
 
-    private static Block house(Lot lot, int lx, int dy, int lz) {
+    private static BlockState house(Lot lot, int lx, int dy, int lz) {
         int lo = 3, hi = 16;
         boolean inFoot = lx >= lo && lx <= hi && lz >= lo && lz <= hi;
-        if (!inFoot) return dy == -1 && (lz == 0 || lz == 19 || lx == 0 || lx == 19) ? Blocks.STONE_SLAB : null;
-        int stories = 1 + Math.floorMod(lot.index() * 7, 3) / 2; // 1 or 2 stories
-        int roof = stories * 4;
+        if (!inFoot) return dy == -1 && (lz == 0 || lz == 19 || lx == 0 || lx == 19) ? Blocks.STONE_SLAB.defaultBlockState() : null;
+        int roof = HousePlan.roof(lot);
         boolean edge = lx == lo || lx == hi || lz == lo || lz == hi;
         boolean corner = (lx == lo || lx == hi) && (lz == lo || lz == hi);
-        if (dy == -1) return Blocks.OAK_PLANKS;
-        if (dy == roof) return Blocks.DARK_OAK_PLANKS;
+        if (dy == -1) return Blocks.OAK_PLANKS.defaultBlockState();
+        if (dy == roof) return Blocks.DARK_OAK_PLANKS.defaultBlockState();
         if (dy > roof) return null;
-        if (dy == 4 && stories == 2) return Blocks.SPRUCE_PLANKS; // upper floor
-        if (!edge) return null;
-        if (corner) return Blocks.STRIPPED_OAK_LOG;
+        if (dy == 4 && HousePlan.twoStorey(lot)) { // upper floor, open above the stairs
+            if (!edge && HousePlan.isStairHole(lot, lx, lz)) return null;
+            if (!edge) {
+                BlockState step = HouseInterior.blockAt(lot, lx, dy, lz);
+                if (step != null) return step;
+            }
+            return Blocks.SPRUCE_PLANKS.defaultBlockState();
+        }
+        if (!edge) return HouseInterior.blockAt(lot, lx, dy, lz);
+        if (corner) return Blocks.STRIPPED_OAK_LOG.defaultBlockState();
         int floorDy = dy % 4;
         // Door on the road-facing (north) side.
         if (lz == lo && (lx == 9 || lx == 10) && dy <= 1) return null;
-        if (floorDy == 2 && (lx + lz) % 3 == 0) return Blocks.GLASS_PANE;
-        return HOUSE_WALLS[Math.floorMod(lot.index() * 31, HOUSE_WALLS.length)];
+        if (floorDy == 2 && (lx + lz) % 3 == 0) return Blocks.GLASS_PANE.defaultBlockState();
+        return HOUSE_WALLS[Math.floorMod(lot.index() * 31, HOUSE_WALLS.length)].defaultBlockState();
     }
 
     private static Block market(CityLayout layout, Lot lot, int x, int z, int lx, int dy, int lz) {
