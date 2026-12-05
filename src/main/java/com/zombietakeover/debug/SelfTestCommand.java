@@ -9,7 +9,11 @@ import com.zombietakeover.city.LotType;
 import com.zombietakeover.entity.Civilian;
 import com.zombietakeover.entity.Guard;
 import com.zombietakeover.entity.ZombieFollower;
+import com.zombietakeover.match.Furnisher;
 import com.zombietakeover.match.MatchManager;
+import com.zombietakeover.city.HousePlan;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import com.zombietakeover.registry.ModBlocks;
 import com.zombietakeover.registry.ModEntities;
 import com.zombietakeover.world.CityBuilder;
@@ -55,6 +59,17 @@ public final class SelfTestCommand {
         if (!ok) failures++;
         LOG.info(line);
         if (src.getEntity() != null) src.sendSystemMessage(Component.literal(line));
+    }
+
+    /** Can a mob standing at lot cell {@code from} plan a complete path to lot cell {@code to}? */
+    private static boolean reachable(Civilian walker, Lot l, int[] from, int[] to, StringBuilder why) {
+        BlockPos f = Furnisher.at(l, from);
+        walker.moveTo(f.getX() + 0.5, f.getY(), f.getZ() + 0.5, 0, 0);
+        var path = walker.getNavigation().createPath(Furnisher.at(l, to), 0);
+        if (path != null && path.canReach()) return true;
+        why.append(" lot").append(l.index()).append(" ").append(java.util.Arrays.toString(from)).append("->").append(java.util.Arrays.toString(to))
+                .append(path == null ? "=null" : "=ends@" + path.getEndNode().asBlockPos().subtract(Furnisher.at(l, new int[]{0, 0, 0})).toShortString());
+        return false;
     }
 
     private static int start(CommandSourceStack src) {
@@ -110,23 +125,52 @@ public final class SelfTestCommand {
             }
         }
         check(src, total > 0 && missing == 0, "crates_generated", missing + " of " + total + " crates missing");
-        int chests = 0, filled = 0;
-        for (Lot lot : m.layout().lots()) {
-            BlockPos cp = MatchManager.chestPos(lot);
-            if (cp == null) continue;
-            chests++;
-            if (level.getBlockEntity(cp) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest && chest.getLootTable() != null) filled++;
+        // v0.3 houses: furniture, stairs, chests, residents.
+        List<BlockPos> containers = Furnisher.chestPositions(m.layout());
+        int unfilled = 0;
+        for (BlockPos cp : containers) {
+            if (!(level.getBlockEntity(cp) instanceof RandomizableContainerBlockEntity r) || r.getLootTable() == null) unfilled++;
         }
-        check(src, chests > 0 && filled == chests, "loot_chests_placed", filled + " of " + chests + " chests have loot");
-        // Roll one house chest and one tower chest for real: a missing or broken loot table would leave them empty.
-        for (LotType kind : new LotType[]{LotType.HOUSE, LotType.GUARD_POST}) {
-            Lot lot = m.layout().lots().stream().filter(l -> l.type() == kind && MatchManager.chestPos(l) != null).findFirst().orElse(null);
-            boolean hasItems = false;
-            if (lot != null && level.getBlockEntity(MatchManager.chestPos(lot)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-                chest.unpackLootTable(null);
-                hasItems = !chest.isEmpty();
+        check(src, containers.size() >= 75, "chest_count", containers.size() + " lootable containers");
+        check(src, unfilled == 0, "loot_chests_placed", unfilled + " of " + containers.size() + " containers have no loot");
+        List<Lot> houses = m.layout().lots().stream().filter(l -> l.type() == LotType.HOUSE).toList();
+        long noChest = houses.stream().filter(l -> !level.getBlockState(Furnisher.at(l, HousePlan.chestSpots(l).get(0))).is(Blocks.CHEST)).count();
+        check(src, noChest == 0, "every_house_has_chest", noChest + " houses without a kitchen chest");
+        List<Lot> twoStorey = houses.stream().filter(HousePlan::twoStorey).toList();
+        long noStairs = twoStorey.stream().filter(l -> !level.getBlockState(Furnisher.at(l, HousePlan.stairSteps(l).get(0))).is(Blocks.OAK_STAIRS)).count();
+        check(src, !twoStorey.isEmpty() && noStairs == 0, "stairs_built", noStairs + " of " + twoStorey.size() + " two-storey houses lack stairs");
+        int residents = m.residentsAtStart();
+        check(src, residents >= Math.round(Config.STARTING_CIVILIANS.get() * 0.6) - 1, "civilians_indoors",
+                residents + " of " + Config.STARTING_CIVILIANS.get() + " started indoors");
+        int unreachable = 0, tried = 0;
+        StringBuilder why = new StringBuilder();
+        Civilian walker = ModEntities.CIVILIAN.get().create(level);
+        walker.setOnGround(true); // ground navigation won't plan for a mob that isn't standing anywhere
+        // Upstairs trips are routed via the foot of the stairs (see LootChestGoal), so test both legs.
+        for (Lot l : twoStorey.subList(0, Math.min(5, twoStorey.size()))) {
+            for (int[] c : HousePlan.chestSpots(l)) {
+                int[] from = c[1] == 0 ? new int[]{9, 0, 1} : HousePlan.stairFoot();
+                tried++;
+                if (!reachable(walker, l, from, new int[]{c[0] + 1, c[1], c[2]}, why)) unreachable++;
             }
-            check(src, hasItems, "loot_rolls_" + kind.name().toLowerCase(), "chest in lot " + (lot == null ? "none" : lot.index()) + " rolled empty");
+            tried++;
+            if (!reachable(walker, l, new int[]{9, 0, 1}, HousePlan.stairFoot(), why)) unreachable++;
+        }
+        check(src, tried > 0 && unreachable == 0, "chests_reachable", unreachable + " of " + tried + " chests unreachable from the door:" + why);
+        // Roll real loot from each table: a missing or broken table would leave the container empty.
+        Lot firstTwo = twoStorey.isEmpty() ? houses.get(0) : twoStorey.get(0);
+        Lot post = m.layout().lots().stream().filter(l -> l.type() == LotType.GUARD_POST).findFirst().orElseThrow();
+        Lot market = m.layout().lots().stream().filter(l -> l.type() == LotType.MARKET).findFirst().orElseThrow();
+        BlockPos[] rolls = {Furnisher.at(firstTwo, HousePlan.chestSpots(firstTwo).get(0)), Furnisher.at(firstTwo, HousePlan.chestSpots(firstTwo).get(1)),
+                Furnisher.towerChest(post), Furnisher.marketChest(market)};
+        String[] names = {"kitchen", "bedroom", "guard_post", "market"};
+        for (int i = 0; i < rolls.length; i++) {
+            boolean hasItems = false;
+            if (level.getBlockEntity(rolls[i]) instanceof RandomizableContainerBlockEntity r) {
+                r.unpackLootTable(null);
+                hasItems = !r.isEmpty();
+            }
+            check(src, hasItems, "loot_rolls_" + names[i], "container at " + rolls[i].toShortString() + " rolled empty");
         }
         // Guards may already have shot some starting zombies, and zombies may already have infected people.
         int roamers = m.followerCount();

@@ -27,7 +27,7 @@ public class Civilian extends PathfinderMob {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 16.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.23)
-                .add(Attributes.FOLLOW_RANGE, 16.0);
+                .add(Attributes.FOLLOW_RANGE, 32.0); // path budget is 16 nodes per block of range: enough to find the stairs
     }
 
     @Override

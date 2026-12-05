@@ -40,6 +40,8 @@ class HousePlanTest {
             assertEquals(15, steps.get(i)[0]);
         }
         assertEquals(4, steps.get(steps.size() - 1)[1]);
+        int[] foot = HousePlan.stairFoot();
+        assertArrayEquals(new int[]{15, 0, steps.get(0)[2] + 1}, foot, "foot is just south of the bottom step");
         assertTrue(HousePlan.stairSteps(house(false)).isEmpty());
     }
 

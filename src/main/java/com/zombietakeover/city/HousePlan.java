@@ -35,6 +35,9 @@ public final class HousePlan {
         return twoStorey(lot) ? List.of(STAIRS) : List.of();
     }
 
+    /** Where to stand before climbing: one cell south of the bottom step. */
+    public static int[] stairFoot() { return new int[]{15, 0, 13}; }
+
     /** Cells of the upper floor (dy 4) left open above the lower stair steps. */
     public static boolean isStairHole(Lot lot, int lx, int lz) {
         return twoStorey(lot) && lx == 15 && lz >= 9 && lz <= 12;

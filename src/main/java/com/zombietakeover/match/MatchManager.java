@@ -3,6 +3,7 @@ package com.zombietakeover.match;
 import com.zombietakeover.Config;
 import com.zombietakeover.ZombieTakeover;
 import com.zombietakeover.city.CityLayout;
+import com.zombietakeover.city.HousePlan;
 import com.zombietakeover.city.Lot;
 import com.zombietakeover.city.LotType;
 import com.zombietakeover.entity.Civilian;
@@ -71,8 +72,6 @@ public class MatchManager extends SavedData {
     private static final String NAME = "zombietakeover_match";
     private static final ResourceLocation HEALTH_ID = ZombieTakeover.id("zombie_health");
     private static final ResourceLocation ATTACK_ID = ZombieTakeover.id("zombie_attack");
-    public static final ResourceKey<LootTable> HOUSE_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ZombieTakeover.id("chests/house"));
-    public static final ResourceKey<LootTable> ARMORY_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ZombieTakeover.id("chests/guard_post"));
     static final int COUNT_GRACE_TICKS = 100;
 
     private final ServerLevel level;
@@ -83,6 +82,7 @@ public class MatchManager extends SavedData {
     private final MatchState state;
     private final MatchStats stats = new MatchStats();
     private boolean populated;
+    private int residentsAtStart;
     private int waveTimer;
     private int waveCount;
     private int zombies;
@@ -145,6 +145,9 @@ public class MatchManager extends SavedData {
     public int humans() { return humans; }
 
     public boolean populated() { return populated; }
+
+    /** How many starting civilians were placed inside houses (not saved; selftest only). */
+    public int residentsAtStart() { return residentsAtStart; }
 
     public Team team(Player p) { return stats.team(p.getUUID()); }
 
@@ -292,7 +295,7 @@ public class MatchManager extends SavedData {
         loadCity();
         if (!populated) {
             populate();
-            placeChests();
+            Furnisher.furnish(level, layout, level.getRandom());
             populated = true;
         }
         state.start();
@@ -317,10 +320,21 @@ public class MatchManager extends SavedData {
         List<Lot> houses = lotsOf(LotType.HOUSE);
         List<Lot> posts = lotsOf(LotType.GUARD_POST);
         List<Lot> depotLots = lotsOf(LotType.DEPOT);
-        for (int i = 0; i < Config.STARTING_CIVILIANS.get(); i++) {
-            Lot lot = houses.get(rng.nextInt(houses.size()));
-            int lx = rng.nextInt(20), lz = rng.nextBoolean() ? rng.nextInt(3) : 17 + rng.nextInt(3);
-            spawnCivilian(lot.minX() + lx + 0.5, lot.minZ() + lz + 0.5);
+        // Most people are at home: one per house first, then the rest of the indoor share at random.
+        int total = Config.STARTING_CIVILIANS.get();
+        int indoors = Math.round(total * 0.6f);
+        residentsAtStart = 0;
+        for (int i = 0; i < total; i++) {
+            Lot lot = i < houses.size() ? houses.get(i) : houses.get(rng.nextInt(houses.size()));
+            if (i < indoors) {
+                List<int[]> spots = HousePlan.indoorSpots(lot);
+                int[] s = spots.get(rng.nextInt(spots.size()));
+                spawnCivilian(lot.minX() + s[0] + 0.5, CityBuilder.FLOOR_Y + s[1], lot.minZ() + s[2] + 0.5);
+                residentsAtStart++;
+            } else {
+                int lx = rng.nextInt(20), lz = rng.nextBoolean() ? rng.nextInt(3) : 17 + rng.nextInt(3);
+                spawnCivilian(lot.minX() + lx + 0.5, CityBuilder.FLOOR_Y, lot.minZ() + lz + 0.5);
+            }
         }
         for (int i = 0; i < Config.STARTING_GUARDS.get(); i++) {
             boolean atDepot = i % 2 == 1 && !depotLots.isEmpty();
@@ -340,27 +354,6 @@ public class MatchManager extends SavedData {
         }
     }
 
-    /** Loot chests: inside about half the houses and in every guard tower. */
-    private void placeChests() {
-        for (Lot lot : layout.lots()) {
-            BlockPos pos = chestPos(lot);
-            if (pos == null) continue;
-            level.setBlock(pos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), 2);
-            if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-                chest.setLootTable(lot.type() == LotType.GUARD_POST ? ARMORY_LOOT : HOUSE_LOOT, level.getRandom().nextLong());
-            }
-        }
-    }
-
-    /** Where a lot's loot chest goes, or null if it has none. */
-    public static @Nullable BlockPos chestPos(Lot lot) {
-        return switch (lot.type()) {
-            case HOUSE -> lot.index() % 2 == 0 ? new BlockPos(lot.minX() + 4, CityBuilder.FLOOR_Y, lot.minZ() + 15) : null;
-            case GUARD_POST -> new BlockPos(lot.minX() + 11, CityBuilder.FLOOR_Y, lot.minZ() + 11);
-            default -> null;
-        };
-    }
-
     private List<Lot> lotsOf(LotType type) {
         return layout.lots().stream().filter(l -> l.type() == type).toList();
     }
@@ -370,11 +363,13 @@ public class MatchManager extends SavedData {
         return lots.get(level.getRandom().nextInt(lots.size()));
     }
 
-    private void spawnCivilian(double x, double z) {
+    private void spawnCivilian(double x, double z) { spawnCivilian(x, CityBuilder.FLOOR_Y, z); }
+
+    private void spawnCivilian(double x, double y, double z) {
         Civilian c = ModEntities.CIVILIAN.get().create(level);
         if (c == null) return;
         c.setVariant(level.getRandom().nextInt(Civilian.VARIANTS));
-        c.moveTo(x, CityBuilder.FLOOR_Y, z, level.getRandom().nextFloat() * 360f, 0);
+        c.moveTo(x, y, z, level.getRandom().nextFloat() * 360f, 0);
         level.addFreshEntity(c);
     }
 
