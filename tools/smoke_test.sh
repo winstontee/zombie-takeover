@@ -21,6 +21,8 @@ cp $LOG run-server/smoke-2.log
 S2=$(grep -o 'STATUS city=true.*' run-server/smoke-2.log | tail -1)
 echo "after restart: $S2"
 echo "$S2" | grep -q "started=true populated=true" || fail "match did not persist across restart"
+# selftest_ai smashes the turret last: it must stay gone (and not respawn) after the restart.
+echo "$S2" | grep -q "turrets=0 turret=DESTROYED" || fail "a smashed antidote turret came back after restart"
 H2=$(echo "$S2" | grep -o 'humans=[0-9]*' | cut -d= -f2)
 [[ -n "$H1" && -n "$H2" && "$H2" -le "$H1" ]] || fail "population changed on restart ($H1 -> $H2)"
 

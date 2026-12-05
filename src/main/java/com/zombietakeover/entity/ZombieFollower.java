@@ -1,6 +1,7 @@
 package com.zombietakeover.entity;
 
 import com.zombietakeover.entity.ai.HerdGoal;
+import com.zombietakeover.match.MatchManager;
 import com.zombietakeover.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 /** An infected person. Drifts with the herd, and hunts anyone human it sees. */
 public class ZombieFollower extends PathfinderMob {
     static final double ALERT_RADIUS = 16.0;
+    static final double TURRET_SMASH_RANGE = 12.0;
     private boolean alerted;
 
     public ZombieFollower(EntityType<? extends ZombieFollower> type, Level level) {
@@ -50,17 +52,23 @@ public class ZombieFollower extends PathfinderMob {
 
         targetSelector.addGoal(1, new HurtByTargetGoal(this, ZombieFollower.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 5, true, false, Sides::isHuman));
+        // While the antidote turret is firing, zombies close to it go smash it.
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AntidoteTurret.class, 10, true, false,
+                t -> MatchManager.turretOnline(level()) && distanceTo(t) <= TURRET_SMASH_RANGE));
     }
 
     /**
-     * Let go of a target that is gone, dead or no longer human (infected, cured to the other side). Targets handed
+     * Let go of a target that is gone, dead or no longer human (infected, cured to the other side), or of the
+     * turret once it stops firing. Targets handed
      * over by a herd alert have no target goal to clear them, so without this the zombie would stand still for good.
      */
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         LivingEntity t = getTarget();
-        if (t != null && (t.isRemoved() || !Sides.isHuman(t))) setTarget(null);
+        if (t == null) return;
+        boolean keep = t instanceof AntidoteTurret ? MatchManager.turretOnline(level()) : Sides.isHuman(t);
+        if (t.isRemoved() || !keep) setTarget(null);
     }
 
     /** When this zombie spots a person, idle herd-mates within 16 blocks go for them too (one hop, no chain). */

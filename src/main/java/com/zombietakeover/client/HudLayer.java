@@ -36,6 +36,14 @@ public final class HudLayer {
         add(lines, colors, Component.translatable("hud.zombietakeover.people", m.humans()), zombiesAhead ? 0x88AABB : 0x5BC8F5);
         add(lines, colors, Component.translatable("hud.zombietakeover.depots", m.depotsLeft(), m.depotsTotal()), 0xFFFF55);
         add(lines, colors, Component.translatable("hud.zombietakeover.markets", m.marketsLeft(), m.marketsTotal()), 0xFFFF55);
+        var turret = ClientMatchData.turretPhase();
+        add(lines, colors, Component.translatable("hud.zombietakeover.turret_" + turret.name().toLowerCase(java.util.Locale.ROOT), m.turretSecondsLeft()),
+                switch (turret) {
+                    case ONLINE -> 0x55FFFF;
+                    case COOLDOWN -> 0x88AABB;
+                    case DESTROYED -> 0xAA5555;
+                    default -> 0xAAAAAA;
+                });
         List<BoardEntry> board = m.board();
         if (!board.isEmpty()) {
             add(lines, colors, Component.translatable("hud.zombietakeover.top"), 0xAAAAAA);

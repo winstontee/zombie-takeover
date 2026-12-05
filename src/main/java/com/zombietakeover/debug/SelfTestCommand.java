@@ -21,6 +21,7 @@ import com.zombietakeover.registry.ModEntities;
 import com.zombietakeover.world.CityBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import com.zombietakeover.entity.AntidoteDart;
 import com.zombietakeover.entity.Sides;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +43,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted;
+    private static int curesBeforeDart;
     private static double[] herdCentre;
     private static BlockPos armingChest;
 
@@ -153,6 +155,69 @@ public final class SelfTestCommand {
         level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
     }
 
+    /**
+     * The antidote gun. Momentum is driven through the match and put straight back, so the real turret never fires
+     * on the AI arenas (all of them are within its range). A separate test turret on a sky platform fires one real
+     * dart at a zombie that stands still; selftest_ai checks it became a person.
+     */
+    private static void turretTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        check(src, m.turretCount() == 1, "turret_spawned", m.turretCount() + " turrets");
+        var mo = m.momentum();
+        var phase = mo.phase();
+        long endsAt = mo.phaseEndsAt();
+        long[] recent = mo.recent();
+        for (int i = 0; i < 8; i++) m.recordInfection();
+        var now = mo.update(m.state().elapsedTicks());
+        check(src, phase == com.zombietakeover.match.Momentum.Phase.OFFLINE && now == com.zombietakeover.match.Momentum.Phase.ONLINE,
+                "turret_goes_online", "phase " + phase + " -> " + now + " after 8 infections");
+        // Hold the real turret in cooldown through the AI phase: the live match's own infections would otherwise
+        // switch it on, and every AI arena is within its range.
+        mo.restore(com.zombietakeover.match.Momentum.Phase.COOLDOWN, m.state().elapsedTicks() + 90 * 20, new long[0]);
+
+        int py = CityBuilder.FLOOR_Y + 60, x0 = 40, z0 = 40;
+        var box = new net.minecraft.world.phys.AABB(x0 - 1, py - 1, z0 - 1, x0 + 10, py + 3, z0 + 3);
+        level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box).forEach(net.minecraft.world.entity.Entity::discard);
+        for (int x = x0 - 1; x <= x0 + 10; x++) for (int z = z0 - 1; z <= z0 + 3; z++) level.setBlock(new BlockPos(x, py - 1, z), Blocks.GLASS.defaultBlockState(), 2);
+        var gun = spawnStill(level, ModEntities.ANTIDOTE_TURRET.get().create(level), x0 + 0.5, py, z0 + 1.5);
+        ZombieFollower darted = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 7.5, py, z0 + 1.5);
+        arenaDarted = darted.getUUID();
+        curesBeforeDart = m.stats().cures();
+        gun.fireAt(darted);
+        gun.discard();
+
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-00000000da27"), "zt_selftest_dart");
+        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
+        m.stats().join(fake.getUUID(), "zt_selftest_dart");
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.ZOMBIE);
+        fake.removeAllEffects();
+        AntidoteDart.hitZombie(level, gun, fake);
+        boolean slowed = fake.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+        check(src, m.stats().team(fake.getUUID()) == com.zombietakeover.match.Team.ZOMBIE && slowed, "dart_spares_player_team",
+                "team=" + m.stats().team(fake.getUUID()) + " slowed=" + slowed);
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
+    }
+
+    /** Last of all: only zombies can hurt the real turret, and smashing it ends it for the match. */
+    private static void smashTurret(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        var turrets = level.getEntities(ModEntities.ANTIDOTE_TURRET.get(), net.minecraft.world.entity.Mob::isAlive);
+        if (turrets.isEmpty()) {
+            check(src, false, "turret_smashable", "no turret to smash");
+            return;
+        }
+        var t = turrets.get(0);
+        int py = CityBuilder.FLOOR_Y + 60;
+        Civilian person = spawnStill(level, ModEntities.CIVILIAN.get().create(level), 50.5, py, 60.5);
+        ZombieFollower smasher = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), 52.5, py, 60.5);
+        float before = t.getHealth();
+        t.hurt(level.damageSources().mobAttack(person), 50f);
+        boolean spared = t.getHealth() == before;
+        t.hurt(level.damageSources().mobAttack(smasher), 10_000f);
+        person.discard();
+        smasher.discard();
+        check(src, spared && !t.isAlive() && m.turretPhase() == com.zombietakeover.match.Momentum.Phase.DESTROYED && m.turretDestroyedAt() >= 0,
+                "turret_smashable", "person's hit ignored=" + spared + " dead=" + !t.isAlive() + " phase=" + m.turretPhase());
+    }
+
     /** Why the arming test's looter may not have reached its chest. */
     private static String looterState(ServerLevel level) {
         if (!(level.getEntity(arenaLooter) instanceof Civilian c) || !c.isAlive()) return "looter gone (infected or dead)";
@@ -198,7 +263,8 @@ public final class SelfTestCommand {
         m.recount();
         String line = "STATUS city=true started=" + m.state().started() + " populated=" + m.populated()
                 + " zombies=" + m.zombies() + " humans=" + m.humans() + " ticksLeft=" + m.state().ticksLeft()
-                + " depotsLeft=" + m.state().sitesLeft(LotType.DEPOT) + " result=" + m.state().result();
+                + " depotsLeft=" + m.state().sitesLeft(LotType.DEPOT) + " result=" + m.state().result()
+                + " turrets=" + m.turretCount() + " turret=" + m.turretPhase();
         LOG.info(line);
         if (src.getEntity() != null) src.sendSystemMessage(Component.literal(line));
         return 1;
@@ -385,6 +451,7 @@ public final class SelfTestCommand {
         arenaLooter = looter.getUUID();
         herdTest(src, level);
         antidoteTest(src, level, m);
+        turretTest(src, level, m);
         Lot plaza3 = m.layout().lots().stream().filter(l -> l.type() == LotType.PLAZA).skip(2).findFirst().orElseThrow();
         Civilian fighter = ModEntities.CIVILIAN.get().create(level);
         fighter.moveTo(plaza3.minX() + 3.5, y, plaza3.minZ() + 3.5, 0, 0);
@@ -428,6 +495,14 @@ public final class SelfTestCommand {
         var widow = level.getEntity(arenaWidow);
         check(src, widow instanceof ZombieFollower w && w.getTarget() == null, "stale_target_dropped",
                 "zombie still targets " + (widow instanceof ZombieFollower w ? w.getTarget() : "(missing zombie)"));
+        MatchManager tm = MatchManager.get(level);
+        var dartedNow = level.getEntity(arenaDarted);
+        boolean personThere = !level.getEntitiesOfClass(Civilian.class,
+                new net.minecraft.world.phys.AABB(40 + 7.5, CityBuilder.FLOOR_Y + 60, 40 + 1.5, 40 + 7.5, CityBuilder.FLOOR_Y + 60, 40 + 1.5).inflate(1.5)).isEmpty();
+        check(src, tm != null && dartedNow == null && personThere && tm.stats().cures() == curesBeforeDart + 1, "dart_cures_zombie",
+                "zombie still there=" + (dartedNow != null) + " civilian there=" + personThere
+                        + " cures " + curesBeforeDart + "->" + (tm == null ? "?" : tm.stats().cures()));
+        if (tm != null) smashTurret(src, level, tm);
         LOG.info("SELFTEST_AI DONE");
         return 1;
     }

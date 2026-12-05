@@ -266,6 +266,20 @@ def feral_cat_skin():
     save(img, "entity", "feral_cat.png")
 
 
+def turret_skin():
+    """64x64 for TurretModel: base (0,0) 48x16, post (0,16) 16x12, housing (16,16) 32x13, barrel (0,32) 20x10."""
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    noisy(img, (0, 0, 48, 16), (70, 75, 82), 8)          # dark steel base
+    for x in range(0, 48, 6):                             # bolts along the rim
+        img.putpixel((x + 2, 13), (40, 42, 46, 255))
+    noisy(img, (0, 16, 16, 28), (120, 125, 132), 8)       # grey post
+    noisy(img, (16, 16, 48, 29), (225, 230, 235), 6)      # white housing
+    noisy(img, (16, 24, 48, 26), (60, 215, 210), 10)      # cyan antidote stripe
+    noisy(img, (0, 32, 20, 42), (50, 52, 58), 6)          # barrel
+    noisy(img, (0, 32, 4, 34), (70, 230, 220), 10)        # glowing muzzle end
+    save(img, "entity", "antidote_turret.png")
+
+
 def main():
     skins()
     item_rifle()
@@ -282,6 +296,7 @@ def main():
     item_antidote()
     item_dart()
     feral_cat_skin()
+    turret_skin()
     logo(400, os.path.join(os.path.dirname(__file__), "..", "curseforge", "logo.png"))
     print("textures written")
 

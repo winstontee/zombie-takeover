@@ -58,6 +58,16 @@ public final class MinimapLayer {
             }
         }
 
+        // The antidote gun: a cyan square in the middle, pulsing while it fires.
+        var turret = ClientMatchData.turretPhase();
+        if (turret != com.zombietakeover.match.Momentum.Phase.DESTROYED) {
+            boolean online = turret == com.zombietakeover.match.Momentum.Phase.ONLINE;
+            int r = online ? 2 + (int) ((mc.level.getGameTime() / 4) % 3) : 1;
+            int tx = px(x0, 0.5, min, s), ty = px(y0, 0.5, min, s);
+            if (online) g.fill(tx - r - 1, ty - r - 1, tx + r + 1, ty + r + 1, 0xFF000000);
+            g.fill(tx - r, ty - r, tx + r, ty + r, online ? 0xFF55FFFF : 0xFF3A8A8A);
+        }
+
         // Nearby people and zombies.
         for (Entity e : mc.level.entitiesForRendering()) {
             if (e == mc.player || e.distanceToSqr(mc.player) > MOB_RADIUS * MOB_RADIUS) continue;

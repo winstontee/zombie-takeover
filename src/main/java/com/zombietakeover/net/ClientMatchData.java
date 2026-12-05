@@ -37,6 +37,12 @@ public final class ClientMatchData {
         return Team.NONE;
     }
 
+    public static com.zombietakeover.match.Momentum.Phase turretPhase() {
+        MatchSyncPayload p = latest;
+        var phases = com.zombietakeover.match.Momentum.Phase.values();
+        return p == null ? phases[0] : phases[Math.floorMod(p.turretPhase(), phases.length)];
+    }
+
     public static void clear() {
         latest = null;
         layout = null;

@@ -20,6 +20,16 @@ public final class Config {
             .comment("Players spawn at least this many blocks from every other player, when there's room.").defineInRange("spawnMinPlayerDistance", 40, 0, 200);
     public static final ModConfigSpec.IntValue CIVILIAN_LOOT_CHANCE = B
             .comment("An unarmed civilian with no zombie near has a 1-in-N chance each tick to go search a chest for a weapon.").defineInRange("civilianLootChance", 200, 1, 10000);
+    public static final ModConfigSpec.IntValue TURRET_INFECTIONS_TRIGGER = B
+            .comment("The antidote turret comes online when this many people are infected within the window.").defineInRange("turretInfectionsTrigger", 8, 1, 100);
+    public static final ModConfigSpec.IntValue TURRET_WINDOW_SECONDS = B
+            .comment("The window, in seconds, that infections are counted over to switch the turret online.").defineInRange("turretWindowSeconds", 60, 5, 600);
+    public static final ModConfigSpec.IntValue TURRET_ONLINE_SECONDS = B
+            .comment("How long the turret fires once online.").defineInRange("turretOnlineSeconds", 45, 5, 600);
+    public static final ModConfigSpec.IntValue TURRET_COOLDOWN_SECONDS = B
+            .comment("How long the turret cools down before infections can switch it online again.").defineInRange("turretCooldownSeconds", 60, 0, 1200);
+    public static final ModConfigSpec.IntValue TURRET_HEALTH = B
+            .comment("Antidote turret health. Only zombies can damage it.").defineInRange("turretHealth", 150, 10, 2000);
     public static final ModConfigSpec.IntValue MARKETS = B
             .comment("Food markets in a newly generated city.").defineInRange("markets", 3, 1, 10);
     public static final ModConfigSpec.IntValue DEPOTS = B

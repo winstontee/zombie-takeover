@@ -6,6 +6,7 @@ import com.zombietakeover.city.CityLayout;
 import com.zombietakeover.city.HousePlan;
 import com.zombietakeover.city.Lot;
 import com.zombietakeover.city.LotType;
+import com.zombietakeover.entity.AntidoteTurret;
 import com.zombietakeover.entity.Civilian;
 import com.zombietakeover.entity.Guard;
 import com.zombietakeover.entity.Sides;
@@ -88,6 +89,11 @@ public class MatchManager extends SavedData {
     private int zombies;
     private int humans;
     private boolean announcedEnd;
+    private final Momentum momentum = new Momentum(Config.TURRET_INFECTIONS_TRIGGER.get(), Config.TURRET_WINDOW_SECONDS.get() * 20,
+            Config.TURRET_ONLINE_SECONDS.get() * 20, Config.TURRET_COOLDOWN_SECONDS.get() * 20);
+    /** Match time the turret was destroyed at, or -1 while it stands. */
+    private int turretDestroyedAt = -1;
+    private @Nullable UUID turretId;
     /** Ticks since this manager was created or loaded; counts are unreliable until entities finish loading. */
     private int ticksSinceLoad;
 
@@ -159,6 +165,88 @@ public class MatchManager extends SavedData {
 
     public Team team(Player p) { return stats.team(p.getUUID()); }
 
+    // ================================================================ antidote turret
+
+    public Momentum.Phase turretPhase() { return momentum.phase(); }
+
+    public int turretSecondsLeft() { return (momentum.phaseTicksLeft(state.elapsedTicks()) + 19) / 20; }
+
+    public int turretDestroyedAt() { return turretDestroyedAt; }
+
+    public static boolean turretOnline(Level level) {
+        MatchManager m = get(level);
+        return m != null && m.state.started() && !m.state.finished() && m.momentum.phase() == Momentum.Phase.ONLINE;
+    }
+
+    public Momentum momentum() { return momentum; }
+
+    /** An infection anywhere builds the zombies' momentum toward switching the turret on. */
+    public void recordInfection() {
+        momentum.recordInfection(state.elapsedTicks());
+    }
+
+    private void updateTurret() {
+        Momentum.Phase before = momentum.phase();
+        Momentum.Phase now = momentum.update(state.elapsedTicks());
+        if (now == before) return;
+        if (now == Momentum.Phase.ONLINE) {
+            broadcast(Component.translatable("message.zombietakeover.turret_online", Config.TURRET_ONLINE_SECONDS.get()).withStyle(ChatFormatting.AQUA));
+        } else if (now == Momentum.Phase.COOLDOWN) {
+            broadcast(Component.translatable("message.zombietakeover.turret_cooldown", Config.TURRET_COOLDOWN_SECONDS.get()).withStyle(ChatFormatting.GRAY));
+        }
+        sync();
+        setDirty();
+    }
+
+    /** Spawns the turret at the centre of the plaza; also restores one missing from an older or broken save. */
+    public void spawnTurret() {
+        AntidoteTurret t = ModEntities.ANTIDOTE_TURRET.get().create(level);
+        if (t == null) return;
+        t.moveTo(0.5, CityBuilder.FLOOR_Y, 0.5, 180f, 0);
+        t.setUp(Config.TURRET_HEALTH.get());
+        level.addFreshEntity(t);
+        turretId = t.getUUID();
+        setDirty();
+    }
+
+    /**
+     * Exactly one turret while it hasn't been destroyed: spawn one if it's missing (an older save, or it never
+     * loaded), and if the saved one turns up late next to a replacement, keep the one we know.
+     */
+    private void keepOneTurret() {
+        List<AntidoteTurret> turrets = new ArrayList<>(level.getEntities(ModEntities.ANTIDOTE_TURRET.get(), Mob::isAlive));
+        if (turrets.isEmpty()) {
+            spawnTurret();
+            return;
+        }
+        AntidoteTurret keep = turrets.stream().filter(t -> t.getUUID().equals(turretId)).findFirst().orElse(turrets.get(0));
+        for (AntidoteTurret t : turrets) if (t != keep) t.discard();
+        if (!keep.getUUID().equals(turretId)) {
+            turretId = keep.getUUID();
+            setDirty();
+        }
+    }
+
+    public int turretCount() {
+        return level.getEntities(ModEntities.ANTIDOTE_TURRET.get(), Mob::isAlive).size();
+    }
+
+    public void onTurretDestroyed() {
+        if (momentum.phase() == Momentum.Phase.DESTROYED) return;
+        momentum.destroy();
+        turretDestroyedAt = state.elapsedTicks();
+        broadcast(Component.translatable("message.zombietakeover.turret_destroyed").withStyle(ChatFormatting.DARK_RED));
+        sync();
+        setDirty();
+    }
+
+    /** A dart turned a zombie mob back into a person. */
+    public void onDartCure() {
+        stats.countCure();
+        recount();
+        setDirty();
+    }
+
     // ================================================================ ticking
 
     public void tick(MinecraftServer server) {
@@ -176,6 +264,10 @@ public class MatchManager extends SavedData {
             for (ServerPlayer p : level.players()) if (isZombiePlayer(p)) p.getFoodData().setFoodLevel(20);
             sync();
             setDirty();
+        }
+        updateTurret();
+        if (ticksSinceLoad > COUNT_GRACE_TICKS && level.getGameTime() % 100 == 0 && momentum.phase() != Momentum.Phase.DESTROYED) {
+            keepOneTurret();
         }
         waveTimer++;
         if (waveTimer >= Config.WAVE_INTERVAL_SECONDS.get() * 20) {
@@ -360,6 +452,7 @@ public class MatchManager extends SavedData {
         if (!populated) {
             populate();
             Furnisher.furnish(level, layout, level.getRandom());
+            spawnTurret();
             populated = true;
         }
         state.start();
@@ -452,6 +545,7 @@ public class MatchManager extends SavedData {
         if ((victim instanceof Civilian || victim instanceof Guard) && byZombie) {
             ZombieFollower.rise(level, victim);
             stats.countInfection();
+            recordInfection();
             level.playSound(null, victim.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.8f, 1.0f);
             if (killer instanceof ServerPlayer p) {
                 stats.addKill(p.getUUID());
@@ -477,6 +571,7 @@ public class MatchManager extends SavedData {
         if (team == Team.HUMAN && killer instanceof LivingEntity lk && Sides.isZombie(lk)) {
             stats.infect(p.getUUID());
             stats.countInfection();
+            recordInfection();
             broadcast(Component.translatable("message.zombietakeover.player_infected", p.getDisplayName()).withStyle(ChatFormatting.DARK_GREEN));
         } else if (team == Team.ZOMBIE) {
             int others = followerCount();
@@ -566,7 +661,7 @@ public class MatchManager extends SavedData {
         int mf = state.sitesTotal(LotType.MARKET) - state.sitesLeft(LotType.MARKET);
         return new MatchEndPayload(state.result().ordinal(), state.elapsedTicks(), zombies, humans,
                 stats.infections(), stats.zombiesDestroyed(), df, state.sitesTotal(LotType.DEPOT), mf, state.sitesTotal(LotType.MARKET),
-                stats.cures(), -1, board());
+                stats.cures(), turretDestroyedAt, board());
     }
 
     // ================================================================ sync
@@ -582,7 +677,7 @@ public class MatchManager extends SavedData {
         return new MatchSyncPayload(state.started(), state.ticksLeft(), zombies, humans,
                 state.sitesLeft(LotType.DEPOT), state.sitesTotal(LotType.DEPOT),
                 state.sitesLeft(LotType.MARKET), state.sitesTotal(LotType.MARKET), state.result().ordinal(),
-                stats.team(p.getUUID()).ordinal(), fallen, board());
+                stats.team(p.getUUID()).ordinal(), momentum.phase().ordinal(), turretSecondsLeft(), fallen, board());
     }
 
     public void sync() {
@@ -623,6 +718,11 @@ public class MatchManager extends SavedData {
         tag.putInt("Infections", stats.infections());
         tag.putInt("ZombiesDestroyed", stats.zombiesDestroyed());
         tag.putInt("Cures", stats.cures());
+        tag.putString("TurretPhase", momentum.phase().name());
+        tag.putLong("TurretPhaseEndsAt", momentum.phaseEndsAt());
+        tag.putLongArray("TurretRecent", momentum.recent());
+        tag.putInt("TurretDestroyedAt", turretDestroyedAt);
+        if (turretId != null) tag.putUUID("TurretId", turretId);
         return tag;
     }
 
@@ -650,6 +750,13 @@ public class MatchManager extends SavedData {
             rows.add(new MatchStats.Entry(row.getUUID("Id"), row.getString("Name"), team, row.getInt("Kills"), row.getInt("Deaths")));
         }
         m.stats.restore(rows, tag.getInt("Infections"), tag.getInt("ZombiesDestroyed"), tag.getInt("Cures"));
+        Momentum.Phase phase = Momentum.Phase.OFFLINE;
+        try {
+            if (tag.contains("TurretPhase")) phase = Momentum.Phase.valueOf(tag.getString("TurretPhase"));
+        } catch (IllegalArgumentException ignored) { }
+        m.momentum.restore(phase, tag.getLong("TurretPhaseEndsAt"), tag.getLongArray("TurretRecent"));
+        m.turretDestroyedAt = tag.contains("TurretDestroyedAt") ? tag.getInt("TurretDestroyedAt") : -1;
+        if (tag.hasUUID("TurretId")) m.turretId = tag.getUUID("TurretId");
         return m;
     }
 }

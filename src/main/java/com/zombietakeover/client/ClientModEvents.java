@@ -44,6 +44,13 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BULLET.get(), ctx -> new ThrownItemRenderer<>(ctx, 0.5f, true));
         event.registerEntityRenderer(ModEntities.PINEAPPLE.get(), ctx -> new ThrownItemRenderer<>(ctx, 1.0f, true));
         event.registerEntityRenderer(ModEntities.FERAL_CAT.get(), FeralCatRenderer::new);
+        event.registerEntityRenderer(ModEntities.ANTIDOTE_TURRET.get(), TurretRenderer::new);
+        event.registerEntityRenderer(ModEntities.ANTIDOTE_DART.get(), ctx -> new ThrownItemRenderer<>(ctx, 0.6f, true));
+    }
+
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(TurretModel.LAYER, TurretModel::createLayer);
     }
 
     @SubscribeEvent

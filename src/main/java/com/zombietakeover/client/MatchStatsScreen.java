@@ -47,6 +47,10 @@ public class MatchStatsScreen extends Screen {
                 {Component.translatable("stats.zombietakeover.infected"), Component.literal(Integer.toString(end.infections()))},
                 {Component.translatable("stats.zombietakeover.destroyed"), Component.literal(Integer.toString(end.zombiesDestroyed()))},
                 {Component.translatable("stats.zombietakeover.cured"), Component.literal(Integer.toString(end.cures()))},
+                {Component.translatable("stats.zombietakeover.turret"), end.turretDestroyedAtTicks() < 0
+                        ? Component.translatable("stats.zombietakeover.turret_standing")
+                        : Component.translatable("stats.zombietakeover.turret_destroyed_at",
+                                String.format("%d:%02d", end.turretDestroyedAtTicks() / 1200, end.turretDestroyedAtTicks() / 20 % 60))},
                 {Component.translatable("stats.zombietakeover.depots"), Component.literal(end.depotsFallen() + " / " + end.depotsTotal())},
                 {Component.translatable("stats.zombietakeover.markets"), Component.literal(end.marketsFallen() + " / " + end.marketsTotal())},
         };

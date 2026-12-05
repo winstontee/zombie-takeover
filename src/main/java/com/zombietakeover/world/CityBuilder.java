@@ -41,7 +41,11 @@ public final class CityBuilder {
         }
         if (!layout.inside(x, z)) return null;
         Lot lot = layout.lotAt(x, z);
-        if (lot == null) return road(dy);
+        if (lot == null) {
+            // The antidote gun stands on a smooth stone pad at the crossing between the four plaza lots.
+            if (dy == -1 && Math.abs(x) <= 1 && Math.abs(z) <= 1) return Blocks.SMOOTH_STONE.defaultBlockState();
+            return road(dy);
+        }
         int lx = x - lot.minX(), lz = z - lot.minZ();
         if (lot.type() == com.zombietakeover.city.LotType.HOUSE) return house(lot, lx, dy, lz);
         Block b = switch (lot.type()) {

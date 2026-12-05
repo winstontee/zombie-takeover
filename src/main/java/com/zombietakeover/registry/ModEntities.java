@@ -32,6 +32,12 @@ public final class ModEntities {
                     .sized(0.4f, 0.4f).clientTrackingRange(6).updateInterval(5).build("pineapple"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.FeralCat>> FERAL_CAT = ENTITIES.register("feral_cat",
             () -> EntityType.Builder.of(com.zombietakeover.entity.FeralCat::new, MobCategory.CREATURE).sized(0.6f, 0.7f).clientTrackingRange(8).build("feral_cat"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.AntidoteTurret>> ANTIDOTE_TURRET = ENTITIES.register("antidote_turret",
+            () -> EntityType.Builder.of(com.zombietakeover.entity.AntidoteTurret::new, MobCategory.MISC).sized(1.0f, 1.2f).eyeHeight(1.0f)
+                    .fireImmune().clientTrackingRange(10).build("antidote_turret"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.AntidoteDart>> ANTIDOTE_DART = ENTITIES.register("antidote_dart",
+            () -> EntityType.Builder.<com.zombietakeover.entity.AntidoteDart>of(com.zombietakeover.entity.AntidoteDart::new, MobCategory.MISC)
+                    .sized(0.2f, 0.2f).clientTrackingRange(6).updateInterval(1).build("antidote_dart"));
 
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
@@ -39,6 +45,7 @@ public final class ModEntities {
         event.put(GUARD.get(), Guard.createAttributes().build());
         event.put(ZOMBIE_FOLLOWER.get(), ZombieFollower.createAttributes().build());
         event.put(FERAL_CAT.get(), com.zombietakeover.entity.FeralCat.createAttributes().build());
+        event.put(ANTIDOTE_TURRET.get(), com.zombietakeover.entity.AntidoteTurret.createAttributes().build());
     }
 
     private ModEntities() {}
