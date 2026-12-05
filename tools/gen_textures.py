@@ -198,6 +198,74 @@ def logo(size, path):
     img.save(path)
 
 
+def item_pineapple():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([4, 6, 11, 15], fill=(200, 150, 40, 255))
+    for y in range(7, 15, 2):            # criss-cross rind
+        for x in range(5, 11, 2):
+            img.putpixel((x + (y // 2) % 2, y), (150, 100, 25, 255))
+    for i, (x0, y0, x1, y1) in enumerate([(7, 1, 8, 6), (5, 2, 7, 6), (8, 2, 10, 6), (6, 0, 7, 3), (9, 0, 10, 3)]):
+        d.rectangle([x0, y0, x1, y1], fill=(60 + 20 * (i % 2), 150, 50, 255))
+    save(img, "item", "pineapple.png")
+
+
+def item_feral_cat():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([3, 7, 12, 15], fill=(150, 120, 80, 255))           # sack
+    d.line([(3, 8), (12, 8)], fill=(110, 85, 55, 255))
+    d.rectangle([5, 3, 10, 7], fill=(160, 140, 120, 255))           # cat head poking out
+    d.point([(5, 2), (10, 2)], fill=(160, 140, 120, 255))           # ears
+    d.point([(6, 4), (9, 4)], fill=(250, 220, 40, 255))             # angry yellow eyes
+    d.point([(7, 6), (8, 6)], fill=(230, 230, 230, 255))            # fangs
+    save(img, "item", "feral_cat.png")
+
+
+def item_frying_pan():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([(1, 14), (6, 9)], fill=(80, 50, 30, 255), width=2)     # handle
+    d.ellipse([5, 2, 14, 11], fill=(55, 55, 60, 255))
+    d.ellipse([7, 4, 12, 9], fill=(85, 85, 92, 255))
+    save(img, "item", "frying_pan.png")
+
+
+def item_antidote():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([7, 1, 8, 4], fill=(200, 220, 230, 255))           # neck
+    d.rectangle([6, 0, 9, 1], fill=(150, 100, 60, 255))            # cork
+    d.ellipse([3, 4, 12, 14], fill=(200, 220, 230, 255))
+    d.ellipse([4, 7, 11, 13], fill=(70, 220, 210, 255))            # cyan cure
+    d.point([(6, 9), (7, 8)], fill=(220, 255, 250, 255))
+    save(img, "item", "antidote.png")
+
+
+def item_dart():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([(3, 12), (11, 4)], fill=(190, 190, 200, 255), width=1)
+    d.rectangle([9, 3, 12, 6], fill=(70, 220, 210, 255))
+    d.point([(13, 2)], fill=(230, 230, 230, 255))
+    d.point([(2, 12), (3, 13), (2, 13)], fill=(240, 90, 90, 255))  # fletching
+    save(img, "item", "antidote_dart.png")
+
+
+def feral_cat_skin():
+    img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    fur = [(130, 115, 95), (165, 110, 60), (95, 90, 85)]
+    for y in range(32):
+        for x in range(64):
+            c = fur[(x // 3 + y // 2 + rng.randint(0, 2)) % 3]   # scruffy patchy fur everywhere
+            img.putpixel((x, y), shade(c, rng.randint(-18, 18)))
+    for ex in (6, 9):                                            # wild yellow eyes on the face (5..10, 5..9)
+        img.putpixel((ex, 6), (250, 220, 40, 255))
+    img.putpixel((7, 8), (40, 20, 20, 255))
+    img.putpixel((8, 8), (40, 20, 20, 255))
+    save(img, "entity", "feral_cat.png")
+
+
 def main():
     skins()
     item_rifle()
@@ -207,6 +275,13 @@ def main():
     crate_top((150, 105, 60), "food_crate")
     crate_top((75, 90, 50), "ammo_crate")
     logo(64, os.path.join(ROOT, "logo.png"))
+    # v0.3 art: generated last so earlier textures keep their exact pixels.
+    item_pineapple()
+    item_feral_cat()
+    item_frying_pan()
+    item_antidote()
+    item_dart()
+    feral_cat_skin()
     logo(400, os.path.join(os.path.dirname(__file__), "..", "curseforge", "logo.png"))
     print("textures written")
 

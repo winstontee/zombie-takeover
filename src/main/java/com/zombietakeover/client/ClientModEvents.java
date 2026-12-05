@@ -42,6 +42,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GUARD.get(), ctx -> new HumanRenderer<>(ctx, g -> HumanRenderer.skin("guard")));
         event.registerEntityRenderer(ModEntities.ZOMBIE_FOLLOWER.get(), ctx -> new HumanRenderer<>(ctx, z -> HumanRenderer.skin("zombie")));
         event.registerEntityRenderer(ModEntities.BULLET.get(), ctx -> new ThrownItemRenderer<>(ctx, 0.5f, true));
+        event.registerEntityRenderer(ModEntities.PINEAPPLE.get(), ctx -> new ThrownItemRenderer<>(ctx, 1.0f, true));
+        event.registerEntityRenderer(ModEntities.FERAL_CAT.get(), FeralCatRenderer::new);
     }
 
     @SubscribeEvent

@@ -7,6 +7,8 @@ import com.zombietakeover.ZombieTakeover;
 import com.zombietakeover.city.Lot;
 import com.zombietakeover.city.LotType;
 import com.zombietakeover.entity.Civilian;
+import com.zombietakeover.entity.FeralCat;
+import com.zombietakeover.entity.ThrownPineapple;
 import com.zombietakeover.entity.Guard;
 import com.zombietakeover.entity.ZombieFollower;
 import com.zombietakeover.match.Furnisher;
@@ -38,7 +40,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget;
 
     private SelfTestCommand() {}
 
@@ -59,6 +61,14 @@ public final class SelfTestCommand {
         if (!ok) failures++;
         LOG.info(line);
         if (src.getEntity() != null) src.sendSystemMessage(Component.literal(line));
+    }
+
+    /** Adds a mob that stands still, for deterministic checks. */
+    private static <T extends Mob> T spawnStill(ServerLevel level, T mob, double x, double y, double z) {
+        mob.moveTo(x, y, z, 0, 0);
+        mob.setNoAi(true);
+        level.addFreshEntity(mob);
+        return mob;
     }
 
     /** Can a mob standing at lot cell {@code from} plan a complete path to lot cell {@code to}? */
@@ -235,6 +245,28 @@ public final class SelfTestCommand {
         arenaVictim = victim.getUUID();
         arenaBiter = bite.getUUID();
 
+        // Weird weapons, on a second plaza lot.
+        Lot plaza2 = m.layout().lots().stream().filter(l -> l.type() == LotType.PLAZA).skip(1).findFirst().orElseThrow();
+        double px = plaza2.minX() + 4.5, pz = plaza2.minZ() + 4.5;
+        Civilian thrower = spawnStill(level, ModEntities.CIVILIAN.get().create(level), px - 6, y, pz);
+        ZombieFollower blasted = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), px + 1, y, pz);
+        Civilian bystander = spawnStill(level, ModEntities.CIVILIAN.get().create(level), px - 1, y, pz);
+        net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(level, px, y, pz + 1,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD));
+        level.addFreshEntity(drop);
+        float bystanderBefore = bystander.getHealth();
+        ThrownPineapple.burst(level, null, thrower, new net.minecraft.world.phys.Vec3(px, y + 0.5, pz));
+        check(src, blasted.getHealth() < blasted.getMaxHealth(), "pineapple_hurts_zombie", "zombie health " + blasted.getHealth());
+        check(src, bystander.getHealth() == bystanderBefore && drop.isAlive(), "pineapple_spares_humans",
+                "bystander " + bystanderBefore + "->" + bystander.getHealth() + ", drop alive=" + drop.isAlive());
+        blasted.discard();
+        bystander.discard();
+        drop.discard();
+        ZombieFollower catTarget = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), px + 8, y, pz + 8);
+        FeralCat.release(level, thrower, new net.minecraft.world.phys.Vec3(px + 6, y, pz + 8));
+        arenaCatTarget = catTarget.getUUID();
+        thrower.discard();
+
         LOG.info(failures == 0 ? "SELFTEST DONE ok" : "SELFTEST DONE failures=" + failures);
         return failures == 0 ? 1 : 0;
     }
@@ -252,6 +284,10 @@ public final class SelfTestCommand {
                 + (victim == null ? "?" : victim.blockPosition().toShortString()) + "; biter "
                 + (biter == null ? "gone" : (biter.isAlive() ? "alive" : "dead") + " at " + biter.blockPosition().toShortString()
                 + (biter instanceof ZombieFollower zf ? " target=" + zf.getTarget() : "")));
+        var catTarget = level.getEntity(arenaCatTarget);
+        boolean scratched = catTarget == null || !catTarget.isAlive()
+                || ((ZombieFollower) catTarget).getHealth() < ((ZombieFollower) catTarget).getMaxHealth();
+        check(src, arenaCatTarget != null && scratched, "feral_cat_attacks", "zombie next to a feral cat untouched");
         LOG.info("SELFTEST_AI DONE");
         return 1;
     }

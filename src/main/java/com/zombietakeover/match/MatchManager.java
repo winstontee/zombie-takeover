@@ -277,6 +277,11 @@ public class MatchManager extends SavedData {
         p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0);
     }
 
+    /** A zombie player drinks an antidote. Returns true if they were cured. (Filled in by the antidote task.) */
+    public boolean cure(ServerPlayer p) {
+        return false;
+    }
+
     private void giveStarterKit(ServerPlayer p) {
         p.getInventory().add(new ItemStack(Items.STONE_SWORD));
         p.getInventory().add(new ItemStack(Items.BREAD, 3));

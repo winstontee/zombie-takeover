@@ -126,6 +126,26 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombietakeover:frying_pan",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombietakeover:pineapple",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
         }
       ]
     }

@@ -62,5 +62,13 @@
   "message.zombietakeover.howto_human": "Keep the living ahead for %s minutes. Loot chests in houses and guard towers. Guard Rifles fire Bullets. If a zombie kills you, you turn.",
   "message.zombietakeover.player_infected": "%s has been infected and joined the zombies!",
   "title.zombietakeover.zombies_win": "ZOMBIES WIN",
-  "title.zombietakeover.humans_win": "HUMANS WIN"
+  "title.zombietakeover.humans_win": "HUMANS WIN",
+  "item.zombietakeover.pineapple": "Pineapple",
+  "item.zombietakeover.feral_cat": "Sack of Feral Cat",
+  "item.zombietakeover.frying_pan": "Frying Pan",
+  "item.zombietakeover.antidote": "Antidote",
+  "item.zombietakeover.antidote_dart": "Antidote Dart",
+  "entity.zombietakeover.feral_cat": "Feral Cat",
+  "entity.zombietakeover.pineapple": "Pineapple",
+  "message.zombietakeover.antidote_humans": "You're not infected. Only zombies can drink this."
 }

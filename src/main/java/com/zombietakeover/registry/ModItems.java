@@ -17,6 +17,20 @@ public final class ModItems {
 
     public static final DeferredItem<com.zombietakeover.item.RifleItem> RIFLE = ITEMS.register("rifle", () -> new com.zombietakeover.item.RifleItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> BULLET = ITEMS.register("bullet", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<com.zombietakeover.item.PineappleItem> PINEAPPLE = ITEMS.register("pineapple",
+            () -> new com.zombietakeover.item.PineappleItem(new Item.Properties().stacksTo(4)));
+    public static final DeferredItem<com.zombietakeover.item.FeralCatItem> FERAL_CAT = ITEMS.register("feral_cat",
+            () -> new com.zombietakeover.item.FeralCatItem(new Item.Properties().stacksTo(4)));
+    public static final DeferredItem<com.zombietakeover.item.FryingPanItem> FRYING_PAN = ITEMS.register("frying_pan",
+            () -> new com.zombietakeover.item.FryingPanItem(net.minecraft.world.item.Tiers.STONE, new Item.Properties().attributes(
+                    net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.STONE, 2, -2.6f).withModifierAdded(
+                            net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_KNOCKBACK,
+                            new net.minecraft.world.entity.ai.attributes.AttributeModifier(ZombieTakeover.id("frying_pan_knockback"), 1.5,
+                                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND))));
+    public static final DeferredItem<com.zombietakeover.item.AntidoteItem> ANTIDOTE = ITEMS.register("antidote",
+            () -> new com.zombietakeover.item.AntidoteItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final DeferredItem<Item> ANTIDOTE_DART = ITEMS.register("antidote_dart", () -> new Item(new Item.Properties()));
     public static final DeferredItem<BlockItem> FOOD_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.FOOD_CRATE);
     public static final DeferredItem<BlockItem> AMMO_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.AMMO_CRATE);
 
@@ -39,6 +53,10 @@ public final class ModItems {
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(RIFLE.get());
             event.accept(BULLET.get());
+            event.accept(PINEAPPLE.get());
+            event.accept(FERAL_CAT.get());
+            event.accept(FRYING_PAN.get());
+            event.accept(ANTIDOTE.get());
         }
     }
 

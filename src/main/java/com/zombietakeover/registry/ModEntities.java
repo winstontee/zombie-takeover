@@ -27,11 +27,18 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Bullet>> BULLET = ENTITIES.register("bullet",
             () -> EntityType.Builder.<Bullet>of(Bullet::new, MobCategory.MISC).sized(0.15f, 0.15f).clientTrackingRange(6).updateInterval(1).build("bullet"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.ThrownPineapple>> PINEAPPLE = ENTITIES.register("pineapple",
+            () -> EntityType.Builder.<com.zombietakeover.entity.ThrownPineapple>of(com.zombietakeover.entity.ThrownPineapple::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(6).updateInterval(5).build("pineapple"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.FeralCat>> FERAL_CAT = ENTITIES.register("feral_cat",
+            () -> EntityType.Builder.of(com.zombietakeover.entity.FeralCat::new, MobCategory.CREATURE).sized(0.6f, 0.7f).clientTrackingRange(8).build("feral_cat"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(CIVILIAN.get(), Civilian.createAttributes().build());
         event.put(GUARD.get(), Guard.createAttributes().build());
         event.put(ZOMBIE_FOLLOWER.get(), ZombieFollower.createAttributes().build());
+        event.put(FERAL_CAT.get(), com.zombietakeover.entity.FeralCat.createAttributes().build());
     }
 
     private ModEntities() {}
