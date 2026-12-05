@@ -94,6 +94,8 @@ public class MatchManager extends SavedData {
     /** Match time the turret was destroyed at, or -1 while it stands. */
     private int turretDestroyedAt = -1;
     private @Nullable UUID turretId;
+    private int turretActivations;
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
     /** Ticks since this manager was created or loaded; counts are unreliable until entities finish loading. */
     private int ticksSinceLoad;
 
@@ -190,6 +192,7 @@ public class MatchManager extends SavedData {
         Momentum.Phase now = momentum.update(state.elapsedTicks());
         if (now == before) return;
         if (now == Momentum.Phase.ONLINE) {
+            turretActivations++;
             broadcast(Component.translatable("message.zombietakeover.turret_online", Config.TURRET_ONLINE_SECONDS.get()).withStyle(ChatFormatting.AQUA));
         } else if (now == Momentum.Phase.COOLDOWN) {
             broadcast(Component.translatable("message.zombietakeover.turret_cooldown", Config.TURRET_COOLDOWN_SECONDS.get()).withStyle(ChatFormatting.GRAY));
@@ -641,6 +644,10 @@ public class MatchManager extends SavedData {
         if (announcedEnd) return;
         announcedEnd = true;
         boolean zombiesWon = state.result() == MatchState.Result.ZOMBIES;
+        // One line per match for tools/balance.sh.
+        LOG.info("MATCH END result={} ticks={} zombies={} humans={} infections={} cures={} turret={} turretOnline={}",
+                state.result(), state.elapsedTicks(), zombies, humans, stats.infections(), stats.cures(),
+                momentum.phase() == Momentum.Phase.DESTROYED ? "DESTROYED@" + turretDestroyedAt : momentum.phase().name(), turretActivations);
         Component title = Component.translatable(zombiesWon ? "title.zombietakeover.zombies_win" : "title.zombietakeover.humans_win")
                 .withStyle(zombiesWon ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA, ChatFormatting.BOLD);
         Component sub = Component.translatable("title.zombietakeover.score", zombies, humans);
@@ -723,6 +730,7 @@ public class MatchManager extends SavedData {
         tag.putLongArray("TurretRecent", momentum.recent());
         tag.putInt("TurretDestroyedAt", turretDestroyedAt);
         if (turretId != null) tag.putUUID("TurretId", turretId);
+        tag.putInt("TurretActivations", turretActivations);
         return tag;
     }
 
@@ -757,6 +765,7 @@ public class MatchManager extends SavedData {
         m.momentum.restore(phase, tag.getLong("TurretPhaseEndsAt"), tag.getLongArray("TurretRecent"));
         m.turretDestroyedAt = tag.contains("TurretDestroyedAt") ? tag.getInt("TurretDestroyedAt") : -1;
         if (tag.hasUUID("TurretId")) m.turretId = tag.getUUID("TurretId");
+        m.turretActivations = tag.getInt("TurretActivations");
         return m;
     }
 }

@@ -57,6 +57,7 @@ public final class SelfTestCommand {
                 .then(Commands.literal("selftest").executes(c -> selftest(c.getSource())))
                 .then(Commands.literal("selftest_ai").executes(c -> selftestAi(c.getSource())))
                 .then(Commands.literal("status").executes(c -> status(c.getSource())))
+                .then(Commands.literal("sim").executes(c -> sim(c.getSource())))
                 .then(Commands.literal("start").executes(c -> start(c.getSource()))));
     }
 
@@ -216,6 +217,23 @@ public final class SelfTestCommand {
         smasher.discard();
         check(src, spared && !t.isAlive() && m.turretPhase() == com.zombietakeover.match.Momentum.Phase.DESTROYED && m.turretDestroyedAt() >= 0,
                 "turret_smashable", "person's hit ignored=" + spared + " dead=" + !t.isAlive() + " phase=" + m.turretPhase());
+    }
+
+    /** An AI-only match for tools/balance.sh: start with nobody playing and sprint through the whole timer. */
+    private static int sim(CommandSourceStack src) {
+        MatchManager m = MatchManager.get(src.getServer().overworld());
+        if (m == null || m.state().started()) {
+            LOG.info("SIM refused: " + (m == null ? "not a Zombie City world" : "match already started"));
+            return 0;
+        }
+        m.start();
+        int ticks = m.state().ticksLeft() + 200;
+        src.getServer().getCommands().performPrefixedCommand(src.getServer().createCommandSourceStack(), "tick sprint " + ticks);
+        LOG.info("SIM started, sprinting " + ticks + " ticks: startingZombies=" + com.zombietakeover.Config.STARTING_ZOMBIES.get()
+                + " turretInfectionsTrigger=" + com.zombietakeover.Config.TURRET_INFECTIONS_TRIGGER.get()
+                + " civilianLootChance=" + com.zombietakeover.Config.CIVILIAN_LOOT_CHANCE.get()
+                + " guardDamage=" + com.zombietakeover.Config.GUARD_DAMAGE.get());
+        return 1;
     }
 
     /** Why the arming test's looter may not have reached its chest. */
