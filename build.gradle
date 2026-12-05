@@ -44,3 +44,6 @@ tasks.withType(ProcessResources).configureEach {
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Let tools/run_server.sh drive the dev server console.
+tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }

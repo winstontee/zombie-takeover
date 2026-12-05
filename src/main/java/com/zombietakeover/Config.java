@@ -1,0 +1,37 @@
+package com.zombietakeover;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** COMMON config: layout counts are needed at world generation, before any server config exists. */
+public final class Config {
+    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+
+    public static final ModConfigSpec.IntValue TIMER_MINUTES = B
+            .comment("Match length in minutes.").defineInRange("timerMinutes", 20, 1, 240);
+    public static final ModConfigSpec.IntValue STARTING_CIVILIANS = B
+            .comment("Civilians spawned when a match starts.").defineInRange("startingCivilians", 120, 0, 1000);
+    public static final ModConfigSpec.IntValue STARTING_GUARDS = B
+            .comment("Guards spawned when a match starts.").defineInRange("startingGuards", 20, 0, 500);
+    public static final ModConfigSpec.IntValue MARKETS = B
+            .comment("Food markets in a newly generated city.").defineInRange("markets", 3, 1, 10);
+    public static final ModConfigSpec.IntValue DEPOTS = B
+            .comment("Ammo depots in a newly generated city.").defineInRange("depots", 4, 1, 10);
+    public static final ModConfigSpec.IntValue WAVE_INTERVAL_SECONDS = B
+            .comment("Seconds between reinforcement waves while a food market stands.").defineInRange("waveIntervalSeconds", 60, 10, 3600);
+    public static final ModConfigSpec.IntValue WAVE_SIZE = B
+            .comment("Civilians per wave with every market standing (scaled down as markets fall).").defineInRange("waveSize", 4, 0, 100);
+    public static final ModConfigSpec.IntValue GUARD_EVERY_N_WAVES = B
+            .comment("A guard joins every Nth wave.").defineInRange("guardEveryNWaves", 3, 1, 100);
+    public static final ModConfigSpec.DoubleValue GUARD_DAMAGE = B
+            .comment("Damage per rifle shot.").defineInRange("guardDamage", 3.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue PLAYER_MAX_HEALTH = B
+            .comment("Zombie player's max health (vanilla player is 20).").defineInRange("playerMaxHealth", 40.0, 1.0, 1024.0);
+    public static final ModConfigSpec.DoubleValue PLAYER_ATTACK_BONUS = B
+            .comment("Extra melee damage for the zombie player.").defineInRange("playerAttackBonus", 5.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue HEAL_PER_INFECTION = B
+            .comment("Health the zombie player regains per infection.").defineInRange("healPerInfection", 4.0, 0.0, 100.0);
+
+    public static final ModConfigSpec SPEC = B.build();
+
+    private Config() {}
+}

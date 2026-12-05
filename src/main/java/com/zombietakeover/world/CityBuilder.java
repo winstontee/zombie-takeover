@@ -1,0 +1,138 @@
+package com.zombietakeover.world;
+
+import com.zombietakeover.city.CityLayout;
+import com.zombietakeover.city.Lot;
+import com.zombietakeover.registry.ModBlocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * What block sits at a world column and height in the city. {@code dy} is relative to the street floor:
+ * dy = -1 is the ground surface layer, dy = 0 is the first air layer above it.
+ * Returns null to leave the flat-world block (grass, or air above it) alone.
+ */
+public final class CityBuilder {
+    /** First air layer above default flat ground (bedrock -64, dirt -63..-62, grass -61). */
+    public static final int FLOOR_Y = -60;
+    public static final int MAX_HEIGHT = 12;
+    public static final int WALL_HEIGHT = 8;
+
+    private static final Block[] HOUSE_WALLS = {
+            Blocks.OAK_PLANKS, Blocks.BIRCH_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.BRICKS, Blocks.WHITE_TERRACOTTA, Blocks.SANDSTONE
+    };
+    private static final Block[] AWNINGS = {
+            Blocks.RED_WOOL, Blocks.YELLOW_WOOL, Blocks.BLUE_WOOL, Blocks.LIME_WOOL, Blocks.WHITE_WOOL
+    };
+
+    private CityBuilder() {}
+
+    public static BlockState blockAt(CityLayout layout, int x, int dy, int z) {
+        if (layout.isWall(x, z)) {
+            return dy >= 0 && dy < WALL_HEIGHT ? (dy == WALL_HEIGHT - 1 ? Blocks.STONE_BRICK_WALL : Blocks.STONE_BRICKS).defaultBlockState() : null;
+        }
+        if (layout.isGate(x, z)) {
+            return dy == -1 ? Blocks.GRAY_CONCRETE.defaultBlockState() : null;
+        }
+        if (!layout.inside(x, z)) return null;
+        Lot lot = layout.lotAt(x, z);
+        if (lot == null) return road(dy);
+        int lx = x - lot.minX(), lz = z - lot.minZ();
+        Block b = switch (lot.type()) {
+            case HOUSE -> house(lot, lx, dy, lz);
+            case MARKET -> market(layout, lot, x, z, lx, dy, lz);
+            case DEPOT -> depot(layout, lot, x, z, lx, dy, lz);
+            case GUARD_POST -> guardPost(lx, dy, lz);
+            case PLAZA -> plaza(lx, dy, lz);
+        };
+        if (b == null) return null;
+        if (b instanceof LeavesBlock) return b.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        return b.defaultBlockState();
+    }
+
+    private static BlockState road(int dy) {
+        return dy == -1 ? Blocks.GRAY_CONCRETE.defaultBlockState() : null;
+    }
+
+    private static Block house(Lot lot, int lx, int dy, int lz) {
+        int lo = 3, hi = 16;
+        boolean inFoot = lx >= lo && lx <= hi && lz >= lo && lz <= hi;
+        if (!inFoot) return dy == -1 && (lz == 0 || lz == 19 || lx == 0 || lx == 19) ? Blocks.STONE_SLAB : null;
+        int stories = 1 + Math.floorMod(lot.index() * 7, 3) / 2; // 1 or 2 stories
+        int roof = stories * 4;
+        boolean edge = lx == lo || lx == hi || lz == lo || lz == hi;
+        boolean corner = (lx == lo || lx == hi) && (lz == lo || lz == hi);
+        if (dy == -1) return Blocks.OAK_PLANKS;
+        if (dy == roof) return Blocks.DARK_OAK_PLANKS;
+        if (dy > roof) return null;
+        if (dy == 4 && stories == 2) return Blocks.SPRUCE_PLANKS; // upper floor
+        if (!edge) return null;
+        if (corner) return Blocks.STRIPPED_OAK_LOG;
+        int floorDy = dy % 4;
+        // Door on the road-facing (north) side.
+        if (lz == lo && (lx == 9 || lx == 10) && dy <= 1) return null;
+        if (floorDy == 2 && (lx + lz) % 3 == 0) return Blocks.GLASS_PANE;
+        return HOUSE_WALLS[Math.floorMod(lot.index() * 31, HOUSE_WALLS.length)];
+    }
+
+    private static Block market(CityLayout layout, Lot lot, int x, int z, int lx, int dy, int lz) {
+        if (dy == -1) return (lx + lz) % 2 == 0 ? Blocks.TERRACOTTA : Blocks.ORANGE_TERRACOTTA;
+        for (int[] c : layout.crates(lot)) {
+            int ddx = x - c[0], ddz = z - c[1];
+            if (ddx == 0 && ddz == 0 && dy == 0) return ModBlocks.FOOD_CRATE.get();
+            if (Math.abs(ddx) <= 2 && Math.abs(ddz) <= 2) {
+                boolean post = Math.abs(ddx) == 2 && Math.abs(ddz) == 2;
+                if (post && dy >= 0 && dy <= 2) return Blocks.OAK_FENCE;
+                if (dy == 3) return AWNINGS[Math.floorMod(c[0] * 7 + c[1] * 13, AWNINGS.length)];
+                if (dy == 0 && Math.abs(ddx) <= 1 && Math.abs(ddz) <= 1 && !(ddx == 0 && ddz == 0) && ddz != -1) {
+                    return Blocks.BARREL; // stall counter, open toward the north
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Block depot(CityLayout layout, Lot lot, int x, int z, int lx, int dy, int lz) {
+        if (dy == -1) return Blocks.POLISHED_ANDESITE;
+        boolean fence = lx == 1 || lx == 18 || lz == 1 || lz == 18;
+        boolean inFence = lx >= 1 && lx <= 18 && lz >= 1 && lz <= 18;
+        if (fence && inFence && dy >= 0 && dy <= 2) {
+            if (lz == 1 && lx >= 8 && lx <= 11) return null; // gate
+            return dy == 2 ? Blocks.IRON_BARS : Blocks.GREEN_CONCRETE;
+        }
+        for (int[] c : layout.crates(lot)) {
+            if (x == c[0] && z == c[1] && dy == 0) return ModBlocks.AMMO_CRATE.get();
+        }
+        // Sandbag nests at the inner corners.
+        boolean nest = (lx == 2 || lx == 17) && (lz == 2 || lz == 17);
+        if (nest && dy == 0) return Blocks.YELLOW_CONCRETE_POWDER;
+        return null;
+    }
+
+    private static Block guardPost(int lx, int dy, int lz) {
+        int lo = 7, hi = 12;
+        boolean inFoot = lx >= lo && lx <= hi && lz >= lo && lz <= hi;
+        if (dy == -1) return inFoot ? Blocks.COBBLESTONE : null;
+        if (!inFoot) return null;
+        boolean edge = lx == lo || lx == hi || lz == lo || lz == hi;
+        if (dy == 8) return Blocks.SPRUCE_PLANKS;
+        if (dy == 9) return edge ? Blocks.COBBLESTONE_WALL : null;
+        if (dy > 9 || !edge) return null;
+        if (lz == lo && (lx == 9 || lx == 10) && dy <= 1) return null; // doorway
+        if (dy == 5 && (lx == 9 || lz == 9)) return null; // arrow slits
+        return Blocks.COBBLESTONE;
+    }
+
+    private static Block plaza(int lx, int dy, int lz) {
+        if (dy == -1) return (lx / 4 + lz / 4) % 2 == 0 ? Blocks.SMOOTH_STONE : Blocks.POLISHED_ANDESITE;
+        // A tree-and-bench planter in the middle of each plaza lot.
+        boolean planter = lx >= 8 && lx <= 11 && lz >= 8 && lz <= 11;
+        if (!planter) return null;
+        boolean centre = (lx == 9 || lx == 10) && (lz == 9 || lz == 10);
+        if (dy == 0) return centre ? Blocks.MOSS_BLOCK : Blocks.STONE_BRICK_SLAB;
+        if (centre && dy >= 1 && dy <= 3) return lx == 9 && lz == 9 ? Blocks.OAK_LOG : null;
+        if (dy >= 4 && dy <= 5 && lx >= 8 && lx <= 11) return Blocks.OAK_LEAVES;
+        return null;
+    }
+}
