@@ -21,7 +21,9 @@ import com.zombietakeover.registry.ModEntities;
 import com.zombietakeover.world.CityBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import com.zombietakeover.entity.Sides;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -40,7 +42,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter;
+    private static double[] herdCentre;
     private static BlockPos armingChest;
 
     private SelfTestCommand() {}
@@ -62,6 +65,54 @@ public final class SelfTestCommand {
         if (!ok) failures++;
         LOG.info(line);
         if (src.getEntity() != null) src.sendSystemMessage(Component.literal(line));
+    }
+
+    /**
+     * Herds, tested on a glass platform high above the plaza where no human is in sight: a lone zombie should
+     * walk 30 blocks to a group of three; and a zombie that spots a person brings nearby herd-mates along.
+     */
+    private static void herdTest(CommandSourceStack src, ServerLevel level) {
+        int py = CityBuilder.FLOOR_Y + 60, x0 = -20, z0 = -2;
+        for (int x = x0 - 1; x <= x0 + 36; x++) {
+            for (int z = z0 - 1; z <= z0 + 5; z++) {
+                boolean rim = x == x0 - 1 || x == x0 + 36 || z == z0 - 1 || z == z0 + 5;
+                level.setBlock(new BlockPos(x, py - 1, z), Blocks.GLASS.defaultBlockState(), 2);
+                if (rim) for (int h = 0; h < 2; h++) level.setBlock(new BlockPos(x, py + h, z), Blocks.GLASS.defaultBlockState(), 2);
+            }
+        }
+        // Herd alert, checked at once and before the herd exists: a mate 10 blocks away takes the same target.
+        ZombieFollower spotter = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 12.5, py, z0 + 1.5);
+        ZombieFollower mate = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 22.5, py, z0 + 1.5);
+        Civilian bait = spawnStill(level, ModEntities.CIVILIAN.get().create(level), x0 + 13.5, py, z0 + 3.5);
+        spotter.setTarget(bait);
+        check(src, mate.getTarget() == bait, "herd_alert", "mate's target is " + mate.getTarget());
+        spotter.discard();
+        mate.discard();
+        bait.discard();
+        // A zombie whose person is gone (infected, killed) must let go, or it stands still for good.
+        ZombieFollower widow = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
+        widow.moveTo(x0 + 33.5, py, z0 + 4.5, 0, 0);
+        level.addFreshEntity(widow);
+        Civilian gone = spawnStill(level, ModEntities.CIVILIAN.get().create(level), x0 + 30.5, py, z0 + 4.5);
+        widow.setTarget(gone);
+        gone.discard();
+        arenaWidow = widow.getUUID();
+        for (int i = 0; i < 3; i++) spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 31.5 + i, py, z0 + 1.5 + i);
+        herdCentre = new double[]{x0 + 32.5, z0 + 2.5};
+        ZombieFollower stray = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
+        stray.moveTo(x0 + 1.5, py, z0 + 2.5, 0, 0);
+        level.addFreshEntity(stray);
+        arenaStray = stray.getUUID();
+    }
+
+    /** Why the arming test's looter may not have reached its chest. */
+    private static String looterState(ServerLevel level) {
+        if (!(level.getEntity(arenaLooter) instanceof Civilian c) || !c.isAlive()) return "looter gone (infected or dead)";
+        double zd = level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(32), Sides::isZombie).stream()
+                .mapToDouble(c::distanceTo).min().orElse(-1);
+        return String.format("looter %.1f from chest, searched=%b, nearest zombie %.1f, panicking=%b",
+                Math.sqrt(c.distanceToSqr(armingChest.getX() + 0.5, armingChest.getY(), armingChest.getZ() + 0.5)),
+                c.searched(armingChest.asLong()), zd, c.isPanicking());
     }
 
     /** Adds a mob that stands still, for deterministic checks. */
@@ -138,14 +189,14 @@ public final class SelfTestCommand {
         check(src, total > 0 && missing == 0, "crates_generated", missing + " of " + total + " crates missing");
         // v0.3 houses: furniture, stairs, chests, residents.
         List<BlockPos> containers = Furnisher.chestPositions(m.layout());
-        // Civilians start opening chests (which rolls and clears the loot table) as soon as the match begins,
-        // so check the containers exist here; the loot_rolls_* checks below prove each table yields items.
-        int unfilled = 0;
+        // Civilians (and zombie players) empty chests from the moment the match begins, so only check each container
+        // is there; the loot_rolls_* checks below prove each table yields items.
+        int unplaced = 0;
         for (BlockPos cp : containers) {
-            if (!(level.getBlockEntity(cp) instanceof RandomizableContainerBlockEntity r) || (r.getLootTable() == null && r.isEmpty())) unfilled++;
+            if (!(level.getBlockEntity(cp) instanceof RandomizableContainerBlockEntity)) unplaced++;
         }
         check(src, containers.size() >= 75, "chest_count", containers.size() + " lootable containers");
-        check(src, unfilled == 0, "loot_chests_placed", unfilled + " of " + containers.size() + " containers missing or empty with no loot table");
+        check(src, unplaced == 0, "loot_chests_placed", unplaced + " of " + containers.size() + " containers missing");
         List<Lot> houses = m.layout().lots().stream().filter(l -> l.type() == LotType.HOUSE).toList();
         long noChest = houses.stream().filter(l -> !level.getBlockState(Furnisher.at(l, HousePlan.chestSpots(l).get(0))).is(Blocks.CHEST)).count();
         check(src, noChest == 0, "every_house_has_chest", noChest + " houses without a kitchen chest");
@@ -173,20 +224,18 @@ public final class SelfTestCommand {
         List<int[]> spots = m.layout().spawnSpots();
         long offRoad = spots.stream().filter(sp -> !level.getBlockState(new BlockPos(sp[0], CityBuilder.FLOOR_Y - 1, sp[1])).is(Blocks.GRAY_CONCRETE)).count();
         check(src, spots.size() > 50 && offRoad == 0, "spawn_spots_ok", spots.size() + " spots, " + offRoad + " not on road concrete");
-        // Roll real loot from each table: a missing or broken table would leave the container empty.
-        Lot firstTwo = twoStorey.isEmpty() ? houses.get(0) : twoStorey.get(0);
-        Lot post = m.layout().lots().stream().filter(l -> l.type() == LotType.GUARD_POST).findFirst().orElseThrow();
-        Lot market = m.layout().lots().stream().filter(l -> l.type() == LotType.MARKET).findFirst().orElseThrow();
-        BlockPos[] rolls = {Furnisher.at(firstTwo, HousePlan.chestSpots(firstTwo).get(0)), Furnisher.at(firstTwo, HousePlan.chestSpots(firstTwo).get(1)),
-                Furnisher.towerChest(post), Furnisher.marketChest(market)};
+        // Roll each table straight from the registry: the chests in the world may already have been looted.
+        var tables = List.of(Furnisher.KITCHEN, Furnisher.BEDROOM, Furnisher.ARMORY, Furnisher.MARKET);
         String[] names = {"kitchen", "bedroom", "guard_post", "market"};
-        for (int i = 0; i < rolls.length; i++) {
-            boolean hasItems = false;
-            if (level.getBlockEntity(rolls[i]) instanceof RandomizableContainerBlockEntity r) {
-                r.unpackLootTable(null);
-                hasItems = !r.isEmpty();
-            }
-            check(src, hasItems, "loot_rolls_" + names[i], "container at " + rolls[i].toShortString() + " rolled empty");
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        for (int i = 0; i < tables.size(); i++) {
+            var table = level.getServer().reloadableRegistries().getLootTable(tables.get(i));
+            int empty = 0;
+            for (int roll = 0; roll < 5; roll++) if (table.getRandomItems(params).isEmpty()) empty++;
+            check(src, table != net.minecraft.world.level.storage.loot.LootTable.EMPTY && empty == 0, "loot_rolls_" + names[i],
+                    empty + " of 5 rolls of chests/" + names[i] + " came up empty");
         }
         // Guards may already have shot some starting zombies, and zombies may already have infected people.
         int roamers = m.followerCount();
@@ -281,7 +330,12 @@ public final class SelfTestCommand {
         Civilian looter = ModEntities.CIVILIAN.get().create(level);
         looter.moveTo(armingChest.getX() + 1.5, armingChest.getY(), armingChest.getZ() + 0.5, 0, 0);
         looter.setLootChance(1);
+        // The match is live: keep roaming zombies from blocking the search or infecting the looter mid-test.
+        looter.setInvulnerable(true);
+        level.getEntitiesOfClass(ZombieFollower.class, new net.minecraft.world.phys.AABB(armingChest).inflate(32)).forEach(ZombieFollower::discard);
         level.addFreshEntity(looter);
+        arenaLooter = looter.getUUID();
+        herdTest(src, level);
         Lot plaza3 = m.layout().lots().stream().filter(l -> l.type() == LotType.PLAZA).skip(2).findFirst().orElseThrow();
         Civilian fighter = ModEntities.CIVILIAN.get().create(level);
         fighter.moveTo(plaza3.minX() + 3.5, y, plaza3.minZ() + 3.5, 0, 0);
@@ -312,13 +366,19 @@ public final class SelfTestCommand {
         check(src, arenaCatTarget != null && scratched, "feral_cat_attacks", "zombie next to a feral cat untouched");
         boolean swordTaken = !(level.getBlockEntity(armingChest) instanceof RandomizableContainerBlockEntity c)
                 || c.countItem(net.minecraft.world.item.Items.IRON_SWORD) == 0;
-        boolean someoneHasIt = !level.getEntitiesOfClass(Civilian.class, new net.minecraft.world.phys.AABB(armingChest).inflate(16),
-                c -> c.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD)).isEmpty();
-        check(src, swordTaken && someoneHasIt, "civilian_arms_from_chest", "sword taken=" + swordTaken + ", held by a civilian=" + someoneHasIt);
+        boolean someoneHasIt = level.getEntity(arenaLooter) instanceof Civilian looter
+                && looter.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD);
+        check(src, swordTaken && someoneHasIt, "civilian_arms_from_chest", "sword taken=" + swordTaken + ", held by the looter=" + someoneHasIt + "; " + looterState(level));
         var fightTarget = level.getEntity(arenaFightTarget);
         boolean fought = fightTarget == null || !fightTarget.isAlive()
                 || ((ZombieFollower) fightTarget).getHealth() < ((ZombieFollower) fightTarget).getMaxHealth();
         check(src, arenaFightTarget != null && fought, "armed_civilian_fights", "zombie next to an armed civilian untouched");
+        var stray = level.getEntity(arenaStray);
+        double strayD = stray == null ? -1 : Math.hypot(stray.getX() - herdCentre[0], stray.getZ() - herdCentre[1]);
+        check(src, stray != null && stray.isAlive() && strayD <= 10, "zombie_joins_herd", "stray zombie " + String.format("%.1f", strayD) + " blocks from the herd");
+        var widow = level.getEntity(arenaWidow);
+        check(src, widow instanceof ZombieFollower w && w.getTarget() == null, "stale_target_dropped",
+                "zombie still targets " + (widow instanceof ZombieFollower w ? w.getTarget() : "(missing zombie)"));
         LOG.info("SELFTEST_AI DONE");
         return 1;
     }

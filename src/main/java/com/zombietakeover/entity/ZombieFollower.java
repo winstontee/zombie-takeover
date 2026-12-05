@@ -1,5 +1,6 @@
 package com.zombietakeover.entity;
 
+import com.zombietakeover.entity.ai.HerdGoal;
 import com.zombietakeover.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -17,15 +18,13 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.EnumSet;
-import java.util.List;
 
-/** An infected person. Roams the streets on its own and hunts anyone human. */
+/** An infected person. Drifts with the herd, and hunts anyone human it sees. */
 public class ZombieFollower extends PathfinderMob {
-    static final double SEARCH_RADIUS = 64.0;
+    static final double ALERT_RADIUS = 16.0;
+    private boolean alerted;
 
     public ZombieFollower(EntityType<? extends ZombieFollower> type, Level level) {
         super(type, level);
@@ -44,7 +43,7 @@ public class ZombieFollower extends PathfinderMob {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25, false));
-        goalSelector.addGoal(4, new SearchGoal());
+        goalSelector.addGoal(4, new HerdGoal(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.9, 0.05f));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -53,43 +52,28 @@ public class ZombieFollower extends PathfinderMob {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 5, true, false, Sides::isHuman));
     }
 
-    /** Every few seconds with nobody in sight, shamble toward someone further away. */
-    private class SearchGoal extends Goal {
-        private @Nullable LivingEntity quarry;
-        private int ticks;
+    /**
+     * Let go of a target that is gone, dead or no longer human (infected, cured to the other side). Targets handed
+     * over by a herd alert have no target goal to clear them, so without this the zombie would stand still for good.
+     */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        LivingEntity t = getTarget();
+        if (t != null && (t.isRemoved() || !Sides.isHuman(t))) setTarget(null);
+    }
 
-        SearchGoal() { setFlags(EnumSet.of(Flag.MOVE)); }
-
-        @Override
-        public boolean canUse() {
-            if (getTarget() != null || random.nextInt(80) != 0) return false;
-            List<LivingEntity> people = level().getEntitiesOfClass(LivingEntity.class,
-                    new AABB(blockPosition()).inflate(SEARCH_RADIUS), Sides::isHuman);
-            if (people.isEmpty()) return false;
-            quarry = people.get(random.nextInt(people.size()));
-            return true;
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return quarry != null && quarry.isAlive() && getTarget() == null && ticks < 300 && distanceToSqr(quarry) > 100;
-        }
-
-        @Override
-        public void start() {
-            ticks = 0;
-            if (quarry != null) getNavigation().moveTo(quarry, 1.0);
-        }
-
-        @Override
-        public void tick() {
-            if (++ticks % 40 == 0 && quarry != null) getNavigation().moveTo(quarry, 1.0);
-        }
-
-        @Override
-        public void stop() {
-            quarry = null;
-            getNavigation().stop();
+    /** When this zombie spots a person, idle herd-mates within 16 blocks go for them too (one hop, no chain). */
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        boolean fresh = getTarget() == null && target != null;
+        super.setTarget(target);
+        if (!fresh || alerted || level().isClientSide || !Sides.isHuman(target)) return;
+        for (ZombieFollower mate : level().getEntitiesOfClass(ZombieFollower.class, getBoundingBox().inflate(ALERT_RADIUS),
+                z -> z != this && z.isAlive() && z.getTarget() == null)) {
+            mate.alerted = true;
+            mate.setTarget(target);
+            mate.alerted = false;
         }
     }
 
