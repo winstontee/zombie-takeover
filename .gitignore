@@ -8,3 +8,4 @@ run-*/
 out/
 run-server/
 run-client/
+curseforge/*.jar

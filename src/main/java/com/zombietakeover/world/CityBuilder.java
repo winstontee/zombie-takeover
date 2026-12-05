@@ -33,7 +33,10 @@ public final class CityBuilder {
             return dy >= 0 && dy < WALL_HEIGHT ? (dy == WALL_HEIGHT - 1 ? Blocks.STONE_BRICK_WALL : Blocks.STONE_BRICKS).defaultBlockState() : null;
         }
         if (layout.isGate(x, z)) {
-            return dy == -1 ? Blocks.GRAY_CONCRETE.defaultBlockState() : null;
+            // Closed portcullis: keeps fleeing people inside the force-loaded city (refugees spawn inside).
+            if (dy == -1) return Blocks.GRAY_CONCRETE.defaultBlockState();
+            if (dy >= 0 && dy <= 4) return Blocks.IRON_BARS.defaultBlockState();
+            return dy < WALL_HEIGHT ? Blocks.STONE_BRICKS.defaultBlockState() : null;
         }
         if (!layout.inside(x, z)) return null;
         Lot lot = layout.lotAt(x, z);

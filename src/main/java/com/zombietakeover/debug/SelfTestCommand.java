@@ -107,6 +107,9 @@ public final class SelfTestCommand {
             }
         }
         check(src, total > 0 && missing == 0, "crates_generated", missing + " of " + total + " crates missing");
+        int[] gate = m.layout().gates().get(0);
+        check(src, level.getBlockState(new BlockPos(gate[0], CityBuilder.FLOOR_Y, gate[1])).is(net.minecraft.world.level.block.Blocks.IRON_BARS),
+                "gates_closed", "no bars in the north gate");
 
         // Infection: a person killed by a zombie rises; a person killed otherwise stays dead.
         List<? extends Civilian> civs = level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive);
