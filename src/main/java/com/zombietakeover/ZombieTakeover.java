@@ -1,6 +1,8 @@
 package com.zombietakeover;
 
 import com.zombietakeover.registry.ModBlocks;
+import com.zombietakeover.registry.ModEntities;
+import com.zombietakeover.registry.ModItems;
 import com.zombietakeover.registry.ModWorldgen;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -15,6 +17,8 @@ public final class ZombieTakeover {
     public ZombieTakeover(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         ModBlocks.BLOCKS.register(modBus);
+        ModItems.ITEMS.register(modBus);
+        ModEntities.ENTITIES.register(modBus);
         ModWorldgen.GENERATORS.register(modBus);
     }
 
