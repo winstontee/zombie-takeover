@@ -11,10 +11,14 @@ import java.util.Map;
 public final class MatchState {
     public enum Result { NONE, WIN, LOSS }
 
+    /** Guards hold fire on the zombie player for the first 30 seconds. */
+    public static final int HEAD_START_TICKS = 30 * 20;
+
     private final Map<Integer, LotType> siteTypes = new HashMap<>();
     private final Map<Integer, Integer> cratesLeft = new HashMap<>();
     private boolean started;
     private int ticksLeft;
+    private int totalTicks;
     private Result result = Result.NONE;
 
     private MatchState() {}
@@ -27,6 +31,7 @@ public final class MatchState {
             s.cratesLeft.put(lot.index(), layout.crates(lot).size());
         }
         s.ticksLeft = ticks;
+        s.totalTicks = ticks;
         return s;
     }
 
@@ -37,6 +42,12 @@ public final class MatchState {
     public int ticksLeft() { return ticksLeft; }
 
     public Result result() { return result; }
+
+    public int totalTicks() { return totalTicks; }
+
+    public int elapsedTicks() { return totalTicks - ticksLeft; }
+
+    public boolean inHeadStart() { return started && !finished() && elapsedTicks() < HEAD_START_TICKS; }
 
     public boolean finished() { return result != Result.NONE; }
 
@@ -97,9 +108,10 @@ public final class MatchState {
     // --- persistence helpers ---
     public Map<Integer, Integer> cratesLeftView() { return Map.copyOf(cratesLeft); }
 
-    public void restore(boolean started, int ticksLeft, Result result, Map<Integer, Integer> cratesLeft) {
+    public void restore(boolean started, int ticksLeft, int totalTicks, Result result, Map<Integer, Integer> cratesLeft) {
         this.started = started;
         this.ticksLeft = ticksLeft;
+        this.totalTicks = Math.max(totalTicks, ticksLeft);
         this.result = result;
         cratesLeft.forEach((k, v) -> { if (this.cratesLeft.containsKey(k)) this.cratesLeft.put(k, v); });
     }

@@ -23,7 +23,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue GUARD_EVERY_N_WAVES = B
             .comment("A guard joins every Nth wave.").defineInRange("guardEveryNWaves", 3, 1, 100);
     public static final ModConfigSpec.DoubleValue GUARD_DAMAGE = B
-            .comment("Damage per rifle shot.").defineInRange("guardDamage", 3.0, 0.0, 100.0);
+            .comment("Damage per rifle shot.").defineInRange("guardDamage", 2.0, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue PLAYER_MAX_HEALTH = B
             .comment("Zombie player's max health (vanilla player is 20).").defineInRange("playerMaxHealth", 40.0, 1.0, 1024.0);
     public static final ModConfigSpec.DoubleValue PLAYER_ATTACK_BONUS = B

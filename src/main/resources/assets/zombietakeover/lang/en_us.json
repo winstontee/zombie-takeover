@@ -20,7 +20,7 @@
   "hud.zombietakeover.people": "People  %s",
   "hud.zombietakeover.depots": "Ammo depots  %s/%s",
   "hud.zombietakeover.markets": "Food markets  %s/%s",
-  "message.zombietakeover.start": "You are the outbreak. Infect the city: outnumber the living within %s minutes. [G] rally  [H] hold  [R] charge. Smash crates in ammo depots and food markets to cripple them.",
+  "message.zombietakeover.start": "You are the outbreak. Infect the city: outnumber the living within %s minutes. [G] rally  [H] hold  [R] charge. The guards won't notice you for 30 seconds. Smash crates in ammo depots and food markets to cripple them.",
   "message.zombietakeover.depot_fell": "An ammo depot has fallen! %s of %s still supplying the guards.",
   "message.zombietakeover.market_fell": "A food market has fallen! %s of %s still feeding the city.",
   "message.zombietakeover.wave": "%s refugees arrived at the %s gate",
@@ -32,7 +32,7 @@
   "direction.zombietakeover.south": "south",
   "direction.zombietakeover.west": "west",
   "direction.zombietakeover.east": "east",
-  "title.zombietakeover.win": "THE CITY IS YOURS",
-  "title.zombietakeover.loss": "THE CITY SURVIVED",
+  "title.zombietakeover.win": "CITY INFECTED",
+  "title.zombietakeover.loss": "CITY SURVIVES",
   "title.zombietakeover.score": "%s zombies vs %s people"
 }

@@ -114,4 +114,26 @@ class MatchStateTest {
         MatchState s = started(1);
         assertEquals(WIN, s.tick(5, 0, false));
     }
+
+    @Test
+    void headStartShieldsThePlayerForThirtySeconds() {
+        MatchState s = started(10_000);
+        assertTrue(s.inHeadStart());
+        for (int i = 0; i < MatchState.HEAD_START_TICKS; i++) s.tick(1, 5);
+        assertFalse(s.inHeadStart());
+        assertEquals(MatchState.HEAD_START_TICKS, s.elapsedTicks());
+    }
+
+    @Test
+    void headStartOnlyWhileRunning() {
+        assertFalse(MatchState.create(layout, 10_000).inHeadStart(), "not started");
+    }
+
+    @Test
+    void restoreKeepsElapsedTime() {
+        MatchState s = MatchState.create(layout, 1000);
+        s.restore(true, 400, 1000, NONE, java.util.Map.of());
+        assertEquals(600, s.elapsedTicks());
+        assertFalse(s.inHeadStart());
+    }
 }

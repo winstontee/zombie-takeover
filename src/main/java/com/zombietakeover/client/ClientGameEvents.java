@@ -48,8 +48,7 @@ public final class ClientGameEvents {
         ZombiePlayerRenderer r = rendererFor(p);
         if (r == null) return;
         event.setCanceled(true);
-        if (event.getArm() == HumanoidArm.RIGHT) r.renderRightHand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), p);
-        else r.renderLeftHand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), p);
+        r.renderZombieArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), p, event.getArm() == HumanoidArm.RIGHT);
     }
 
     @SubscribeEvent

@@ -99,6 +99,12 @@ public class MatchManager extends SavedData {
 
     public MatchState state() { return state; }
 
+    /** True while guards should hold fire on this zombie player (opening head start). */
+    public static boolean shielded(Player p) {
+        MatchManager m = get(p.level());
+        return m != null && m.state.inHeadStart();
+    }
+
     public CityLayout layout() { return layout; }
 
     public int zombies() { return zombies; }
@@ -339,6 +345,7 @@ public class MatchManager extends SavedData {
         tag.putInt("Depots", depots);
         tag.putBoolean("Started", state.started());
         tag.putInt("TicksLeft", state.ticksLeft());
+        tag.putInt("TotalTicks", state.totalTicks());
         tag.putString("Result", state.result().name());
         tag.putBoolean("Populated", populated);
         tag.putInt("WaveTimer", waveTimer);
@@ -356,7 +363,8 @@ public class MatchManager extends SavedData {
         for (String k : c.getAllKeys()) crates.put(Integer.parseInt(k), c.getInt(k));
         MatchState.Result result;
         try { result = MatchState.Result.valueOf(tag.getString("Result")); } catch (IllegalArgumentException e) { result = MatchState.Result.NONE; }
-        m.state.restore(tag.getBoolean("Started"), tag.getInt("TicksLeft"), result, crates);
+        int total = tag.contains("TotalTicks") ? tag.getInt("TotalTicks") : tag.getInt("TicksLeft");
+        m.state.restore(tag.getBoolean("Started"), tag.getInt("TicksLeft"), total, result, crates);
         m.populated = tag.getBoolean("Populated");
         m.waveTimer = tag.getInt("WaveTimer");
         m.waveCount = tag.getInt("WaveCount");

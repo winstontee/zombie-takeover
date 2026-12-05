@@ -35,7 +35,7 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
                 .add(Attributes.MAX_HEALTH, 24.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.27)
                 .add(Attributes.ATTACK_DAMAGE, 2.0)
-                .add(Attributes.FOLLOW_RANGE, 28.0);
+                .add(Attributes.FOLLOW_RANGE, 20.0);
     }
 
     private double ammo() {
@@ -46,7 +46,7 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new RangedAttackGoal(this, 1.0, 20, 20.0f) {
+        goalSelector.addGoal(2, new RangedAttackGoal(this, 1.0, 30, 16.0f) {
             @Override public boolean canUse() { return ammo() > 0 && super.canUse(); }
             @Override public boolean canContinueToUse() { return ammo() > 0 && super.canContinueToUse(); }
         });
@@ -60,11 +60,12 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
 
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Guard.class, Civilian.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, ZombieFollower.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true, Sides::isZombie));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true, e -> Sides.isZombie(e) && !MatchManager.shielded((Player) e)));
     }
 
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
+        if (target instanceof Player p && MatchManager.shielded(p)) return;
         // Fewer depots standing means more jammed and empty magazines.
         if (random.nextDouble() > ammo()) {
             level().playSound(null, getX(), getY(), getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.HOSTILE, 0.6f, 1.4f);
