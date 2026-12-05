@@ -139,6 +139,14 @@ public class MatchManager extends SavedData {
 
     public CityLayout layout() { return layout; }
 
+    private @Nullable List<BlockPos> containers;
+
+    /** Every lootable container in the city (chests and kitchen barrels). */
+    public List<BlockPos> containers() {
+        if (containers == null) containers = Furnisher.chestPositions(layout);
+        return containers;
+    }
+
     public int zombies() { return zombies; }
 
     public int humans() { return humans; }

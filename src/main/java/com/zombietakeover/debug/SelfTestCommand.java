@@ -40,7 +40,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget;
+    private static BlockPos armingChest;
 
     private SelfTestCommand() {}
 
@@ -137,12 +138,14 @@ public final class SelfTestCommand {
         check(src, total > 0 && missing == 0, "crates_generated", missing + " of " + total + " crates missing");
         // v0.3 houses: furniture, stairs, chests, residents.
         List<BlockPos> containers = Furnisher.chestPositions(m.layout());
+        // Civilians start opening chests (which rolls and clears the loot table) as soon as the match begins,
+        // so check the containers exist here; the loot_rolls_* checks below prove each table yields items.
         int unfilled = 0;
         for (BlockPos cp : containers) {
-            if (!(level.getBlockEntity(cp) instanceof RandomizableContainerBlockEntity r) || r.getLootTable() == null) unfilled++;
+            if (!(level.getBlockEntity(cp) instanceof RandomizableContainerBlockEntity r) || (r.getLootTable() == null && r.isEmpty())) unfilled++;
         }
         check(src, containers.size() >= 75, "chest_count", containers.size() + " lootable containers");
-        check(src, unfilled == 0, "loot_chests_placed", unfilled + " of " + containers.size() + " containers have no loot");
+        check(src, unfilled == 0, "loot_chests_placed", unfilled + " of " + containers.size() + " containers missing or empty with no loot table");
         List<Lot> houses = m.layout().lots().stream().filter(l -> l.type() == LotType.HOUSE).toList();
         long noChest = houses.stream().filter(l -> !level.getBlockState(Furnisher.at(l, HousePlan.chestSpots(l).get(0))).is(Blocks.CHEST)).count();
         check(src, noChest == 0, "every_house_has_chest", noChest + " houses without a kitchen chest");
@@ -267,6 +270,25 @@ public final class SelfTestCommand {
         arenaCatTarget = catTarget.getUUID();
         thrower.discard();
 
+        // Armed civilians: one arms itself from a chest holding only a sword; one with a sword attacks a zombie.
+        Lot home = m.layout().lots().stream().filter(l -> l.type() == LotType.HOUSE).skip(3).findFirst().orElseThrow();
+        armingChest = Furnisher.at(home, HousePlan.chestSpots(home).get(0));
+        if (level.getBlockEntity(armingChest) instanceof RandomizableContainerBlockEntity c) {
+            c.setLootTable(null, 0);
+            c.clearContent();
+            c.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        }
+        Civilian looter = ModEntities.CIVILIAN.get().create(level);
+        looter.moveTo(armingChest.getX() + 1.5, armingChest.getY(), armingChest.getZ() + 0.5, 0, 0);
+        looter.setLootChance(1);
+        level.addFreshEntity(looter);
+        Lot plaza3 = m.layout().lots().stream().filter(l -> l.type() == LotType.PLAZA).skip(2).findFirst().orElseThrow();
+        Civilian fighter = ModEntities.CIVILIAN.get().create(level);
+        fighter.moveTo(plaza3.minX() + 3.5, y, plaza3.minZ() + 3.5, 0, 0);
+        fighter.arm(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD), 0);
+        level.addFreshEntity(fighter);
+        arenaFightTarget = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), plaza3.minX() + 6.5, y, plaza3.minZ() + 3.5).getUUID();
+
         LOG.info(failures == 0 ? "SELFTEST DONE ok" : "SELFTEST DONE failures=" + failures);
         return failures == 0 ? 1 : 0;
     }
@@ -288,6 +310,15 @@ public final class SelfTestCommand {
         boolean scratched = catTarget == null || !catTarget.isAlive()
                 || ((ZombieFollower) catTarget).getHealth() < ((ZombieFollower) catTarget).getMaxHealth();
         check(src, arenaCatTarget != null && scratched, "feral_cat_attacks", "zombie next to a feral cat untouched");
+        boolean swordTaken = !(level.getBlockEntity(armingChest) instanceof RandomizableContainerBlockEntity c)
+                || c.countItem(net.minecraft.world.item.Items.IRON_SWORD) == 0;
+        boolean someoneHasIt = !level.getEntitiesOfClass(Civilian.class, new net.minecraft.world.phys.AABB(armingChest).inflate(16),
+                c -> c.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD)).isEmpty();
+        check(src, swordTaken && someoneHasIt, "civilian_arms_from_chest", "sword taken=" + swordTaken + ", held by a civilian=" + someoneHasIt);
+        var fightTarget = level.getEntity(arenaFightTarget);
+        boolean fought = fightTarget == null || !fightTarget.isAlive()
+                || ((ZombieFollower) fightTarget).getHealth() < ((ZombieFollower) fightTarget).getMaxHealth();
+        check(src, arenaFightTarget != null && fought, "armed_civilian_fights", "zombie next to an armed civilian untouched");
         LOG.info("SELFTEST_AI DONE");
         return 1;
     }

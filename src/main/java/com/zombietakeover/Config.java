@@ -18,6 +18,8 @@ public final class Config {
             .comment("Damage per rifle shot fired by a human player.").defineInRange("playerRifleDamage", 6.0, 0.0, 100.0);
     public static final ModConfigSpec.IntValue SPAWN_MIN_PLAYER_DISTANCE = B
             .comment("Players spawn at least this many blocks from every other player, when there's room.").defineInRange("spawnMinPlayerDistance", 40, 0, 200);
+    public static final ModConfigSpec.IntValue CIVILIAN_LOOT_CHANCE = B
+            .comment("An unarmed civilian with no zombie near has a 1-in-N chance each tick to go search a chest for a weapon.").defineInRange("civilianLootChance", 200, 1, 10000);
     public static final ModConfigSpec.IntValue MARKETS = B
             .comment("Food markets in a newly generated city.").defineInRange("markets", 3, 1, 10);
     public static final ModConfigSpec.IntValue DEPOTS = B
