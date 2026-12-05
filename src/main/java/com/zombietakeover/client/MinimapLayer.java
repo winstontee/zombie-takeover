@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 public final class MinimapLayer {
     static final int SIZE = 112;
     static final double MOB_RADIUS = 40.0;
+    static final double ENEMY_RADIUS = 24;
 
     private MinimapLayer() {}
 
@@ -67,11 +68,14 @@ public final class MinimapLayer {
             else continue;
             dot(g, x0, y0, min, s, e.getX(), e.getZ(), 1, c);
         }
-        // Players anywhere, in team colours.
+        // Teammates anywhere; enemy players only when close, so nobody can see where the other side spawned.
+        Team mine = ClientMatchData.myTeam();
         for (Player p : mc.level.players()) {
             if (p == mc.player || p.isSpectator()) continue;
             Team t = ClientMatchData.teamOf(p.getUUID());
             if (t == Team.NONE) continue;
+            boolean teammate = mine != Team.NONE && t == mine;
+            if (!teammate && p.distanceToSqr(mc.player) > ENEMY_RADIUS * ENEMY_RADIUS) continue;
             dot(g, x0, y0, min, s, p.getX(), p.getZ(), 2, 0xFF000000 | Board.teamColor(t.ordinal()));
         }
         // You: a dot with a heading tick.

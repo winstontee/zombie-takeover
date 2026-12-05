@@ -107,4 +107,17 @@ class CityLayoutTest {
             assertSame(lot, l.lot(lot.index()));
         }
     }
+
+    @Test
+    void spawnSpotsAreRoadsAwayFromGatesAndPlaza() {
+        CityLayout l = CityLayout.generate(9L, 3, 4);
+        List<int[]> spots = l.spawnSpots();
+        assertTrue(spots.size() > 50, "plenty of places to appear: " + spots.size());
+        for (int[] s : spots) {
+            assertTrue(l.isRoad(s[0], s[1]), "spawn on a road");
+            assertFalse(l.isWall(s[0], s[1]) || l.isGate(s[0], s[1]));
+            assertTrue(Math.hypot(s[0], s[1]) >= 20, "too close to the plaza turret");
+            for (int[] g : l.gates()) assertTrue(Math.hypot(s[0] - g[0], s[1] - g[1]) >= 12, "too close to a gate");
+        }
+    }
 }

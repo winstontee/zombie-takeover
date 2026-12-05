@@ -61,7 +61,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -156,6 +155,7 @@ public class MatchManager extends SavedData {
     public void tick(MinecraftServer server) {
         ticksSinceLoad++;
         if (level.getGameTime() % 100 == 0) remindUnpicked();
+        if (level.getGameTime() % 20 == 0) holdPickersInPlace();
         if (!state.started()) return;
         if (state.finished()) {
             if (!server.tickRateManager().isFrozen()) server.tickRateManager().setFrozen(true);
@@ -214,6 +214,14 @@ public class MatchManager extends SavedData {
         PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
     }
 
+    /** Players still choosing a side can't fly around scouting where everyone is. */
+    private void holdPickersInPlace() {
+        for (ServerPlayer p : level.players()) {
+            if (stats.team(p.getUUID()) != Team.NONE || !p.isSpectator() || state.finished()) continue;
+            if (p.distanceToSqr(0.5, CityBuilder.FLOOR_Y + 25, 0.5) > 4) p.teleportTo(level, 0.5, CityBuilder.FLOOR_Y + 25, 0.5, p.getYRot(), 30f);
+        }
+    }
+
     private void remindUnpicked() {
         if (state.finished()) return;
         for (ServerPlayer p : level.players()) {
@@ -229,8 +237,6 @@ public class MatchManager extends SavedData {
         if (!state.started()) start();
         preparePlayer(p, team, true);
         if (team == Team.HUMAN) giveStarterKit(p);
-        broadcast(Component.translatable(team == Team.ZOMBIE ? "message.zombietakeover.joined_zombies" : "message.zombietakeover.joined_humans",
-                p.getDisplayName()).withStyle(team == Team.ZOMBIE ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA));
         p.sendSystemMessage(Component.translatable(team == Team.ZOMBIE ? "message.zombietakeover.howto_zombie" : "message.zombietakeover.howto_human",
                 Config.TIMER_MINUTES.get()).withStyle(ChatFormatting.GRAY));
         recount();
@@ -241,19 +247,34 @@ public class MatchManager extends SavedData {
     /** Puts a player into the match on their side: mode, stats and (optionally) spawn point. */
     public void preparePlayer(ServerPlayer p, Team team, boolean teleport) {
         p.setGameMode(GameType.SURVIVAL);
-        if (team == Team.ZOMBIE) {
-            applyZombieStats(p);
-            if (teleport) p.teleportTo(level, 0.5, CityBuilder.FLOOR_Y, 0.5, p.getYRot(), 0);
-        } else {
-            removeZombieStats(p);
-            if (teleport) {
-                Lot post = randomLot(LotType.GUARD_POST);
-                p.teleportTo(level, post.minX() + 3.5, CityBuilder.FLOOR_Y, post.minZ() + 10.5, p.getYRot(), 0);
-            }
-        }
+        if (team == Team.ZOMBIE) applyZombieStats(p);
+        else removeZombieStats(p);
+        if (teleport) teleportSecretly(p, team);
         p.setRespawnPosition(level.dimension(), new BlockPos(0, CityBuilder.FLOOR_Y, 0), 0, true, false);
         p.setHealth(p.getMaxHealth());
         p.getFoodData().setFoodLevel(20);
+    }
+
+    /** A random road spot far from other players and from the other side's mobs. */
+    public BlockPos secretSpot(ServerPlayer p, Team team) {
+        List<double[]> players = new ArrayList<>(), enemies = new ArrayList<>();
+        for (ServerPlayer o : level.players()) {
+            if (o != p && !o.isSpectator() && stats.team(o.getUUID()) != Team.NONE) players.add(new double[]{o.getX(), o.getZ()});
+        }
+        if (team == Team.HUMAN) {
+            for (Mob z : level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive)) enemies.add(new double[]{z.getX(), z.getZ()});
+        } else {
+            for (Mob h : level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive)) enemies.add(new double[]{h.getX(), h.getZ()});
+            for (Mob h : level.getEntities(ModEntities.GUARD.get(), Mob::isAlive)) enemies.add(new double[]{h.getX(), h.getZ()});
+        }
+        int[] s = SpawnPicker.pick(layout.spawnSpots(), players, enemies, Config.SPAWN_MIN_PLAYER_DISTANCE.get(), 16,
+                new java.util.Random(level.getRandom().nextLong()));
+        return new BlockPos(s[0], CityBuilder.FLOOR_Y, s[1]);
+    }
+
+    private void teleportSecretly(ServerPlayer p, Team team) {
+        BlockPos at = secretSpot(p, team);
+        p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0);
     }
 
     private void giveStarterKit(ServerPlayer p) {
@@ -358,11 +379,6 @@ public class MatchManager extends SavedData {
         return layout.lots().stream().filter(l -> l.type() == type).toList();
     }
 
-    private Lot randomLot(LotType type) {
-        List<Lot> lots = lotsOf(type);
-        return lots.get(level.getRandom().nextInt(lots.size()));
-    }
-
     private void spawnCivilian(double x, double z) { spawnCivilian(x, CityBuilder.FLOOR_Y, z); }
 
     private void spawnCivilian(double x, double y, double z) {
@@ -434,14 +450,14 @@ public class MatchManager extends SavedData {
             if (!state.finished()) holdForPick(p);
             return;
         }
-        preparePlayer(p, team, false);
-        if (team != Team.ZOMBIE || !state.started() || state.finished()) return;
-        level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).stream()
-                .min(Comparator.comparingDouble(z -> z.distanceToSqr(p)))
-                .ifPresent(z -> {
-                    p.teleportTo(level, z.getX(), z.getY(), z.getZ(), z.getYRot(), 0);
-                    z.discard();
-                });
+        boolean live = state.started() && !state.finished();
+        List<? extends ZombieFollower> bodies = team == Team.ZOMBIE && live ? level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive) : List.<ZombieFollower>of();
+        preparePlayer(p, team, live && bodies.isEmpty());
+        if (bodies.isEmpty()) return;
+        // Come back in the body of a random zombie: somewhere nobody knows.
+        ZombieFollower z = bodies.get(level.getRandom().nextInt(bodies.size()));
+        p.teleportTo(level, z.getX(), z.getY(), z.getZ(), z.getYRot(), 0);
+        z.discard();
     }
 
     /** Called when a crate in a market or depot is broken. */

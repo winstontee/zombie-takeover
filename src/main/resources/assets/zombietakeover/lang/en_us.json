@@ -58,8 +58,6 @@
   "stats.zombietakeover.destroyed": "Zombies destroyed",
   "stats.zombietakeover.depots": "Ammo depots fallen",
   "stats.zombietakeover.markets": "Food markets fallen",
-  "message.zombietakeover.joined_zombies": "%s joined the zombies",
-  "message.zombietakeover.joined_humans": "%s joined the humans",
   "message.zombietakeover.howto_zombie": "Outnumber the living within %s minutes. Infect people; zombies you make roam and hunt on their own. Smash crates in ammo depots and food markets. Guards hold fire for 30 seconds.",
   "message.zombietakeover.howto_human": "Keep the living ahead for %s minutes. Loot chests in houses and guard towers. Guard Rifles fire Bullets. If a zombie kills you, you turn.",
   "message.zombietakeover.player_infected": "%s has been infected and joined the zombies!",

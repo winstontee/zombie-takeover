@@ -129,6 +129,26 @@ public final class CityLayout {
         return List.of(new int[]{c, -HALF - 1}, new int[]{c, HALF}, new int[]{-HALF - 1, c}, new int[]{HALF, c});
     }
 
+    /**
+     * Where a player may appear: points along the middle of every road, every 4 blocks, away from the gates
+     * (12 blocks) and the plaza turret (20 blocks).
+     */
+    public List<int[]> spawnSpots() {
+        java.util.LinkedHashMap<Long, int[]> out = new java.util.LinkedHashMap<>();
+        for (int k = 0; k <= GRID; k++) {
+            int c = -HALF + k * STRIDE + ROAD / 2;
+            for (int t = -HALF + ROAD / 2; t < HALF; t += 4) {
+                for (int[] p : new int[][]{{c, t}, {t, c}}) {
+                    if (!isRoad(p[0], p[1]) || Math.hypot(p[0], p[1]) < 20) continue;
+                    boolean nearGate = false;
+                    for (int[] g : gates()) nearGate |= Math.hypot(p[0] - g[0], p[1] - g[1]) < 12;
+                    if (!nearGate) out.put(((long) p[0] << 32) ^ (p[1] & 0xffffffffL), p);
+                }
+            }
+        }
+        return new ArrayList<>(out.values());
+    }
+
     /** Crate columns (x,z) for a market or depot; the crate sits on the lot floor. Empty for other lots. */
     public List<int[]> crates(Lot lot) {
         if (!lot.isSupplySite()) return List.of();

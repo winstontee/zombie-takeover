@@ -157,6 +157,9 @@ public final class SelfTestCommand {
             if (!reachable(walker, l, new int[]{9, 0, 1}, HousePlan.stairFoot(), why)) unreachable++;
         }
         check(src, tried > 0 && unreachable == 0, "chests_reachable", unreachable + " of " + tried + " chests unreachable from the door:" + why);
+        List<int[]> spots = m.layout().spawnSpots();
+        long offRoad = spots.stream().filter(sp -> !level.getBlockState(new BlockPos(sp[0], CityBuilder.FLOOR_Y - 1, sp[1])).is(Blocks.GRAY_CONCRETE)).count();
+        check(src, spots.size() > 50 && offRoad == 0, "spawn_spots_ok", spots.size() + " spots, " + offRoad + " not on road concrete");
         // Roll real loot from each table: a missing or broken table would leave the container empty.
         Lot firstTwo = twoStorey.isEmpty() ? houses.get(0) : twoStorey.get(0);
         Lot post = m.layout().lots().stream().filter(l -> l.type() == LotType.GUARD_POST).findFirst().orElseThrow();
@@ -222,6 +225,7 @@ public final class SelfTestCommand {
         level.addFreshEntity(target);
         Civilian victim = ModEntities.CIVILIAN.get().create(level);
         victim.moveTo(plaza.maxX() - 2.5, y, plaza.maxZ() - 2.5, 0, 0);
+        victim.setNoAi(true); // tests that zombies hunt, not whether a civilian can outrun one
         level.addFreshEntity(victim);
         ZombieFollower bite = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
         bite.moveTo(plaza.maxX() - 4.5, y, plaza.maxZ() - 2.5, 0, 0);
@@ -243,7 +247,11 @@ public final class SelfTestCommand {
                 || ((ZombieFollower) target).getHealth() < ((ZombieFollower) target).getMaxHealth();
         check(src, arenaGuard != null && targetHurt, "guard_shoots_zombies", "zombie near guard untouched");
         boolean victimGone = victim == null || !victim.isAlive();
-        check(src, arenaBiter != null && victimGone, "zombie_hunts_people", "civilian next to zombie still alive");
+        var biter = level.getEntity(arenaBiter);
+        check(src, arenaBiter != null && victimGone, "zombie_hunts_people", "civilian next to zombie still alive at "
+                + (victim == null ? "?" : victim.blockPosition().toShortString()) + "; biter "
+                + (biter == null ? "gone" : (biter.isAlive() ? "alive" : "dead") + " at " + biter.blockPosition().toShortString()
+                + (biter instanceof ZombieFollower zf ? " target=" + zf.getTarget() : "")));
         LOG.info("SELFTEST_AI DONE");
         return 1;
     }

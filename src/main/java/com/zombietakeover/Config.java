@@ -16,6 +16,8 @@ public final class Config {
             .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 5, 0, 200);
     public static final ModConfigSpec.DoubleValue PLAYER_RIFLE_DAMAGE = B
             .comment("Damage per rifle shot fired by a human player.").defineInRange("playerRifleDamage", 6.0, 0.0, 100.0);
+    public static final ModConfigSpec.IntValue SPAWN_MIN_PLAYER_DISTANCE = B
+            .comment("Players spawn at least this many blocks from every other player, when there's room.").defineInRange("spawnMinPlayerDistance", 40, 0, 200);
     public static final ModConfigSpec.IntValue MARKETS = B
             .comment("Food markets in a newly generated city.").defineInRange("markets", 3, 1, 10);
     public static final ModConfigSpec.IntValue DEPOTS = B
