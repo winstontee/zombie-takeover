@@ -16,6 +16,7 @@ import com.zombietakeover.net.MatchEndPayload;
 import com.zombietakeover.net.MatchSyncPayload;
 import com.zombietakeover.net.OpenTeamChoicePayload;
 import com.zombietakeover.registry.ModEntities;
+import com.zombietakeover.registry.ModItems;
 import com.zombietakeover.world.CityBuilder;
 import com.zombietakeover.world.CityChunkGenerator;
 import net.minecraft.ChatFormatting;
@@ -285,9 +286,38 @@ public class MatchManager extends SavedData {
         p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0);
     }
 
-    /** A zombie player drinks an antidote. Returns true if they were cured. (Filled in by the antidote task.) */
+    /**
+     * A zombie player drinks an antidote: back on the human side, zombie stats gone, kills kept, and moved to a
+     * random spot so their old teammates don't know where they went. Returns true if they were cured.
+     */
     public boolean cure(ServerPlayer p) {
-        return false;
+        if (!state.started() || state.finished() || !stats.cure(p.getUUID())) return false;
+        removeZombieStats(p);
+        teleportSecretly(p, Team.HUMAN);
+        p.sendSystemMessage(Component.translatable("message.zombietakeover.cured").withStyle(ChatFormatting.AQUA));
+        stats.countCure();
+        recount();
+        sync();
+        setDirty();
+        return true;
+    }
+
+    /** A zombie player rummages a chest: it rolls its loot (if nobody has yet), and only antidotes come out. */
+    public void rummage(ServerPlayer p, net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c) {
+        c.unpackLootTable(p);
+        int found = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack st = c.getItem(i);
+            if (!st.is(ModItems.ANTIDOTE.get())) continue;
+            int before = st.getCount();
+            ItemStack left = st.copy();
+            p.getInventory().add(left);
+            found += before - left.getCount();
+            c.setItem(i, left);
+        }
+        c.setChanged();
+        p.sendSystemMessage(Component.translatable(found > 0 ? "message.zombietakeover.found_antidote" : "message.zombietakeover.nothing_useful", found)
+                .withStyle(found > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
     }
 
     private void giveStarterKit(ServerPlayer p) {
@@ -535,7 +565,8 @@ public class MatchManager extends SavedData {
         int df = state.sitesTotal(LotType.DEPOT) - state.sitesLeft(LotType.DEPOT);
         int mf = state.sitesTotal(LotType.MARKET) - state.sitesLeft(LotType.MARKET);
         return new MatchEndPayload(state.result().ordinal(), state.elapsedTicks(), zombies, humans,
-                stats.infections(), stats.zombiesDestroyed(), df, state.sitesTotal(LotType.DEPOT), mf, state.sitesTotal(LotType.MARKET), board());
+                stats.infections(), stats.zombiesDestroyed(), df, state.sitesTotal(LotType.DEPOT), mf, state.sitesTotal(LotType.MARKET),
+                stats.cures(), -1, board());
     }
 
     // ================================================================ sync
@@ -591,6 +622,7 @@ public class MatchManager extends SavedData {
         tag.put("Players", players);
         tag.putInt("Infections", stats.infections());
         tag.putInt("ZombiesDestroyed", stats.zombiesDestroyed());
+        tag.putInt("Cures", stats.cures());
         return tag;
     }
 
@@ -617,7 +649,7 @@ public class MatchManager extends SavedData {
             try { team = Team.valueOf(row.getString("Team")); } catch (IllegalArgumentException e) { team = Team.NONE; }
             rows.add(new MatchStats.Entry(row.getUUID("Id"), row.getString("Name"), team, row.getInt("Kills"), row.getInt("Deaths")));
         }
-        m.stats.restore(rows, tag.getInt("Infections"), tag.getInt("ZombiesDestroyed"));
+        m.stats.restore(rows, tag.getInt("Infections"), tag.getInt("ZombiesDestroyed"), tag.getInt("Cures"));
         return m;
     }
 }

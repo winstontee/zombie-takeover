@@ -20,6 +20,7 @@ public final class MatchStats {
     private final Map<UUID, Row> rows = new LinkedHashMap<>();
     private int infections;
     private int zombiesDestroyed;
+    private int cures;
 
     public void join(UUID id, String name) {
         rows.computeIfAbsent(id, k -> new Row(name)).name = name;
@@ -43,6 +44,14 @@ public final class MatchStats {
         return true;
     }
 
+    /** Moves a zombie player back to the humans (an antidote); false if they weren't a zombie player. */
+    public boolean cure(UUID id) {
+        Row r = rows.get(id);
+        if (r == null || r.team != Team.ZOMBIE) return false;
+        r.team = Team.HUMAN;
+        return true;
+    }
+
     public void addKill(UUID id) { Row r = rows.get(id); if (r != null) r.kills++; }
 
     public void addDeath(UUID id) { Row r = rows.get(id); if (r != null) r.deaths++; }
@@ -50,6 +59,10 @@ public final class MatchStats {
     public void countInfection() { infections++; }
 
     public void countZombieDestroyed() { zombiesDestroyed++; }
+
+    public void countCure() { cures++; }
+
+    public int cures() { return cures; }
 
     public int infections() { return infections; }
 
@@ -73,7 +86,7 @@ public final class MatchStats {
                 .toList();
     }
 
-    public void restore(List<Entry> entries, int infections, int zombiesDestroyed) {
+    public void restore(List<Entry> entries, int infections, int zombiesDestroyed, int cures) {
         rows.clear();
         for (Entry e : entries) {
             Row r = new Row(e.name());
@@ -84,5 +97,6 @@ public final class MatchStats {
         }
         this.infections = infections;
         this.zombiesDestroyed = zombiesDestroyed;
+        this.cures = cures;
     }
 }

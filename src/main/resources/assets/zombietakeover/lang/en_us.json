@@ -56,6 +56,7 @@
   "stats.zombietakeover.final_value": "%s zombies vs %s people",
   "stats.zombietakeover.infected": "People infected",
   "stats.zombietakeover.destroyed": "Zombies destroyed",
+  "stats.zombietakeover.cured": "Zombies cured",
   "stats.zombietakeover.depots": "Ammo depots fallen",
   "stats.zombietakeover.markets": "Food markets fallen",
   "message.zombietakeover.howto_zombie": "Outnumber the living within %s minutes. Infect people; zombies you make roam and hunt on their own. Smash crates in ammo depots and food markets. Guards hold fire for 30 seconds.",
@@ -70,5 +71,8 @@
   "item.zombietakeover.antidote_dart": "Antidote Dart",
   "entity.zombietakeover.feral_cat": "Feral Cat",
   "entity.zombietakeover.pineapple": "Pineapple",
-  "message.zombietakeover.antidote_humans": "You're not infected. Only zombies can drink this."
+  "message.zombietakeover.antidote_humans": "You're not infected. Only zombies can drink this.",
+  "message.zombietakeover.cured": "The antidote works. You're human again, somewhere new. Your old herd doesn't know where you are.",
+  "message.zombietakeover.found_antidote": "You rummage through it and find %s antidote(s).",
+  "message.zombietakeover.nothing_useful": "You rummage through it. Nothing useful."
 }

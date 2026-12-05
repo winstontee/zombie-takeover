@@ -105,6 +105,54 @@ public final class SelfTestCommand {
         arenaStray = stray.getUUID();
     }
 
+    /**
+     * Antidotes: a fake zombie player rummages an unrolled chest (antidote and bread) and gets the antidote only,
+     * then drinks it and is back on the human side. The fake player is taken off the leaderboard afterwards.
+     */
+    private static void antidoteTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-00000000a11d"), "zt_selftest");
+        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
+        m.stats().join(fake.getUUID(), "zt_selftest");
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.ZOMBIE);
+        fake.getInventory().clearContent();
+        BlockPos at = new BlockPos(0, CityBuilder.FLOOR_Y + 80, 0);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 2);
+        int found = 0;
+        boolean breadLeft = false;
+        if (level.getBlockEntity(at) instanceof RandomizableContainerBlockEntity c) {
+            c.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    com.zombietakeover.ZombieTakeover.id("chests/test_antidote")), 1L);
+            m.rummage(fake, c);
+            found = fake.getInventory().countItem(com.zombietakeover.registry.ModItems.ANTIDOTE.get());
+            breadLeft = c.countItem(net.minecraft.world.item.Items.BREAD) == 1;
+        }
+        check(src, found == 1 && breadLeft, "rummage_rolls_loot", "antidotes taken=" + found + ", bread left in chest=" + breadLeft);
+        // Zombie players pick up dropped antidotes, and nothing else.
+        fake.getInventory().clearContent();
+        fake.moveTo(0.5, CityBuilder.FLOOR_Y + 81, 0.5);
+        var antidoteDrop = new net.minecraft.world.entity.item.ItemEntity(level, 0.5, CityBuilder.FLOOR_Y + 81, 0.5,
+                new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.ANTIDOTE.get()));
+        var breadDrop = new net.minecraft.world.entity.item.ItemEntity(level, 0.5, CityBuilder.FLOOR_Y + 81, 0.5,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD));
+        for (var drop : List.of(antidoteDrop, breadDrop)) {
+            drop.setNoPickUpDelay();
+            level.addFreshEntity(drop);
+            drop.playerTouch(fake);
+        }
+        int gotAntidote = fake.getInventory().countItem(com.zombietakeover.registry.ModItems.ANTIDOTE.get());
+        int gotBread = fake.getInventory().countItem(net.minecraft.world.item.Items.BREAD);
+        check(src, gotAntidote == 1 && gotBread == 0, "zombie_pickup_antidote_only", "antidotes=" + gotAntidote + " bread=" + gotBread);
+        antidoteDrop.discard();
+        breadDrop.discard();
+        int curesBefore = m.stats().cures();
+        boolean cured = m.cure(fake);
+        check(src, cured && m.stats().team(fake.getUUID()) == com.zombietakeover.match.Team.HUMAN && m.stats().cures() == curesBefore + 1,
+                "antidote_cures", "cure=" + cured + " team=" + m.stats().team(fake.getUUID()) + " cures " + curesBefore + "->" + m.stats().cures());
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
+        fake.getInventory().clearContent();
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+    }
+
     /** Why the arming test's looter may not have reached its chest. */
     private static String looterState(ServerLevel level) {
         if (!(level.getEntity(arenaLooter) instanceof Civilian c) || !c.isAlive()) return "looter gone (infected or dead)";
@@ -336,6 +384,7 @@ public final class SelfTestCommand {
         level.addFreshEntity(looter);
         arenaLooter = looter.getUUID();
         herdTest(src, level);
+        antidoteTest(src, level, m);
         Lot plaza3 = m.layout().lots().stream().filter(l -> l.type() == LotType.PLAZA).skip(2).findFirst().orElseThrow();
         Civilian fighter = ModEntities.CIVILIAN.get().create(level);
         fighter.moveTo(plaza3.minX() + 3.5, y, plaza3.minZ() + 3.5, 0, 0);

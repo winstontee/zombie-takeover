@@ -84,4 +84,36 @@ class MatchStatsTest {
         assertFalse(Team.HUMAN.isEnemyOf(Team.HUMAN));
         assertFalse(Team.NONE.isEnemyOf(Team.ZOMBIE));
     }
+
+    @Test
+    void cureSwitchesZombieToHuman() {
+        MatchStats s = three();
+        assertTrue(s.cure(ann));
+        assertEquals(Team.HUMAN, s.team(ann));
+        assertFalse(s.cure(UUID.randomUUID()), "unknown player");
+    }
+
+    @Test
+    void cureIgnoresHumans() {
+        MatchStats s = three();
+        assertFalse(s.cure(bob));
+        assertEquals(Team.HUMAN, s.team(bob));
+        MatchStats none = new MatchStats();
+        none.join(ann, "Ann");
+        assertFalse(none.cure(ann), "a player who never picked a side");
+        assertEquals(Team.NONE, none.team(ann));
+    }
+
+    @Test
+    void curesCountAndRestore() {
+        MatchStats s = three();
+        s.countCure(); s.countCure();
+        s.countInfection();
+        assertEquals(2, s.cures());
+        MatchStats copy = new MatchStats();
+        copy.restore(s.all(), s.infections(), s.zombiesDestroyed(), s.cures());
+        assertEquals(2, copy.cures());
+        assertEquals(1, copy.infections());
+        assertEquals(Team.ZOMBIE, copy.team(ann));
+    }
 }

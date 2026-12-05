@@ -107,11 +107,22 @@ public final class MatchEvents {
     @SubscribeEvent
     public static void openContainer(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().isClientSide || !MatchManager.isZombiePlayer(event.getEntity())) return;
-        if (event.getLevel().getBlockEntity(event.getPos()) instanceof BaseContainerBlockEntity) event.setCanceled(true);
+        var be = event.getLevel().getBlockEntity(event.getPos());
+        if (!(be instanceof BaseContainerBlockEntity)) return;
+        // Zombies can't use containers, but they can rummage a lootable one for antidotes.
+        event.setCanceled(true);
+        if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c
+                && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p
+                && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
+            MatchManager m = MatchManager.get(event.getLevel());
+            if (m != null) m.rummage(p, c);
+        }
     }
 
     @SubscribeEvent
     public static void pickup(ItemEntityPickupEvent.Pre event) {
-        if (MatchManager.isZombiePlayer(event.getPlayer())) event.setCanPickup(TriState.FALSE);
+        if (MatchManager.isZombiePlayer(event.getPlayer()) && !event.getItemEntity().getItem().is(com.zombietakeover.registry.ModItems.ANTIDOTE.get())) {
+            event.setCanPickup(TriState.FALSE);
+        }
     }
 }
