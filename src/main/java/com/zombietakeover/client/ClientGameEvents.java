@@ -1,15 +1,11 @@
 package com.zombietakeover.client;
 
 import com.zombietakeover.ZombieTakeover;
-import com.zombietakeover.entity.ZombieFollower;
+import com.zombietakeover.match.Team;
 import com.zombietakeover.net.ClientMatchData;
-import com.zombietakeover.net.HordeCommandPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,14 +13,14 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = ZombieTakeover.MODID, value = Dist.CLIENT)
 public final class ClientGameEvents {
     private ClientGameEvents() {}
 
+    /** Zombie-team players get the zombie skin while the match runs. */
     private static boolean zombieLook(AbstractClientPlayer p) {
-        return ClientMatchData.active() && !p.isSpectator() && !p.isCreative();
+        return ClientMatchData.active() && !p.isSpectator() && ClientMatchData.teamOf(p.getUUID()) == Team.ZOMBIE;
     }
 
     private static ZombiePlayerRenderer rendererFor(AbstractClientPlayer p) {
@@ -55,19 +51,12 @@ public final class ClientGameEvents {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
-        while (ClientModEvents.RALLY.consumeClick()) send(ZombieFollower.Order.FOLLOW);
-        while (ClientModEvents.HOLD.consumeClick()) send(ZombieFollower.Order.HOLD);
-        while (ClientModEvents.CHARGE.consumeClick()) send(ZombieFollower.Order.CHARGE);
-    }
-
-    private static void send(ZombieFollower.Order order) {
-        if (!ClientMatchData.active()) return;
-        Minecraft mc = Minecraft.getInstance();
-        HitResult hit = mc.player.pick(64.0, 1.0f, false);
-        BlockPos target = hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK
-                ? b.getBlockPos()
-                : BlockPos.containing(mc.player.getEyePosition().add(mc.player.getLookAngle().scale(32)));
-        PacketDistributor.sendToServer(new HordeCommandPayload(order, target));
+        while (ClientModEvents.LEADERBOARD.consumeClick()) {
+            if (ClientMatchData.latest != null) mc.setScreen(new LeaderboardScreen());
+        }
+        while (ClientModEvents.CHOOSE_SIDE.consumeClick()) {
+            if (ClientMatchData.latest != null && ClientMatchData.myTeam() == Team.NONE) mc.setScreen(new TeamSelectScreen());
+        }
     }
 
     @SubscribeEvent

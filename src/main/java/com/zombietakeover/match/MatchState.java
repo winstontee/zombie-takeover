@@ -9,7 +9,8 @@ import java.util.Map;
 
 /** The rules of a match, free of Minecraft types: timer, supply sites, win and loss. */
 public final class MatchState {
-    public enum Result { NONE, WIN, LOSS }
+    /** Which side won. */
+    public enum Result { NONE, ZOMBIES, HUMANS }
 
     /** Guards hold fire on the zombie player for the first 30 seconds. */
     public static final int HEAD_START_TICKS = 30 * 20;
@@ -63,13 +64,15 @@ public final class MatchState {
     public Result tick(int zombies, int humans, boolean countsReliable) {
         if (!started || finished()) return result;
         ticksLeft = Math.max(0, ticksLeft - 1);
-        if (humans == 0 && countsReliable) result = Result.WIN;
-        else if (ticksLeft == 0) result = zombies > humans ? Result.WIN : Result.LOSS;
+        if (humans == 0 && countsReliable) result = Result.ZOMBIES;
+        else if (zombies == 0 && countsReliable) result = Result.HUMANS;
+        else if (ticksLeft == 0) result = zombies > humans ? Result.ZOMBIES : Result.HUMANS;
         return result;
     }
 
-    public Result onPlayerDeath(int followers) {
-        if (started && !finished() && followers == 0) result = Result.LOSS;
+    /** A zombie player died; {@code otherZombies} = zombie mobs plus other living zombie players. */
+    public Result onZombiePlayerDeath(int otherZombies) {
+        if (started && !finished() && otherZombies == 0) result = Result.HUMANS;
         return result;
     }
 

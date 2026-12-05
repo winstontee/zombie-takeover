@@ -34,6 +34,7 @@ public class Bullet extends ThrowableItemProjectile {
     @Override
     protected boolean canHitEntity(Entity target) {
         if (target instanceof Guard || target instanceof Civilian) return false;
+        if (target instanceof LivingEntity l && Sides.isHuman(l)) return false; // human players
         return super.canHitEntity(target);
     }
 

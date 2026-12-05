@@ -5,9 +5,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Server → client: everything the HUD shows. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Server → one client, every second: what that player's HUD, map and leaderboard show. */
 public record MatchSyncPayload(boolean active, int ticksLeft, int zombies, int humans,
-                               int depotsLeft, int depotsTotal, int marketsLeft, int marketsTotal, int result)
+                               int depotsLeft, int depotsTotal, int marketsLeft, int marketsTotal, int result,
+                               int myTeam, List<Integer> fallenLots, List<BoardEntry> board)
         implements CustomPacketPayload {
     public static final Type<MatchSyncPayload> TYPE = new Type<>(ZombieTakeover.id("match_sync"));
     public static final StreamCodec<FriendlyByteBuf, MatchSyncPayload> CODEC = StreamCodec.ofMember(MatchSyncPayload::write, MatchSyncPayload::read);
@@ -22,11 +26,21 @@ public record MatchSyncPayload(boolean active, int ticksLeft, int zombies, int h
         buf.writeVarInt(marketsLeft);
         buf.writeVarInt(marketsTotal);
         buf.writeVarInt(result);
+        buf.writeVarInt(myTeam);
+        buf.writeVarInt(fallenLots.size());
+        for (int i : fallenLots) buf.writeVarInt(i);
+        BoardEntry.writeList(buf, board);
     }
 
     private static MatchSyncPayload read(FriendlyByteBuf buf) {
-        return new MatchSyncPayload(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+        boolean active = buf.readBoolean();
+        int ticksLeft = buf.readVarInt(), zombies = buf.readVarInt(), humans = buf.readVarInt();
+        int dl = buf.readVarInt(), dt = buf.readVarInt(), ml = buf.readVarInt(), mt = buf.readVarInt();
+        int result = buf.readVarInt(), team = buf.readVarInt();
+        int n = Math.min(buf.readVarInt(), 256);
+        List<Integer> fallen = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) fallen.add(buf.readVarInt());
+        return new MatchSyncPayload(active, ticksLeft, zombies, humans, dl, dt, ml, mt, result, team, fallen, BoardEntry.readList(buf));
     }
 
     @Override

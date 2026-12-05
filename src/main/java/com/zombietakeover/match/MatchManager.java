@@ -7,19 +7,29 @@ import com.zombietakeover.city.Lot;
 import com.zombietakeover.city.LotType;
 import com.zombietakeover.entity.Civilian;
 import com.zombietakeover.entity.Guard;
+import com.zombietakeover.entity.Sides;
 import com.zombietakeover.entity.ZombieFollower;
+import com.zombietakeover.net.BoardEntry;
+import com.zombietakeover.net.CityMapPayload;
+import com.zombietakeover.net.MatchEndPayload;
 import com.zombietakeover.net.MatchSyncPayload;
+import com.zombietakeover.net.OpenTeamChoicePayload;
 import com.zombietakeover.registry.ModEntities;
 import com.zombietakeover.world.CityBuilder;
 import com.zombietakeover.world.CityChunkGenerator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -28,33 +38,50 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
-/** Server-side match: owns the {@link MatchState}, the population and everything that happens on a timer. */
+/** Server-side match: teams, population, loot, timer, waves, stats and the end of the match. */
 public class MatchManager extends SavedData {
     private static final String NAME = "zombietakeover_match";
     private static final ResourceLocation HEALTH_ID = ZombieTakeover.id("zombie_health");
     private static final ResourceLocation ATTACK_ID = ZombieTakeover.id("zombie_attack");
+    public static final ResourceKey<LootTable> HOUSE_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ZombieTakeover.id("chests/house"));
+    public static final ResourceKey<LootTable> ARMORY_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ZombieTakeover.id("chests/guard_post"));
+    static final int COUNT_GRACE_TICKS = 100;
 
     private final ServerLevel level;
+    private final long seed;
     private final int markets;
     private final int depots;
     private final CityLayout layout;
     private final MatchState state;
+    private final MatchStats stats = new MatchStats();
     private boolean populated;
     private int waveTimer;
     private int waveCount;
@@ -63,17 +90,17 @@ public class MatchManager extends SavedData {
     private boolean announcedEnd;
     /** Ticks since this manager was created or loaded; counts are unreliable until entities finish loading. */
     private int ticksSinceLoad;
-    static final int COUNT_GRACE_TICKS = 100;
 
     private MatchManager(ServerLevel level, int markets, int depots) {
         this.level = level;
+        this.seed = CityChunkGenerator.citySeed(level.getChunkSource().randomState());
         this.markets = markets;
         this.depots = depots;
-        this.layout = CityLayout.generate(CityChunkGenerator.citySeed(level.getChunkSource().randomState()), markets, depots);
+        this.layout = CityLayout.generate(seed, markets, depots);
         this.state = MatchState.create(layout, Config.TIMER_MINUTES.get() * 60 * 20);
     }
 
-    // ---------------------------------------------------------------- lookup
+    // ================================================================ lookup
 
     public static boolean isCityWorld(@Nullable Level level) {
         return level instanceof ServerLevel sl && sl.dimension() == Level.OVERWORLD
@@ -90,20 +117,26 @@ public class MatchManager extends SavedData {
                 (tag, reg) -> load(ow, tag)), NAME);
     }
 
-    /** A player counts as a zombie while a match is running in their (city) world. */
-    public static boolean isZombiePlayer(Player p) {
-        if (p.isSpectator() || p.isCreative() || !p.isAlive()) return false;
+    private static Team runningTeam(Player p) {
+        if (p.isSpectator() || p.isCreative() || !p.isAlive()) return Team.NONE;
         MatchManager m = get(p.level());
-        return m != null && m.state.started() && !m.state.finished();
+        if (m == null || !m.state.started() || m.state.finished()) return Team.NONE;
+        return m.stats.team(p.getUUID());
     }
 
-    public MatchState state() { return state; }
+    public static boolean isZombiePlayer(Player p) { return runningTeam(p) == Team.ZOMBIE; }
 
-    /** True while guards should hold fire on this zombie player (opening head start). */
+    public static boolean isHumanPlayer(Player p) { return runningTeam(p) == Team.HUMAN; }
+
+    /** True while guards hold fire on zombie players (the opening head start). */
     public static boolean shielded(Player p) {
         MatchManager m = get(p.level());
         return m != null && m.state.inHeadStart();
     }
+
+    public MatchState state() { return state; }
+
+    public MatchStats stats() { return stats; }
 
     public CityLayout layout() { return layout; }
 
@@ -113,14 +146,14 @@ public class MatchManager extends SavedData {
 
     public boolean populated() { return populated; }
 
-    // ---------------------------------------------------------------- ticking
+    public Team team(Player p) { return stats.team(p.getUUID()); }
+
+    // ================================================================ ticking
 
     public void tick(MinecraftServer server) {
         ticksSinceLoad++;
-        if (!state.started()) {
-            if (!level.players().isEmpty()) start();
-            return;
-        }
+        if (level.getGameTime() % 100 == 0) remindUnpicked();
+        if (!state.started()) return;
         if (state.finished()) {
             if (!server.tickRateManager().isFrozen()) server.tickRateManager().setFrozen(true);
             if (level.getGameTime() % 20 == 0) sync();
@@ -128,7 +161,7 @@ public class MatchManager extends SavedData {
         }
         if (level.getGameTime() % 20 == 0) {
             recount();
-            for (ServerPlayer p : level.players()) p.getFoodData().setFoodLevel(20);
+            for (ServerPlayer p : level.players()) if (isZombiePlayer(p)) p.getFoodData().setFoodLevel(20);
             sync();
             setDirty();
         }
@@ -141,18 +174,108 @@ public class MatchManager extends SavedData {
     }
 
     public void recount() {
-        int followers = level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).size();
-        int players = (int) level.players().stream().filter(MatchManager::isZombiePlayer).count();
-        zombies = followers + players;
+        int followers = followerCount();
+        int zp = 0, hp = 0;
+        for (ServerPlayer p : level.players()) {
+            if (isZombiePlayer(p)) zp++;
+            else if (isHumanPlayer(p)) hp++;
+        }
+        zombies = followers + zp;
         humans = level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive).size()
-                + level.getEntities(ModEntities.GUARD.get(), Mob::isAlive).size();
+                + level.getEntities(ModEntities.GUARD.get(), Mob::isAlive).size() + hp;
     }
 
     public int followerCount() {
         return level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).size();
     }
 
-    // ---------------------------------------------------------------- start
+    // ================================================================ joining and teams
+
+    public void onPlayerJoin(ServerPlayer p) {
+        stats.join(p.getUUID(), p.getGameProfile().getName());
+        PacketDistributor.sendToPlayer(p, new CityMapPayload(seed, markets, depots));
+        Team team = stats.team(p.getUUID());
+        if (team == Team.NONE && !state.finished()) {
+            holdForPick(p);
+        } else if (team == Team.ZOMBIE) {
+            applyZombieStats(p);
+        }
+        PacketDistributor.sendToPlayer(p, payload(p));
+        setDirty();
+    }
+
+    /** Spectating above the plaza until they pick a side. */
+    private void holdForPick(ServerPlayer p) {
+        p.setGameMode(GameType.SPECTATOR);
+        p.teleportTo(level, 0.5, CityBuilder.FLOOR_Y + 25, 0.5, p.getYRot(), 30f);
+        PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
+    }
+
+    private void remindUnpicked() {
+        if (state.finished()) return;
+        for (ServerPlayer p : level.players()) {
+            if (stats.team(p.getUUID()) == Team.NONE) PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
+        }
+    }
+
+    /** A player picks a side. Sides are final for the match. */
+    public void chooseTeam(ServerPlayer p, Team team) {
+        stats.join(p.getUUID(), p.getGameProfile().getName());
+        if (team == Team.NONE || stats.team(p.getUUID()) != Team.NONE || state.finished()) return;
+        stats.setTeam(p.getUUID(), team);
+        if (!state.started()) start();
+        preparePlayer(p, team, true);
+        if (team == Team.HUMAN) giveStarterKit(p);
+        broadcast(Component.translatable(team == Team.ZOMBIE ? "message.zombietakeover.joined_zombies" : "message.zombietakeover.joined_humans",
+                p.getDisplayName()).withStyle(team == Team.ZOMBIE ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA));
+        p.sendSystemMessage(Component.translatable(team == Team.ZOMBIE ? "message.zombietakeover.howto_zombie" : "message.zombietakeover.howto_human",
+                Config.TIMER_MINUTES.get()).withStyle(ChatFormatting.GRAY));
+        recount();
+        sync();
+        setDirty();
+    }
+
+    /** Puts a player into the match on their side: mode, stats and (optionally) spawn point. */
+    public void preparePlayer(ServerPlayer p, Team team, boolean teleport) {
+        p.setGameMode(GameType.SURVIVAL);
+        if (team == Team.ZOMBIE) {
+            applyZombieStats(p);
+            if (teleport) p.teleportTo(level, 0.5, CityBuilder.FLOOR_Y, 0.5, p.getYRot(), 0);
+        } else {
+            removeZombieStats(p);
+            if (teleport) {
+                Lot post = randomLot(LotType.GUARD_POST);
+                p.teleportTo(level, post.minX() + 3.5, CityBuilder.FLOOR_Y, post.minZ() + 10.5, p.getYRot(), 0);
+            }
+        }
+        p.setRespawnPosition(level.dimension(), new BlockPos(0, CityBuilder.FLOOR_Y, 0), 0, true, false);
+        p.setHealth(p.getMaxHealth());
+        p.getFoodData().setFoodLevel(20);
+    }
+
+    private void giveStarterKit(ServerPlayer p) {
+        p.getInventory().add(new ItemStack(Items.STONE_SWORD));
+        p.getInventory().add(new ItemStack(Items.BREAD, 3));
+    }
+
+    public static void applyZombieStats(Player p) {
+        setModifier(p.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, Config.PLAYER_MAX_HEALTH.get() - 20.0);
+        setModifier(p.getAttribute(Attributes.ATTACK_DAMAGE), ATTACK_ID, Config.PLAYER_ATTACK_BONUS.get());
+    }
+
+    public static void removeZombieStats(Player p) {
+        AttributeInstance h = p.getAttribute(Attributes.MAX_HEALTH), a = p.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (h != null) h.removeModifier(HEALTH_ID);
+        if (a != null) a.removeModifier(ATTACK_ID);
+        if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+    }
+
+    private static void setModifier(@Nullable AttributeInstance attr, ResourceLocation id, double amount) {
+        if (attr == null) return;
+        attr.addOrReplacePermanentModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
+    }
+
+    // ================================================================ start
 
     public void start() {
         MinecraftServer server = level.getServer();
@@ -169,15 +292,13 @@ public class MatchManager extends SavedData {
         loadCity();
         if (!populated) {
             populate();
+            placeChests();
             populated = true;
         }
-        for (ServerPlayer p : level.players()) prepare(p, true);
         state.start();
         ticksSinceLoad = 0;
         recount();
         setDirty();
-        broadcast(Component.translatable("message.zombietakeover.start", Config.TIMER_MINUTES.get()).withStyle(ChatFormatting.DARK_GREEN));
-        sync();
     }
 
     /** Force-loads every chunk of the city so the whole population keeps ticking and counting. */
@@ -198,7 +319,6 @@ public class MatchManager extends SavedData {
         List<Lot> depotLots = lotsOf(LotType.DEPOT);
         for (int i = 0; i < Config.STARTING_CIVILIANS.get(); i++) {
             Lot lot = houses.get(rng.nextInt(houses.size()));
-            // Front and back yards, outside the house footprint.
             int lx = rng.nextInt(20), lz = rng.nextBoolean() ? rng.nextInt(3) : 17 + rng.nextInt(3);
             spawnCivilian(lot.minX() + lx + 0.5, lot.minZ() + lz + 0.5);
         }
@@ -209,10 +329,45 @@ public class MatchManager extends SavedData {
             int lz = atDepot ? 5 + rng.nextInt(4) : 2 + rng.nextInt(16);
             spawnGuard(lot.minX() + lx + 0.5, lot.minZ() + lz + 0.5);
         }
+        // Patient zeros: roaming zombies on the outer roads, so there is an outbreak even with no zombie players.
+        for (int i = 0; i < Config.STARTING_ZOMBIES.get(); i++) {
+            int[] g = layout.gates().get(i % layout.gates().size());
+            double x = g[0] + 0.5 - Math.signum(g[0]) * 4, z = g[1] + 0.5 - Math.signum(g[1]) * 4;
+            ZombieFollower zf = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
+            if (zf == null) continue;
+            zf.moveTo(x + rng.nextInt(3) - 1, CityBuilder.FLOOR_Y, z + rng.nextInt(3) - 1, rng.nextFloat() * 360f, 0);
+            level.addFreshEntity(zf);
+        }
+    }
+
+    /** Loot chests: inside about half the houses and in every guard tower. */
+    private void placeChests() {
+        for (Lot lot : layout.lots()) {
+            BlockPos pos = chestPos(lot);
+            if (pos == null) continue;
+            level.setBlock(pos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), 2);
+            if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
+                chest.setLootTable(lot.type() == LotType.GUARD_POST ? ARMORY_LOOT : HOUSE_LOOT, level.getRandom().nextLong());
+            }
+        }
+    }
+
+    /** Where a lot's loot chest goes, or null if it has none. */
+    public static @Nullable BlockPos chestPos(Lot lot) {
+        return switch (lot.type()) {
+            case HOUSE -> lot.index() % 2 == 0 ? new BlockPos(lot.minX() + 4, CityBuilder.FLOOR_Y, lot.minZ() + 15) : null;
+            case GUARD_POST -> new BlockPos(lot.minX() + 11, CityBuilder.FLOOR_Y, lot.minZ() + 11);
+            default -> null;
+        };
     }
 
     private List<Lot> lotsOf(LotType type) {
         return layout.lots().stream().filter(l -> l.type() == type).toList();
+    }
+
+    private Lot randomLot(LotType type) {
+        List<Lot> lots = lotsOf(type);
+        return lots.get(level.getRandom().nextInt(lots.size()));
     }
 
     private void spawnCivilian(double x, double z) {
@@ -230,31 +385,69 @@ public class MatchManager extends SavedData {
         level.addFreshEntity(g);
     }
 
-    /** Turns a player into the zombie: stats, survival mode, and (at start) the plaza. */
-    public void prepare(ServerPlayer p, boolean teleport) {
-        if (p.gameMode.getGameModeForPlayer() == GameType.ADVENTURE || p.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
-            p.setGameMode(GameType.SURVIVAL);
+    // ================================================================ deaths and kills
+
+    private static @Nullable UUID playerId(@Nullable Entity e) {
+        return e instanceof ServerPlayer p ? p.getUUID() : null;
+    }
+
+    /** A civilian, guard or zombie mob died. */
+    public void onMobKilled(LivingEntity victim, DamageSource source) {
+        Entity killer = source.getEntity();
+        boolean byZombie = killer instanceof LivingEntity lk && Sides.isZombie(lk);
+        if ((victim instanceof Civilian || victim instanceof Guard) && byZombie) {
+            ZombieFollower.rise(level, victim);
+            stats.countInfection();
+            level.playSound(null, victim.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.8f, 1.0f);
+            if (killer instanceof ServerPlayer p) {
+                stats.addKill(p.getUUID());
+                p.heal(Config.HEAL_PER_INFECTION.get().floatValue());
+            }
+        } else if (victim instanceof ZombieFollower) {
+            stats.countZombieDestroyed();
+            if (killer instanceof ServerPlayer p && isHumanPlayer(p)) stats.addKill(p.getUUID());
         }
-        applyZombieStats(p);
-        if (teleport) {
-            p.teleportTo(level, 0.5, CityBuilder.FLOOR_Y, 0.5, p.getYRot(), p.getXRot());
-            p.setRespawnPosition(level.dimension(), new BlockPos(0, CityBuilder.FLOOR_Y, 0), 0, true, false);
+        setDirty();
+    }
+
+    /** A player in the match died. Human players killed by zombies join the zombies. */
+    public void onPlayerDied(ServerPlayer p, DamageSource source) {
+        if (!state.started() || state.finished()) return;
+        Team team = stats.team(p.getUUID());
+        if (team == Team.NONE) return;
+        stats.addDeath(p.getUUID());
+        Entity killer = source.getEntity();
+        UUID killerId = playerId(killer);
+        if (killerId != null && stats.team(killerId).isEnemyOf(team)) stats.addKill(killerId);
+
+        if (team == Team.HUMAN && killer instanceof LivingEntity lk && Sides.isZombie(lk)) {
+            stats.infect(p.getUUID());
+            stats.countInfection();
+            broadcast(Component.translatable("message.zombietakeover.player_infected", p.getDisplayName()).withStyle(ChatFormatting.DARK_GREEN));
+        } else if (team == Team.ZOMBIE) {
+            int others = followerCount();
+            for (ServerPlayer o : level.players()) if (o != p && isZombiePlayer(o)) others++;
+            if (state.onZombiePlayerDeath(others) != MatchState.Result.NONE) end();
         }
-        p.setHealth(p.getMaxHealth());
-        p.getFoodData().setFoodLevel(20);
+        setDirty();
     }
 
-    public static void applyZombieStats(Player p) {
-        setModifier(p.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, Config.PLAYER_MAX_HEALTH.get() - 20.0);
-        setModifier(p.getAttribute(Attributes.ATTACK_DAMAGE), ATTACK_ID, Config.PLAYER_ATTACK_BONUS.get());
+    /** After respawning: zombies come back in the body of a nearby zombie mob; humans at the plaza. */
+    public void onRespawn(ServerPlayer p) {
+        Team team = stats.team(p.getUUID());
+        if (team == Team.NONE) {
+            if (!state.finished()) holdForPick(p);
+            return;
+        }
+        preparePlayer(p, team, false);
+        if (team != Team.ZOMBIE || !state.started() || state.finished()) return;
+        level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).stream()
+                .min(Comparator.comparingDouble(z -> z.distanceToSqr(p)))
+                .ifPresent(z -> {
+                    p.teleportTo(level, z.getX(), z.getY(), z.getZ(), z.getYRot(), 0);
+                    z.discard();
+                });
     }
-
-    private static void setModifier(@Nullable AttributeInstance attr, ResourceLocation id, double amount) {
-        if (attr == null) return;
-        attr.addOrReplacePermanentModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
-    }
-
-    // ---------------------------------------------------------------- events from MatchEvents
 
     /** Called when a crate in a market or depot is broken. */
     public void onCrateBroken(BlockPos pos) {
@@ -262,22 +455,15 @@ public class MatchManager extends SavedData {
         if (lot == null || !lot.isSupplySite()) return;
         if (state.onCrateBroken(lot.index())) {
             boolean depot = lot.type() == LotType.DEPOT;
-            int left = state.sitesLeft(lot.type());
             String key = depot ? "message.zombietakeover.depot_fell" : "message.zombietakeover.market_fell";
-            broadcast(Component.translatable(key, left, state.sitesTotal(lot.type())).withStyle(ChatFormatting.GOLD));
+            broadcast(Component.translatable(key, state.sitesLeft(lot.type()), state.sitesTotal(lot.type())).withStyle(ChatFormatting.GOLD));
             level.playSound(null, pos, SoundEvents.WITHER_BREAK_BLOCK, SoundSource.BLOCKS, 0.7f, 0.8f);
         }
         setDirty();
         sync();
     }
 
-    public void onPlayerDied(ServerPlayer p) {
-        if (!state.started() || state.finished()) return;
-        if (state.onPlayerDeath(followerCount()) != MatchState.Result.NONE) end();
-        setDirty();
-    }
-
-    // ---------------------------------------------------------------- reinforcements
+    // ================================================================ reinforcements
 
     public void spawnWave() {
         int size = MatchState.reinforcementSize(Config.WAVE_SIZE.get(), state.sitesLeft(LotType.MARKET), state.sitesTotal(LotType.MARKET));
@@ -285,7 +471,6 @@ public class MatchManager extends SavedData {
         List<int[]> gates = layout.gates();
         int gi = level.getRandom().nextInt(gates.size());
         int[] g = gates.get(gi);
-        // Step a few blocks inside the wall toward the centre.
         double x = g[0] + 0.5 - Math.signum(g[0]) * (Math.abs(g[0]) > 50 ? 4 : 0);
         double z = g[1] + 0.5 - Math.signum(g[1]) * (Math.abs(g[1]) > 50 ? 4 : 0);
         for (int i = 0; i < size; i++) spawnCivilian(x + level.getRandom().nextInt(3) - 1, z + level.getRandom().nextInt(3) - 1);
@@ -299,45 +484,61 @@ public class MatchManager extends SavedData {
         setDirty();
     }
 
-    // ---------------------------------------------------------------- end
+    // ================================================================ end
 
     private void end() {
         recount();
         setDirty();
         if (announcedEnd) return;
         announcedEnd = true;
-        boolean win = state.result() == MatchState.Result.WIN;
-        Component title = Component.translatable(win ? "title.zombietakeover.win" : "title.zombietakeover.loss")
-                .withStyle(win ? ChatFormatting.DARK_GREEN : ChatFormatting.RED, ChatFormatting.BOLD);
+        boolean zombiesWon = state.result() == MatchState.Result.ZOMBIES;
+        Component title = Component.translatable(zombiesWon ? "title.zombietakeover.zombies_win" : "title.zombietakeover.humans_win")
+                .withStyle(zombiesWon ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA, ChatFormatting.BOLD);
         Component sub = Component.translatable("title.zombietakeover.score", zombies, humans);
+        MatchEndPayload summary = endPayload();
         for (ServerPlayer p : level.players()) {
-            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 200, 30));
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 100, 20));
             p.connection.send(new ClientboundSetTitleTextPacket(title));
             p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+            PacketDistributor.sendToPlayer(p, summary);
         }
         broadcast(Component.translatable("message.zombietakeover.end").withStyle(ChatFormatting.GRAY));
         sync();
         level.getServer().tickRateManager().setFrozen(true);
     }
 
-    // ---------------------------------------------------------------- sync
+    public MatchEndPayload endPayload() {
+        int df = state.sitesTotal(LotType.DEPOT) - state.sitesLeft(LotType.DEPOT);
+        int mf = state.sitesTotal(LotType.MARKET) - state.sitesLeft(LotType.MARKET);
+        return new MatchEndPayload(state.result().ordinal(), state.elapsedTicks(), zombies, humans,
+                stats.infections(), stats.zombiesDestroyed(), df, state.sitesTotal(LotType.DEPOT), mf, state.sitesTotal(LotType.MARKET), board());
+    }
 
-    public MatchSyncPayload payload() {
+    // ================================================================ sync
+
+    private List<BoardEntry> board() {
+        return stats.leaderboard().stream()
+                .map(e -> new BoardEntry(e.id(), e.name(), e.team().ordinal(), e.kills(), e.deaths())).toList();
+    }
+
+    public MatchSyncPayload payload(ServerPlayer p) {
+        List<Integer> fallen = new ArrayList<>();
+        for (Lot lot : layout.lots()) if (lot.isSupplySite() && state.hasFallen(lot.index())) fallen.add(lot.index());
         return new MatchSyncPayload(state.started(), state.ticksLeft(), zombies, humans,
                 state.sitesLeft(LotType.DEPOT), state.sitesTotal(LotType.DEPOT),
-                state.sitesLeft(LotType.MARKET), state.sitesTotal(LotType.MARKET), state.result().ordinal());
+                state.sitesLeft(LotType.MARKET), state.sitesTotal(LotType.MARKET), state.result().ordinal(),
+                stats.team(p.getUUID()).ordinal(), fallen, board());
     }
 
     public void sync() {
-        MatchSyncPayload payload = payload();
-        for (ServerPlayer p : level.players()) PacketDistributor.sendToPlayer(p, payload);
+        for (ServerPlayer p : level.players()) PacketDistributor.sendToPlayer(p, payload(p));
     }
 
     private void broadcast(Component msg) {
         level.getServer().getPlayerList().broadcastSystemMessage(msg, false);
     }
 
-    // ---------------------------------------------------------------- persistence
+    // ================================================================ persistence
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
@@ -353,6 +554,19 @@ public class MatchManager extends SavedData {
         CompoundTag crates = new CompoundTag();
         state.cratesLeftView().forEach((k, v) -> crates.putInt(Integer.toString(k), v));
         tag.put("CratesLeft", crates);
+        ListTag players = new ListTag();
+        for (MatchStats.Entry e : stats.all()) {
+            CompoundTag row = new CompoundTag();
+            row.putUUID("Id", e.id());
+            row.putString("Name", e.name());
+            row.putString("Team", e.team().name());
+            row.putInt("Kills", e.kills());
+            row.putInt("Deaths", e.deaths());
+            players.add(row);
+        }
+        tag.put("Players", players);
+        tag.putInt("Infections", stats.infections());
+        tag.putInt("ZombiesDestroyed", stats.zombiesDestroyed());
         return tag;
     }
 
@@ -361,14 +575,25 @@ public class MatchManager extends SavedData {
         Map<Integer, Integer> crates = new HashMap<>();
         CompoundTag c = tag.getCompound("CratesLeft");
         for (String k : c.getAllKeys()) crates.put(Integer.parseInt(k), c.getInt(k));
-        MatchState.Result result;
-        try { result = MatchState.Result.valueOf(tag.getString("Result")); } catch (IllegalArgumentException e) { result = MatchState.Result.NONE; }
+        MatchState.Result result = switch (tag.getString("Result")) {
+            case "ZOMBIES", "WIN" -> MatchState.Result.ZOMBIES;
+            case "HUMANS", "LOSS" -> MatchState.Result.HUMANS;
+            default -> MatchState.Result.NONE;
+        };
         int total = tag.contains("TotalTicks") ? tag.getInt("TotalTicks") : tag.getInt("TicksLeft");
         m.state.restore(tag.getBoolean("Started"), tag.getInt("TicksLeft"), total, result, crates);
         m.populated = tag.getBoolean("Populated");
         m.waveTimer = tag.getInt("WaveTimer");
         m.waveCount = tag.getInt("WaveCount");
         m.announcedEnd = result != MatchState.Result.NONE;
+        List<MatchStats.Entry> rows = new ArrayList<>();
+        for (Tag t : tag.getList("Players", Tag.TAG_COMPOUND)) {
+            CompoundTag row = (CompoundTag) t;
+            Team team;
+            try { team = Team.valueOf(row.getString("Team")); } catch (IllegalArgumentException e) { team = Team.NONE; }
+            rows.add(new MatchStats.Entry(row.getUUID("Id"), row.getString("Name"), team, row.getInt("Kills"), row.getInt("Deaths")));
+        }
+        m.stats.restore(rows, tag.getInt("Infections"), tag.getInt("ZombiesDestroyed"));
         return m;
     }
 }

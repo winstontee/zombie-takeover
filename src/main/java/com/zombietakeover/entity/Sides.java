@@ -4,7 +4,7 @@ import com.zombietakeover.match.MatchManager;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
-/** Who is on which side of the outbreak. */
+/** Who is on which side of the outbreak. Only meaningful on the server. */
 public final class Sides {
     private Sides() {}
 
@@ -15,6 +15,8 @@ public final class Sides {
     }
 
     public static boolean isHuman(LivingEntity e) {
-        return e.isAlive() && (e instanceof Civilian || e instanceof Guard);
+        if (!e.isAlive()) return false;
+        if (e instanceof Civilian || e instanceof Guard) return true;
+        return e instanceof Player p && MatchManager.isHumanPlayer(p);
     }
 }

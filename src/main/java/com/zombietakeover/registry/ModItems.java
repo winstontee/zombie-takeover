@@ -15,7 +15,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ZombieTakeover.MODID);
 
-    public static final DeferredItem<Item> RIFLE = ITEMS.register("rifle", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<com.zombietakeover.item.RifleItem> RIFLE = ITEMS.register("rifle", () -> new com.zombietakeover.item.RifleItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> BULLET = ITEMS.register("bullet", () -> new Item(new Item.Properties()));
     public static final DeferredItem<BlockItem> FOOD_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.FOOD_CRATE);
     public static final DeferredItem<BlockItem> AMMO_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.AMMO_CRATE);
@@ -38,6 +38,7 @@ public final class ModItems {
             event.accept(AMMO_CRATE.get());
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(RIFLE.get());
+            event.accept(BULLET.get());
         }
     }
 

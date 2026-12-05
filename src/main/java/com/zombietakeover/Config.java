@@ -12,6 +12,10 @@ public final class Config {
             .comment("Civilians spawned when a match starts.").defineInRange("startingCivilians", 120, 0, 1000);
     public static final ModConfigSpec.IntValue STARTING_GUARDS = B
             .comment("Guards spawned when a match starts.").defineInRange("startingGuards", 20, 0, 500);
+    public static final ModConfigSpec.IntValue STARTING_ZOMBIES = B
+            .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 5, 0, 200);
+    public static final ModConfigSpec.DoubleValue PLAYER_RIFLE_DAMAGE = B
+            .comment("Damage per rifle shot fired by a human player.").defineInRange("playerRifleDamage", 6.0, 0.0, 100.0);
     public static final ModConfigSpec.IntValue MARKETS = B
             .comment("Food markets in a newly generated city.").defineInRange("markets", 3, 1, 10);
     public static final ModConfigSpec.IntValue DEPOTS = B

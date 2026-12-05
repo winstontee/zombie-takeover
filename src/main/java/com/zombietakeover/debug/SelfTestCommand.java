@@ -95,7 +95,10 @@ public final class SelfTestCommand {
         m.recount();
         int expectedHumans = Config.STARTING_CIVILIANS.get() + Config.STARTING_GUARDS.get();
         check(src, m.state().started() && m.populated(), "match_started", "started=" + m.state().started());
-        check(src, m.humans() == expectedHumans, "population_spawned", "humans=" + m.humans() + " expected " + expectedHumans);
+        // Roaming zombies start hunting at once, so people they already infected still count as spawned.
+        int spawnedHumans = m.humans() + m.stats().infections();
+        check(src, spawnedHumans == expectedHumans, "population_spawned",
+                "humans=" + m.humans() + " infected=" + m.stats().infections() + " expected " + expectedHumans);
 
         // Crates exist where the layout says, in every market and depot.
         int missing = 0, total = 0;
@@ -107,6 +110,29 @@ public final class SelfTestCommand {
             }
         }
         check(src, total > 0 && missing == 0, "crates_generated", missing + " of " + total + " crates missing");
+        int chests = 0, filled = 0;
+        for (Lot lot : m.layout().lots()) {
+            BlockPos cp = MatchManager.chestPos(lot);
+            if (cp == null) continue;
+            chests++;
+            if (level.getBlockEntity(cp) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest && chest.getLootTable() != null) filled++;
+        }
+        check(src, chests > 0 && filled == chests, "loot_chests_placed", filled + " of " + chests + " chests have loot");
+        // Roll one house chest and one tower chest for real: a missing or broken loot table would leave them empty.
+        for (LotType kind : new LotType[]{LotType.HOUSE, LotType.GUARD_POST}) {
+            Lot lot = m.layout().lots().stream().filter(l -> l.type() == kind && MatchManager.chestPos(l) != null).findFirst().orElse(null);
+            boolean hasItems = false;
+            if (lot != null && level.getBlockEntity(MatchManager.chestPos(lot)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                chest.unpackLootTable(null);
+                hasItems = !chest.isEmpty();
+            }
+            check(src, hasItems, "loot_rolls_" + kind.name().toLowerCase(), "chest in lot " + (lot == null ? "none" : lot.index()) + " rolled empty");
+        }
+        // Guards may already have shot some starting zombies, and zombies may already have infected people.
+        int roamers = m.followerCount();
+        int spawned = roamers + m.stats().zombiesDestroyed() - m.stats().infections();
+        check(src, roamers > 0 && spawned >= Config.STARTING_ZOMBIES.get(), "starting_zombies_roam",
+                "alive=" + roamers + " destroyed=" + m.stats().zombiesDestroyed() + " infected=" + m.stats().infections());
         int[] gate = m.layout().gates().get(0);
         check(src, level.getBlockState(new BlockPos(gate[0], CityBuilder.FLOOR_Y, gate[1])).is(net.minecraft.world.level.block.Blocks.IRON_BARS),
                 "gates_closed", "no bars in the north gate");
@@ -115,15 +141,14 @@ public final class SelfTestCommand {
         List<? extends Civilian> civs = level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive);
         int followersBefore = m.followerCount();
         Civilian a = civs.get(0), b = civs.get(1);
-        ZombieFollower biter = ZombieFollower.rise(level, a, null);
+        ZombieFollower biter = ZombieFollower.rise(level, a);
         a.hurt(level.damageSources().mobAttack(biter), 1000f);
         check(src, m.followerCount() == followersBefore + 2, "zombie_kill_infects",
                 "followers " + followersBefore + " -> " + m.followerCount() + " (expected +2: biter and risen)");
         int f2 = m.followerCount();
         b.hurt(level.damageSources().generic(), 1000f);
         check(src, m.followerCount() == f2, "other_death_does_not_infect", "followers " + f2 + " -> " + m.followerCount());
-        biter.discard();
-        level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).forEach(Mob::discard);
+        // Leave the zombies alone: wiping them all out would (correctly) hand the humans the win.
 
         // Supply depot falls when every crate is gone, and guards' ammo drops.
         Lot depot = m.layout().lots().stream().filter(l -> l.type() == LotType.DEPOT).findFirst().orElseThrow();
@@ -149,7 +174,7 @@ public final class SelfTestCommand {
         level.addFreshEntity(g);
         ZombieFollower target = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
         target.moveTo(plaza.minX() + 2.5, y, plaza.minZ() + 12.5, 0, 0);
-        target.setOrder(ZombieFollower.Order.HOLD, target.blockPosition());
+        target.setNoAi(true); // a sitting duck: zombies now hunt, and this one would charge the guard instead
         level.addFreshEntity(target);
         Civilian victim = ModEntities.CIVILIAN.get().create(level);
         victim.moveTo(plaza.maxX() - 2.5, y, plaza.maxZ() - 2.5, 0, 0);

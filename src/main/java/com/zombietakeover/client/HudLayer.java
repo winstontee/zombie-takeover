@@ -1,5 +1,7 @@
 package com.zombietakeover.client;
 
+import com.zombietakeover.match.Team;
+import com.zombietakeover.net.BoardEntry;
 import com.zombietakeover.net.ClientMatchData;
 import com.zombietakeover.net.MatchSyncPayload;
 import net.minecraft.client.DeltaTracker;
@@ -8,34 +10,50 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-/** Top-left match panel: clock, zombies vs people, depots and markets standing. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Top-left match panel: side, clock, zombies vs people, supplies, and the top three killers. */
 public final class HudLayer {
     private HudLayer() {}
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
         MatchSyncPayload m = ClientMatchData.latest;
         Minecraft mc = Minecraft.getInstance();
-        if (m == null || !m.active() || mc.options.hideGui) return;
+        if (m == null || mc.options.hideGui || (!m.active() && ClientMatchData.myTeam() == Team.NONE && m.board().isEmpty())) return;
         Font font = mc.font;
+        Team team = ClientMatchData.myTeam();
         int secs = (m.ticksLeft() + 19) / 20;
         String clock = String.format("%d:%02d", secs / 60, secs % 60);
-        int clockColor = secs <= 60 ? 0xFF5555 : 0xFFFFFF;
-        boolean ahead = m.zombies() > m.humans();
+        boolean zombiesAhead = m.zombies() > m.humans();
 
-        Component[] lines = {
-                Component.translatable("hud.zombietakeover.time", clock),
-                Component.translatable("hud.zombietakeover.zombies", m.zombies()),
-                Component.translatable("hud.zombietakeover.people", m.humans()),
-                Component.translatable("hud.zombietakeover.depots", m.depotsLeft(), m.depotsTotal()),
-                Component.translatable("hud.zombietakeover.markets", m.marketsLeft(), m.marketsTotal()),
-        };
-        int[] colors = { clockColor, ahead ? 0x55FF55 : 0x88CC88, ahead ? 0xCCCCCC : 0xFFAA55,
-                m.depotsLeft() == 0 ? 0x55FF55 : 0xFFFF55, m.marketsLeft() == 0 ? 0x55FF55 : 0xFFFF55 };
+        List<Component> lines = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        add(lines, colors, team == Team.NONE ? Component.translatable("hud.zombietakeover.pick_side")
+                : Component.translatable("hud.zombietakeover.you", Board.teamName(team.ordinal())), team == Team.NONE ? 0xFFFF55 : Board.teamColor(team.ordinal()));
+        add(lines, colors, Component.translatable("hud.zombietakeover.time", clock), secs <= 60 ? 0xFF5555 : 0xFFFFFF);
+        add(lines, colors, Component.translatable("hud.zombietakeover.zombies", m.zombies()), zombiesAhead ? 0x7CDB4A : 0x88AA88);
+        add(lines, colors, Component.translatable("hud.zombietakeover.people", m.humans()), zombiesAhead ? 0x88AABB : 0x5BC8F5);
+        add(lines, colors, Component.translatable("hud.zombietakeover.depots", m.depotsLeft(), m.depotsTotal()), 0xFFFF55);
+        add(lines, colors, Component.translatable("hud.zombietakeover.markets", m.marketsLeft(), m.marketsTotal()), 0xFFFF55);
+        List<BoardEntry> board = m.board();
+        if (!board.isEmpty()) {
+            add(lines, colors, Component.translatable("hud.zombietakeover.top"), 0xAAAAAA);
+            for (int i = 0; i < Math.min(3, board.size()); i++) {
+                BoardEntry e = board.get(i);
+                add(lines, colors, Component.literal((i + 1) + ". " + e.name() + "  " + e.kills()), Board.teamColor(e.team()));
+            }
+        }
 
         int w = 0;
         for (Component c : lines) w = Math.max(w, font.width(c));
         int x = 6, y = 6, lh = font.lineHeight + 2;
-        g.fill(x - 3, y - 3, x + w + 3, y + lines.length * lh + 1, 0x90000000);
-        for (int i = 0; i < lines.length; i++) g.drawString(font, lines[i], x, y + i * lh, colors[i], true);
+        g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * lh + 1, 0x90000000);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * lh, colors.get(i), true);
+    }
+
+    private static void add(List<Component> lines, List<Integer> colors, Component c, int color) {
+        lines.add(c);
+        colors.add(color);
     }
 }

@@ -1,45 +1,64 @@
 # Zombie Takeover
 
-**You are the zombie.** Start as a lone infected in a city full of people. Every person you bring down rises again on your side. Grow a horde, cut the city's supply lines, and outnumber the living before time runs out.
+**A city of the living. An outbreak at the gates. Which side are you on?** Join a generated, walled city as a **zombie** spreading the infection, or as a **human** holding the line with the city guards. Play alone or with friends on the same Wi-Fi.
 
 ## How to play
 
 1. **Create World → World Type → Zombie City.**
-2. You spawn in the central plaza with the clock running (20 minutes by default).
-3. **Win:** have more zombies than people when time runs out, or infect everyone for an early win.
-4. **Lose:** the clock runs out with the living ahead, or you die with no zombies left to come back as.
+2. Pick a side: **Zombie** or **Human**. Your choice is final for the match.
+3. The clock starts (20 minutes by default).
+4. **Zombies win** if they outnumber the living when time runs out, or if every human is gone.
+5. **Humans win** if the living are still ahead at the end, or if every zombie is destroyed.
 
-## Your horde
+## Playing as a Zombie
 
-- Anyone killed by you or your zombies **rises as an infected** that follows you.
-- Infecting heals you. You're tougher and hit harder than a normal player.
-- If you die, you **respawn in the body of one of your zombies**.
+- You spawn in the central plaza. You're tougher and hit harder than a normal player, and you never get hungry.
+- Anyone you kill **rises as a zombie**. Zombies roam the streets and hunt down people on their own.
+- Infecting heals you. If you die, you come back **in the body of one of the zombies**.
+- **Smash supply crates** to cripple the city:
+  - **Ammo depots** (fenced compounds, green crates): each one that falls makes guard rifles jam more. Take them all and guards are down to their fists.
+  - **Food markets** (stalls, wooden crates): each one that falls shrinks the refugee waves arriving every minute.
+- Zombies can't open chests or pick up items.
+- Guards hold their fire for your first 30 seconds.
 
-| Key | Order |
+## Playing as a Human
+
+- You spawn at a guard tower with a stone sword and some bread.
+- **Loot chests**: about half the houses have one (food, basic weapons, armor, potions), and every guard tower has a weapons chest (iron gear, bows, crossbows, **Guard Rifles** and **Bullets**).
+- **Guard Rifle**: right-click to fire. Uses one Bullet per shot.
+- Guards and civilians are on your side; your bullets pass through them.
+- **If a zombie kills you, you turn.** You respawn as a zombie and switch sides.
+
+## Map, leaderboard and stats
+
+- A **minimap** in the top-right shows the whole city: markets and depots (crossed out once fallen), every player in their team colour, and mobs near you.
+- The HUD shows your side, the clock, zombies vs. people, depots and markets standing, and the top 3 killers.
+- Press **K** for the full **kill leaderboard**. Zombies score by infecting; humans score by destroying zombies.
+- When the match ends, everyone gets a **stats screen**: winner, time played, final count, people infected, zombies destroyed, sites fallen and the leaderboard.
+
+| Key | Action |
 |---|---|
-| **G** | Rally: zombies within 48 blocks follow you |
-| **H** | Hold: nearby zombies stand their ground |
-| **R** | Charge: nearby zombies rush where you're looking |
+| **K** | Kill leaderboard |
+| **J** | Pick a side (if you closed the screen) |
 
 Keys can be changed in Controls → Zombie Takeover.
 
-## The city fights back
+## Multiplayer (same Wi-Fi)
 
-- **Civilians** run from zombies.
-- **Guards** carry rifles and shoot your horde on sight.
-- **Ammo depots** (fenced compounds with green crates) keep the guards supplied. Smash the crates to take a depot. Each one that falls makes the guards' guns jam more often. Take them all and guards are down to their fists.
-- **Food markets** (stalls with wooden crates) keep refugees arriving at the city gates every minute. Each market that falls shrinks the waves. Take them all and no one else comes.
+1. Everyone installs the mod (same version).
+2. The host creates a Zombie City world, presses **Esc → Open to LAN**, and starts it.
+3. Friends go to **Multiplayer**; the game appears under "Scanning for games on your local network". Join and pick a side.
 
-You can't dig or build in the city; you can only smash supply crates. The HUD shows the clock, zombies vs. people, and how many depots and markets are still standing.
+The match clock starts when the first player picks a side.
 
 ## Configuration
 
 `config/zombietakeover-common.toml` controls:
 - Match length
-- Starting civilians and guards
+- Starting civilians, guards and zombies
 - Number of markets and depots
 - Wave timing and size
-- Guard damage
+- Guard damage and player rifle damage
 - Zombie player health and strength
 - Healing per infection
 
@@ -53,6 +72,5 @@ Market and depot counts apply to newly created worlds.
 
 ## Notes
 
-- Built for single player. It runs on a dedicated server, but match balance assumes one zombie player.
-- When a match ends, the world freezes on the result screen. Make a new Zombie City world to play again; every city is generated fresh from the seed.
+- When a match ends, the world freezes behind the stats screen. Make a new Zombie City world to play again; every city is generated fresh from the seed.
 - Server operators can run `/zombietakeover status` to see the match state.

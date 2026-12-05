@@ -88,9 +88,9 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.RIFLE.get()));
     }
 
-    /** Guards never hurt each other or civilians with stray shots. */
+    /** Guards side with civilians and human players. */
     @Override
     public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
-        return other instanceof Guard || other instanceof Civilian || super.isAlliedTo(other);
+        return (other instanceof LivingEntity l && Sides.isHuman(l)) || super.isAlliedTo(other);
     }
 }

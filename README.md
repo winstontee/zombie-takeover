@@ -1,6 +1,6 @@
 # Zombie Takeover
 
-A NeoForge 1.21.1 mod: you are the zombie, and the city is yours to take. The player-facing description is in `curseforge/description.md`; the design is in `docs/superpowers/specs/`.
+A NeoForge 1.21.1 mod: a generated city, an outbreak, and players who pick a side (zombie or human), alone or over LAN. The player-facing description is in `curseforge/description.md`; the design is in `docs/superpowers/specs/`.
 
 ## Build
 

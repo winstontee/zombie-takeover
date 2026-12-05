@@ -1,8 +1,22 @@
 package com.zombietakeover.net;
 
-/** Latest match info on the client. Plain fields so the payload handler is safe to load on either side. */
+import com.zombietakeover.city.CityLayout;
+import com.zombietakeover.match.Team;
+
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Latest match info on the client. Plain Java so payload handlers are safe to register on a dedicated
+ * server; the client package plugs in the screen-opening hooks at startup.
+ */
 public final class ClientMatchData {
     public static volatile MatchSyncPayload latest;
+    public static volatile CityLayout layout;
+    public static volatile MatchEndPayload ended;
+
+    public static Runnable onTeamChoice = () -> {};
+    public static Consumer<MatchEndPayload> onMatchEnd = p -> {};
 
     private ClientMatchData() {}
 
@@ -11,5 +25,21 @@ public final class ClientMatchData {
         return p != null && p.active() && p.result() == 0;
     }
 
-    public static void clear() { latest = null; }
+    public static Team myTeam() {
+        MatchSyncPayload p = latest;
+        return p == null ? Team.NONE : Team.values()[Math.floorMod(p.myTeam(), Team.values().length)];
+    }
+
+    public static Team teamOf(UUID id) {
+        MatchSyncPayload p = latest;
+        if (p == null) return Team.NONE;
+        for (BoardEntry e : p.board()) if (e.id().equals(id)) return Team.values()[Math.floorMod(e.team(), Team.values().length)];
+        return Team.NONE;
+    }
+
+    public static void clear() {
+        latest = null;
+        layout = null;
+        ended = null;
+    }
 }

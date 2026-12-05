@@ -18,23 +18,23 @@ class MatchStateTest {
     }
 
     @Test
-    void timerEndWithMoreZombiesWins() {
+    void timerEndWithMoreZombiesIsZombieWin() {
         MatchState s = started(2);
         assertEquals(NONE, s.tick(10, 5));
-        assertEquals(WIN, s.tick(10, 5));
+        assertEquals(ZOMBIES, s.tick(10, 5));
     }
 
     @Test
-    void timerEndWithEqualCountsLoses() {
+    void timerEndWithEqualCountsIsHumanWin() {
         MatchState s = started(1);
-        assertEquals(LOSS, s.tick(5, 5));
+        assertEquals(HUMANS, s.tick(5, 5));
     }
 
     @Test
     void infectingEveryoneWinsEarly() {
         MatchState s = started(1000);
-        assertEquals(WIN, s.tick(3, 0));
-        assertEquals(WIN, s.result());
+        assertEquals(ZOMBIES, s.tick(3, 0));
+        assertEquals(ZOMBIES, s.result());
     }
 
     @Test
@@ -42,7 +42,7 @@ class MatchStateTest {
         MatchState s = started(1);
         s.tick(1, 5);
         int left = s.ticksLeft();
-        assertEquals(LOSS, s.tick(100, 0));
+        assertEquals(HUMANS, s.tick(100, 0));
         assertEquals(left, s.ticksLeft());
     }
 
@@ -54,15 +54,22 @@ class MatchStateTest {
     }
 
     @Test
-    void playerDeathWithoutFollowersLoses() {
-        assertEquals(LOSS, started(100).onPlayerDeath(0));
+    void lastZombieDyingIsHumanWin() {
+        assertEquals(HUMANS, started(100).onZombiePlayerDeath(0));
     }
 
     @Test
-    void playerDeathWithFollowersContinues() {
+    void zombiePlayerDeathWithOtherZombiesContinues() {
         MatchState s = started(100);
-        assertEquals(NONE, s.onPlayerDeath(3));
+        assertEquals(NONE, s.onZombiePlayerDeath(3));
         assertEquals(NONE, s.result());
+    }
+
+    @Test
+    void wipingOutTheZombiesIsHumanWin() {
+        MatchState s = started(1000);
+        assertEquals(NONE, s.tick(0, 10, false), "not while counts are unreliable");
+        assertEquals(HUMANS, s.tick(0, 10, true));
     }
 
     @Test
@@ -104,15 +111,15 @@ class MatchStateTest {
     @Test
     void unreliableCountsNeverEndTheMatchEarly() {
         MatchState s = started(100);
-        assertEquals(NONE, s.tick(0, 0, false));
+        assertEquals(NONE, s.tick(1, 0, false));
         assertEquals(99, s.ticksLeft());
-        assertEquals(WIN, s.tick(1, 0, true));
+        assertEquals(ZOMBIES, s.tick(1, 0, true));
     }
 
     @Test
     void timerEndDecidesEvenWithUnreliableCounts() {
         MatchState s = started(1);
-        assertEquals(WIN, s.tick(5, 0, false));
+        assertEquals(ZOMBIES, s.tick(5, 0, false));
     }
 
     @Test
