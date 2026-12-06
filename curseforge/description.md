@@ -18,10 +18,15 @@
   - **Pineapple**: throw it and it bursts where it lands, hurting the other side.
   - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.
   - **Frying Pan**: hits like a stone sword, with a lot more knockback and a loud clang.
+  - **Junk**: baseballs, rocks, overripe tomatoes and coconuts to throw, and a broom that sweeps zombies back. Weak, but better than nothing.
 - **Futuristic guns** turn up, rarely, in guard-tower weapon chests:
   - **Laser Gun**: right-click for an instant beam with heavy damage.
   - **Pulse SMG**: hold right-click for automatic fire.
-  - Both use **Energy Cells**. Beams pass through people and stop at walls.
+  - **Plasma Shotgun**: a close-range fan of plasma.
+  - **Railgun**: hold to charge, then fire a slug through every zombie in a line.
+  - **Flamethrower**: hold to set zombies a few blocks ahead on fire.
+  - **Freeze Ray**: freezes a zombie for 5 seconds, so it can't move or bite.
+  - All use **Energy Cells**. Beams pass through people and stop at walls.
 - Every house has a **ladder up to its flat roof**.
 - About half the civilians are fighters: when no zombie is near they search chests for weapons and armour, keep upgrading until they have a full set, and fight back. The rest never arm themselves and only run.
 - Hurt civilians slowly recover when no zombie is around.

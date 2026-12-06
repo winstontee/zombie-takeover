@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.5 — more guns, and junk to throw
+- **Plasma Shotgun**: right-click for a close-range fan of six plasma pellets that can catch a few zombies at once. 2 Energy Cells a shot.
+- **Railgun**: hold right-click for a second to charge, then let go. The slug goes through *every* zombie in a line (64 blocks, heavy damage). 4 Energy Cells a shot.
+- **Flamethrower**: hold right-click to spray fire about 6 blocks ahead. Zombies in the cone catch fire. It burns through Energy Cells fast. The flames never set blocks alight, so it won't burn the city down.
+- **Freeze Ray**: barely hurts, but the zombie it hits is frozen solid for 5 seconds: it can't move or bite.
+- All four are rare finds in guard-tower weapon chests, and guard towers have more Energy Cells.
+- **Junk weapons** are common in houses. They're weak, but better than bare hands:
+  - **Baseball** and **Rock**: throw them. They drop where they hit, so you can pick them up and throw them again.
+  - **Overripe Tomato** and **Coconut**: throw them and they splat. The coconut is heavier and hurts more.
+  - **Broom**: hardly does any damage, but sweeps a zombie well back.
+- Fighting civilians use all of the new weapons. Unarmed fighters will settle for junk.
+
 ## 0.3.4 — futuristic guns, roof ladders, more cats
 - **Laser Gun**: right-click fires an instant red beam (48 blocks, heavy damage, about one shot a second).
 - **Pulse SMG**: fully automatic, so hold right-click to spray blue pulses (light damage, about 6 shots a second).
