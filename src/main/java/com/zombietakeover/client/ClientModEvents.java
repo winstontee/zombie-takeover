@@ -46,6 +46,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.FERAL_CAT.get(), FeralCatRenderer::new);
         event.registerEntityRenderer(ModEntities.ANTIDOTE_TURRET.get(), TurretRenderer::new);
         event.registerEntityRenderer(ModEntities.ANTIDOTE_DART.get(), ctx -> new ThrownItemRenderer<>(ctx, 0.6f, true));
+        event.registerEntityRenderer(ModEntities.THROWN_JUNK.get(), ctx -> new ThrownItemRenderer<>(ctx, 0.75f, true));
     }
 
     @SubscribeEvent

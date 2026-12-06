@@ -15,6 +15,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -27,28 +30,62 @@ public final class Beam {
     /** Fires along {@code dir} from {@code from}; returns the enemy hit, if any. */
     public static @Nullable LivingEntity fire(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 dir, double range,
                                               float damage, int rgb) {
-        Vec3 to = from.add(dir.normalize().scale(range));
+        List<LivingEntity> hits = trace(level, shooter, from, dir, range, rgb, false);
+        if (hits.isEmpty()) return null;
+        hurt(level, shooter, hits.get(0), damage);
+        return hits.get(0);
+    }
+
+    /**
+     * Traces a beam without hurting anyone: the enemies on the line, nearest first, stopping at walls. Without
+     * {@code pierce} only the nearest enemy is returned and the beam is drawn up to it.
+     */
+    public static List<LivingEntity> trace(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 dir, double range,
+                                           int rgb, boolean pierce) {
+        Vec3 unit = dir.normalize();
+        Vec3 to = from.add(unit.scale(range));
         var wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
         boolean zombieSide = Sides.isZombie(shooter);
-        LivingEntity hit = null;
-        double best = Double.MAX_VALUE;
+        List<Map.Entry<Double, LivingEntity>> found = new ArrayList<>();
         for (Entity e : level.getEntities(shooter, new AABB(from, to).inflate(1.0))) {
             if (!(e instanceof LivingEntity l) || !l.isAlive() || l instanceof AntidoteTurret) continue;
             boolean enemy = zombieSide ? Sides.isHuman(l) : Sides.isZombie(l);
             if (!enemy) continue;
             Optional<Vec3> at = l.getBoundingBox().inflate(0.3).clip(from, to);
-            if (at.isEmpty()) continue;
-            double d = from.distanceToSqr(at.get());
-            if (d < best) { best = d; hit = l; }
+            at.ifPresent(v -> found.add(Map.entry(from.distanceTo(v), l)));
         }
-        Vec3 end = hit != null ? from.add(dir.normalize().scale(Math.sqrt(best))) : to;
+        found.sort(Map.Entry.comparingByKey());
+        if (!pierce && found.size() > 1) found.subList(1, found.size()).clear();
+        Vec3 end = !pierce && !found.isEmpty() ? from.add(unit.scale(found.get(0).getKey())) : to;
         draw(level, from, end, rgb);
-        if (hit != null) {
-            DamageSource src = shooter instanceof Player p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(shooter);
-            hit.hurt(src, damage);
-        }
-        return hit;
+        List<LivingEntity> hits = new ArrayList<>();
+        for (var f : found) hits.add(f.getValue());
+        return hits;
+    }
+
+    /** Hurts {@code target} as an attack by {@code shooter}. */
+    public static boolean hurt(ServerLevel level, LivingEntity shooter, LivingEntity target, float damage) {
+        DamageSource src = shooter instanceof Player p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(shooter);
+        return target.hurt(src, damage);
+    }
+
+    /**
+     * Spends {@code n} energy cells from a player's inventory: true if they had enough (creative players always
+     * do, for free); nothing is taken otherwise.
+     */
+    public static boolean spendCells(Player player, int n) {
+        if (player.getAbilities().instabuild) return true;
+        var cell = com.zombietakeover.registry.ModItems.ENERGY_CELL.get();
+        if (player.getInventory().countItem(cell) < n) return false;
+        player.getInventory().clearOrCountMatchingItems(s -> s.is(cell), n, player.inventoryMenu.getCraftSlots());
+        return true;
+    }
+
+    /** The out-of-cells click. */
+    public static void dryFire(Player player) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.DISPENSER_FAIL,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.8f);
     }
 
     private static void draw(ServerLevel level, Vec3 from, Vec3 to, int rgb) {

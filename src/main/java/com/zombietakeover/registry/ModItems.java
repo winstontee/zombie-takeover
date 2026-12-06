@@ -36,6 +36,30 @@ public final class ModItems {
     public static final DeferredItem<com.zombietakeover.item.PulseSmgItem> PULSE_SMG = ITEMS.register("pulse_smg",
             () -> new com.zombietakeover.item.PulseSmgItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final DeferredItem<Item> ENERGY_CELL = ITEMS.register("energy_cell", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<com.zombietakeover.item.PlasmaShotgunItem> PLASMA_SHOTGUN = ITEMS.register("plasma_shotgun",
+            () -> new com.zombietakeover.item.PlasmaShotgunItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<com.zombietakeover.item.RailgunItem> RAILGUN = ITEMS.register("railgun",
+            () -> new com.zombietakeover.item.RailgunItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<com.zombietakeover.item.FlamethrowerItem> FLAMETHROWER = ITEMS.register("flamethrower",
+            () -> new com.zombietakeover.item.FlamethrowerItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<com.zombietakeover.item.FreezeRayItem> FREEZE_RAY = ITEMS.register("freeze_ray",
+            () -> new com.zombietakeover.item.FreezeRayItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    // Junk: weak, but better than bare hands.
+    public static final DeferredItem<com.zombietakeover.item.JunkItem> BASEBALL = ITEMS.register("baseball",
+            () -> new com.zombietakeover.item.JunkItem(new Item.Properties().stacksTo(16), 3f, 0.6, 1.6f, false, 8));
+    public static final DeferredItem<com.zombietakeover.item.JunkItem> ROCK = ITEMS.register("rock",
+            () -> new com.zombietakeover.item.JunkItem(new Item.Properties().stacksTo(16), 2f, 0.3, 1.3f, false, 8));
+    public static final DeferredItem<com.zombietakeover.item.JunkItem> TOMATO = ITEMS.register("tomato",
+            () -> new com.zombietakeover.item.JunkItem(new Item.Properties().stacksTo(16), 1f, 0.1, 1.2f, true, 6));
+    public static final DeferredItem<com.zombietakeover.item.JunkItem> COCONUT = ITEMS.register("coconut",
+            () -> new com.zombietakeover.item.JunkItem(new Item.Properties().stacksTo(8), 4f, 0.5, 1.0f, true, 16));
+    public static final DeferredItem<net.minecraft.world.item.SwordItem> BROOM = ITEMS.register("broom",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.WOOD, new Item.Properties().attributes(
+                    net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.WOOD, 0, -2.2f).withModifierAdded(
+                            net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_KNOCKBACK,
+                            new net.minecraft.world.entity.ai.attributes.AttributeModifier(ZombieTakeover.id("broom_knockback"), 2.5,
+                                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND))));
     public static final DeferredItem<BlockItem> FOOD_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.FOOD_CRATE);
     public static final DeferredItem<BlockItem> AMMO_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.AMMO_CRATE);
 
@@ -65,6 +89,15 @@ public final class ModItems {
             event.accept(LASER_GUN.get());
             event.accept(PULSE_SMG.get());
             event.accept(ENERGY_CELL.get());
+            event.accept(PLASMA_SHOTGUN.get());
+            event.accept(RAILGUN.get());
+            event.accept(FLAMETHROWER.get());
+            event.accept(FREEZE_RAY.get());
+            event.accept(BASEBALL.get());
+            event.accept(ROCK.get());
+            event.accept(TOMATO.get());
+            event.accept(COCONUT.get());
+            event.accept(BROOM.get());
         }
     }
 

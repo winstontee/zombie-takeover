@@ -312,6 +312,93 @@ def item_energy_cell():
     save(img, "item", "energy_cell.png")
 
 
+def item_plasma_shotgun():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 7, 11, 9], fill=(60, 66, 58, 255))               # body
+    d.rectangle([11, 6, 14, 10], fill=(80, 90, 76, 255))             # wide muzzle
+    d.point([(14, 7), (14, 8), (14, 9)], fill=(124, 255, 58, 255))   # glowing vents
+    d.rectangle([4, 10, 5, 13], fill=(40, 44, 38, 255))              # grip
+    d.rectangle([7, 10, 9, 11], fill=(124, 255, 58, 255))            # plasma tank
+    save(img, "item", "plasma_shotgun.png")
+
+
+def item_railgun():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([(2, 13), (14, 1)], fill=(70, 70, 90, 255), width=2)      # twin rails
+    d.line([(3, 14), (15, 2)], fill=(120, 120, 140, 255), width=1)
+    d.point([(6, 9), (8, 7), (10, 5), (12, 3)], fill=(176, 96, 255, 255))  # coils
+    d.rectangle([3, 12, 4, 14], fill=(40, 40, 50, 255))              # grip
+    save(img, "item", "railgun.png")
+
+
+def item_flamethrower():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 8, 11, 9], fill=(90, 90, 95, 255))               # pipe
+    d.rectangle([3, 10, 7, 13], fill=(190, 40, 30, 255))             # fuel tank
+    d.rectangle([4, 10, 6, 10], fill=(230, 90, 70, 255))
+    d.point([(12, 8), (13, 7), (13, 9), (14, 8)], fill=(255, 160, 30, 255))  # pilot flame
+    d.point([(14, 7)], fill=(255, 230, 90, 255))
+    save(img, "item", "flamethrower.png")
+
+
+def item_freeze_ray():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([3, 6, 10, 8], fill=(220, 235, 245, 255))            # body
+    d.rectangle([10, 5, 12, 9], fill=(159, 232, 255, 255))           # dish
+    d.point([(13, 4), (13, 7), (13, 10), (14, 7)], fill=(210, 250, 255, 255))  # frost
+    d.rectangle([4, 9, 5, 12], fill=(90, 110, 130, 255))             # grip
+    save(img, "item", "freeze_ray.png")
+
+
+def item_baseball():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([4, 4, 11, 11], fill=(240, 238, 228, 255), outline=(190, 188, 178, 255))
+    d.arc([1, 4, 8, 11], -60, 60, fill=(210, 40, 40, 255))           # stitching
+    d.arc([7, 4, 14, 11], 120, 240, fill=(210, 40, 40, 255))
+    save(img, "item", "baseball.png")
+
+
+def item_rock():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.polygon([(4, 10), (5, 6), (8, 4), (11, 5), (12, 9), (10, 12), (6, 12)], fill=(125, 122, 118, 255), outline=(85, 82, 80, 255))
+    d.point([(7, 7), (9, 9)], fill=(155, 152, 148, 255))
+    save(img, "item", "rock.png")
+
+
+def item_tomato():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([3, 5, 12, 13], fill=(205, 45, 35, 255), outline=(150, 25, 20, 255))
+    d.point([(5, 7), (6, 7)], fill=(250, 120, 100, 255))             # shine
+    d.point([(7, 4), (8, 4), (6, 5), (9, 5), (8, 3)], fill=(60, 140, 40, 255))  # stalk
+    d.point([(10, 11), (9, 12)], fill=(120, 90, 40, 255))            # overripe spot
+    save(img, "item", "tomato.png")
+
+
+def item_coconut():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([3, 3, 12, 12], fill=(110, 70, 35, 255), outline=(75, 45, 20, 255))
+    d.point([(6, 6), (9, 6), (8, 8)], fill=(45, 28, 12, 255))        # the three eyes
+    d.point([(4, 9), (11, 5), (6, 11)], fill=(140, 100, 60, 255))    # fibres
+    save(img, "item", "coconut.png")
+
+
+def item_broom():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([(13, 2), (6, 9)], fill=(150, 105, 60, 255), width=1)     # handle
+    d.polygon([(6, 8), (8, 10), (4, 15), (1, 12)], fill=(215, 180, 90, 255), outline=(170, 135, 60, 255))  # bristles
+    d.line([(5, 9), (7, 11)], fill=(180, 40, 40, 255))               # binding
+    save(img, "item", "broom.png")
+
+
 def main():
     skins()
     item_rifle()
@@ -334,6 +421,15 @@ def main():
     item_laser_gun()
     item_pulse_smg()
     item_energy_cell()
+    item_plasma_shotgun()
+    item_railgun()
+    item_flamethrower()
+    item_freeze_ray()
+    item_baseball()
+    item_rock()
+    item_tomato()
+    item_coconut()
+    item_broom()
     print("textures written")
 
 

@@ -92,5 +92,19 @@
   "item.zombietakeover.laser_gun.tooltip": "Right-click to fire a beam. Uses Energy Cells.",
   "item.zombietakeover.pulse_smg": "Pulse SMG",
   "item.zombietakeover.pulse_smg.tooltip": "Hold right-click for automatic fire. Uses Energy Cells.",
-  "item.zombietakeover.energy_cell": "Energy Cell"
+  "item.zombietakeover.energy_cell": "Energy Cell",
+  "item.zombietakeover.plasma_shotgun": "Plasma Shotgun",
+  "item.zombietakeover.plasma_shotgun.tooltip": "Right-click: a close-range fan of plasma. Uses 2 Energy Cells.",
+  "item.zombietakeover.railgun": "Railgun",
+  "item.zombietakeover.railgun.tooltip": "Hold to charge, release to fire through every zombie in a line. Uses 4 Energy Cells.",
+  "item.zombietakeover.flamethrower": "Flamethrower",
+  "item.zombietakeover.flamethrower.tooltip": "Hold to spray fire a few blocks ahead. Burns through Energy Cells fast.",
+  "item.zombietakeover.freeze_ray": "Freeze Ray",
+  "item.zombietakeover.freeze_ray.tooltip": "Freezes a zombie solid for 5 seconds: it can't move or bite. Uses 1 Energy Cell.",
+  "item.zombietakeover.baseball": "Baseball",
+  "item.zombietakeover.rock": "Rock",
+  "item.zombietakeover.tomato": "Overripe Tomato",
+  "item.zombietakeover.coconut": "Coconut",
+  "item.zombietakeover.broom": "Broom",
+  "entity.zombietakeover.thrown_junk": "Thrown Junk"
 }

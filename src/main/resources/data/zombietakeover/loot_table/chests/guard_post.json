@@ -33,6 +33,26 @@
           "type": "minecraft:item",
           "name": "zombietakeover:pulse_smg",
           "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombietakeover:plasma_shotgun",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombietakeover:railgun",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombietakeover:flamethrower",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombietakeover:freeze_ray",
+          "weight": 2
         }
       ]
     },
@@ -87,7 +107,7 @@
         {
           "type": "minecraft:item",
           "name": "zombietakeover:energy_cell",
-          "weight": 4,
+          "weight": 6,
           "functions": [
             {
               "function": "minecraft:set_count",

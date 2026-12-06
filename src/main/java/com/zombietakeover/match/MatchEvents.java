@@ -43,12 +43,17 @@ public final class MatchEvents {
         else if (victim instanceof Civilian || victim instanceof Guard || victim instanceof ZombieFollower) m.onMobKilled(victim, event.getSource());
     }
 
-    /** No friendly fire: zombies can't hurt zombies, humans can't hurt humans (players or mobs). */
+    /** No friendly fire: zombies can't hurt zombies, humans can't hurt humans (players or mobs); frozen attackers do nothing. */
     @SubscribeEvent
     public static void friendlyFire(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
         Entity attacker = event.getSource().getEntity();
         if (!(attacker instanceof LivingEntity a) || a == victim || victim.level().isClientSide) return;
+        // Frozen by the freeze ray: can't bite or hit anything until it thaws.
+        if (event.getSource().getDirectEntity() == a && com.zombietakeover.item.FreezeRayItem.isFrozen(a)) {
+            event.setCanceled(true);
+            return;
+        }
         if (!MatchManager.isCityWorld(victim.level())) return;
         boolean bothZombie = Sides.isZombie(a) && Sides.isZombie(victim);
         boolean bothHuman = Sides.isHuman(a) && Sides.isHuman(victim);

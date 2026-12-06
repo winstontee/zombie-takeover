@@ -39,6 +39,10 @@ public final class ModEntities {
             () -> EntityType.Builder.<com.zombietakeover.entity.AntidoteDart>of(com.zombietakeover.entity.AntidoteDart::new, MobCategory.MISC)
                     .sized(0.2f, 0.2f).clientTrackingRange(6).updateInterval(1).build("antidote_dart"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.ThrownJunk>> THROWN_JUNK = ENTITIES.register("thrown_junk",
+            () -> EntityType.Builder.<com.zombietakeover.entity.ThrownJunk>of(com.zombietakeover.entity.ThrownJunk::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(5).build("thrown_junk"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(CIVILIAN.get(), Civilian.createAttributes().build());

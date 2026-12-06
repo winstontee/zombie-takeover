@@ -42,7 +42,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
 
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(Civilian.class, EntityDataSerializers.INT);
 
-    public enum Weapon { NONE, MELEE, RIFLE, BOW, PINEAPPLE, LASER, SMG }
+    public enum Weapon { NONE, MELEE, RIFLE, BOW, PINEAPPLE, LASER, SMG, SHOTGUN, RAILGUN, FLAME, FREEZE, JUNK }
 
     private int ammo;
     private int lootChance = -1;
@@ -95,6 +95,11 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
     public static Weapon kindOf(ItemStack stack) {
         if (stack.is(ModItems.LASER_GUN.get())) return Weapon.LASER;
         if (stack.is(ModItems.PULSE_SMG.get())) return Weapon.SMG;
+        if (stack.is(ModItems.PLASMA_SHOTGUN.get())) return Weapon.SHOTGUN;
+        if (stack.is(ModItems.RAILGUN.get())) return Weapon.RAILGUN;
+        if (stack.is(ModItems.FLAMETHROWER.get())) return Weapon.FLAME;
+        if (stack.is(ModItems.FREEZE_RAY.get())) return Weapon.FREEZE;
+        if (stack.getItem() instanceof com.zombietakeover.item.JunkItem) return Weapon.JUNK;
         if (stack.is(ModItems.RIFLE.get())) return Weapon.RIFLE;
         if (stack.is(Items.BOW)) return Weapon.BOW;
         if (stack.is(ModItems.PINEAPPLE.get())) return Weapon.PINEAPPLE;
@@ -111,7 +116,17 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
 
     /** Guns and bows need ammo: bullets, arrows or energy cells. */
     public static boolean usesAmmo(Weapon w) {
-        return w == Weapon.RIFLE || w == Weapon.BOW || w == Weapon.LASER || w == Weapon.SMG;
+        return w == Weapon.RIFLE || w == Weapon.BOW || usesCells(w);
+    }
+
+    /** The futuristic guns all run on energy cells. */
+    public static boolean usesCells(Weapon w) {
+        return w == Weapon.LASER || w == Weapon.SMG || w == Weapon.SHOTGUN || w == Weapon.RAILGUN || w == Weapon.FLAME || w == Weapon.FREEZE;
+    }
+
+    /** Thrown from the stack in hand, so the stack is the ammo. */
+    public static boolean thrown(Weapon w) {
+        return w == Weapon.PINEAPPLE || w == Weapon.JUNK;
     }
 
     static final EquipmentSlot[] ARMOUR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -145,13 +160,18 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
      */
     public static int scoreOf(ItemStack s, boolean hasAmmo) {
         return switch (kindOf(s)) {
+            case RAILGUN -> hasAmmo ? 65 : 0;
             case LASER -> hasAmmo ? 60 : 0;
+            case SHOTGUN -> hasAmmo ? 58 : 0;
+            case FLAME -> hasAmmo ? 52 : 0;
+            case FREEZE -> hasAmmo ? 45 : 0;
             case SMG -> hasAmmo ? 55 : 0;
             case RIFLE -> hasAmmo ? 50 : 0;
             case BOW -> hasAmmo ? 40 : 0;
-            case MELEE -> s.is(ModItems.FRYING_PAN.get()) ? 20
+            case MELEE -> s.is(ModItems.BROOM.get()) ? 12 : s.is(ModItems.FRYING_PAN.get()) ? 20
                     : s.getItem() instanceof net.minecraft.world.item.TieredItem t ? 21 + Math.round(t.getTier().getAttackDamageBonus() * 2) : 21;
             case PINEAPPLE -> 10;
+            case JUNK -> 5;
             case NONE -> 0;
         };
     }
@@ -217,7 +237,13 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
             @Override public boolean canContinueToUse() { return weapon() == Weapon.MELEE && !scared() && super.canContinueToUse(); }
         });
         goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, 40, 14.0f) {
-            private boolean ranged() { Weapon w = weapon(); return usesAmmo(w) || w == Weapon.PINEAPPLE; }
+            private boolean ranged() { Weapon w = weapon(); return (usesAmmo(w) || thrown(w)) && w != Weapon.FLAME; }
+            @Override public boolean canUse() { return ranged() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return ranged() && !scared() && super.canContinueToUse(); }
+        });
+        // The flamethrower only reaches a few blocks: close in and spray.
+        goalSelector.addGoal(3, new RangedAttackGoal(this, 1.1, 15, (float) com.zombietakeover.item.FlamethrowerItem.RANGE - 1.5f) {
+            private boolean ranged() { return weapon() == Weapon.FLAME; }
             @Override public boolean canUse() { return ranged() && super.canUse(); }
             @Override public boolean canContinueToUse() { return ranged() && !scared() && super.canContinueToUse(); }
         });
@@ -273,6 +299,39 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
                 }
                 level().playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.NEUTRAL, 0.7f, 2.0f);
                 if (ammo <= 0) outOfAmmo();
+            }
+            case SHOTGUN -> {
+                com.zombietakeover.item.PlasmaShotgunItem.blast((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                ammo -= com.zombietakeover.item.PlasmaShotgunItem.CELLS;
+                if (ammo <= 0) outOfAmmo();
+            }
+            case RAILGUN -> {
+                com.zombietakeover.item.RailgunItem.pierce((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                ammo -= com.zombietakeover.item.RailgunItem.CELLS;
+                if (ammo <= 0) outOfAmmo();
+            }
+            case FLAME -> {
+                com.zombietakeover.item.FlamethrowerItem.spray((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                if (--ammo <= 0) outOfAmmo();
+            }
+            case FREEZE -> {
+                com.zombietakeover.item.FreezeRayItem.zap((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                if (--ammo <= 0) outOfAmmo();
+            }
+            case JUNK -> {
+                ThrownJunk j = new ThrownJunk(level(), this);
+                j.setItem(getMainHandItem().copyWithCount(1));
+                float v = getMainHandItem().getItem() instanceof com.zombietakeover.item.JunkItem ji ? ji.velocity : 1.2f;
+                double dy = target.getY(0.5) - j.getY();
+                j.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.12 / v, dz, v, 4.0f);
+                level().addFreshEntity(j);
+                swing(InteractionHand.MAIN_HAND);
+                getMainHandItem().shrink(1);
+                if (getMainHandItem().isEmpty()) outOfAmmo();
             }
             case PINEAPPLE -> {
                 ThrownPineapple p = new ThrownPineapple(level(), this);

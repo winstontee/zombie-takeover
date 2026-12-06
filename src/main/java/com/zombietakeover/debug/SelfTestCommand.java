@@ -43,7 +43,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer, arenaHealer, arenaLaserTarget, arenaGunner;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer, arenaHealer, arenaLaserTarget, arenaGunner, arenaFlamer, arenaFlameTarget;
     private static BlockPos gearChest;
     private static int curesBeforeDart;
     private static double[] herdCentre;
@@ -154,6 +154,202 @@ public final class SelfTestCommand {
         }
         check(src, cats >= 20, "cats_in_kitchen_loot", cats + " feral cats in 200 kitchen rolls (want at least 20)");
         check(src, laser && smgFound && cells, "guns_in_tower_loot", "in 400 tower rolls: laser=" + laser + " smg=" + smgFound + " cells=" + cells);
+    }
+
+    /** Rolls a chest loot table {@code rolls} times and counts each item that comes out. */
+    private static java.util.Map<net.minecraft.world.item.Item, Integer> roll(ServerLevel level,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> key, int rolls) {
+        var table = level.getServer().reloadableRegistries().getLootTable(key);
+        var counts = new java.util.HashMap<net.minecraft.world.item.Item, Integer>();
+        for (int i = 0; i < rolls; i++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            for (var st : table.getRandomItems(params)) counts.merge(st.getItem(), 1, Integer::sum);
+        }
+        return counts;
+    }
+
+    /**
+     * The second batch of weapons on another sky platform: the plasma shotgun's spread, the railgun's piercing
+     * charged shot, the flamethrower, the freeze ray, thrown junk and the broom; where they turn up; and that a
+     * civilian with a flamethrower uses it (checked by selftest_ai).
+     */
+    private static void arsenalTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        int py = CityBuilder.FLOOR_Y + 60, x0 = -100, z0 = -100; // inside the force-loaded city, so the civilian here ticks
+        for (int x = x0 - 1; x <= x0 + 18; x++)
+            for (int z = z0 - 1; z <= z0 + 24; z++) level.setBlock(new BlockPos(x, py - 1, z), Blocks.GLASS.defaultBlockState(), 2);
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000001a6"), "zt_selftest_arsenal");
+        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
+        m.stats().join(fake.getUUID(), "zt_selftest_arsenal");
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.HUMAN);
+        var cell = com.zombietakeover.registry.ModItems.ENERGY_CELL.get();
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var eyes = net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES;
+        java.util.function.Function<ZombieFollower, String> hp = z -> z.getHealth() + "/" + z.getMaxHealth();
+        java.util.function.Predicate<ZombieFollower> hurt = z -> z.getHealth() < z.getMaxHealth();
+
+        // Plasma shotgun: one blast fans out over three zombies side by side, two cells.
+        fake.getInventory().clearContent();
+        fake.moveTo(x0 + 0.5, py, z0 + 2.5, -90f, 0f);
+        List<ZombieFollower> fan = List.of(
+                spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 5.5, py, z0 + 1.5),
+                spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 5.5, py, z0 + 2.5),
+                spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 5.5, py, z0 + 3.5));
+        fake.lookAt(eyes, fan.get(1).getBoundingBox().getCenter());
+        fake.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.PLASMA_SHOTGUN.get()));
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        fake.getItemInHand(hand).use(level, fake, hand);
+        long fanHit = fan.stream().filter(hurt).count();
+        int fanCells = 10 - fake.getInventory().countItem(cell);
+        check(src, fanHit == 3 && fanCells == 2, "shotgun_spreads", fanHit + " of 3 zombies hit, " + fanCells + " cells used");
+        fan.forEach(ZombieFollower::discard);
+
+        // Railgun: a quick tap does nothing; a full charge pierces a whole line of zombies for four cells.
+        fake.getInventory().clearContent();
+        fake.moveTo(x0 + 0.5, py, z0 + 6.5, -90f, 0f);
+        List<ZombieFollower> line = List.of(
+                spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 6.5, py, z0 + 6.5),
+                spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 10.5, py, z0 + 6.5),
+                spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 14.5, py, z0 + 6.5));
+        fake.lookAt(eyes, line.get(2).getBoundingBox().getCenter());
+        var rail = new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.RAILGUN.get());
+        fake.setItemInHand(hand, rail);
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        int railDuration = rail.getUseDuration(fake);
+        rail.use(level, fake, hand);
+        rail.releaseUsing(level, fake, railDuration - 5);
+        fake.stopUsingItem();
+        boolean tapIdle = line.stream().noneMatch(hurt) && fake.getInventory().countItem(cell) == 10;
+        rail.use(level, fake, hand);
+        rail.releaseUsing(level, fake, railDuration - 25);
+        fake.stopUsingItem();
+        long railHit = line.stream().filter(hurt).count();
+        int railCells = 10 - fake.getInventory().countItem(cell);
+        check(src, tapIdle && railHit == 3 && railCells == 4, "railgun_pierces_line",
+                "tap did nothing=" + tapIdle + ", charged shot hit " + railHit + " of 3, " + railCells + " cells used");
+        line.forEach(ZombieFollower::discard);
+
+        // Flamethrower: held for half a second, it sets a zombie four blocks off alight.
+        fake.getInventory().clearContent();
+        fake.moveTo(x0 + 0.5, py, z0 + 9.5, -90f, 0f);
+        ZombieFollower torched = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 4.5, py, z0 + 9.5);
+        fake.lookAt(eyes, torched.getBoundingBox().getCenter());
+        var flamer = new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FLAMETHROWER.get());
+        fake.setItemInHand(hand, flamer);
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        flamer.use(level, fake, hand);
+        int flameDuration = flamer.getUseDuration(fake);
+        for (int t = 0; t < 10; t++) flamer.getItem().onUseTick(level, fake, flamer, flameDuration - t);
+        fake.stopUsingItem();
+        int flameCells = 10 - fake.getInventory().countItem(cell);
+        check(src, torched.isOnFire() && flameCells >= 1 && flameCells <= 5, "flamethrower_ignites",
+                "zombie on fire=" + torched.isOnFire() + ", " + flameCells + " cells used in 10 ticks");
+        torched.discard();
+
+        // Freeze ray: the zombie can't move, and while frozen its bite does nothing.
+        fake.getInventory().clearContent();
+        fake.moveTo(x0 + 0.5, py, z0 + 12.5, -90f, 0f);
+        ZombieFollower iced = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 12.5, py, z0 + 12.5);
+        fake.lookAt(eyes, iced.getBoundingBox().getCenter());
+        fake.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FREEZE_RAY.get()));
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        fake.getItemInHand(hand).use(level, fake, hand);
+        var slow = iced.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+        check(src, com.zombietakeover.item.FreezeRayItem.isFrozen(iced) && slow != null && slow.getAmplifier() >= 9
+                        && fake.getInventory().countItem(cell) == 9, "freeze_ray_freezes",
+                "slowness=" + slow + ", cells left " + fake.getInventory().countItem(cell));
+        Civilian bitten = spawnStill(level, ModEntities.CIVILIAN.get().create(level), x0 + 13.5, py, z0 + 12.5);
+        iced.doHurtTarget(bitten);
+        check(src, bitten.getHealth() == bitten.getMaxHealth(), "frozen_zombie_cant_bite",
+                "person bitten by a frozen zombie: " + bitten.getHealth() + "/" + bitten.getMaxHealth());
+        bitten.discard();
+        iced.discard();
+
+        // Junk: each throwable hurts a zombie three blocks away; baseballs and rocks can be picked up again.
+        var junk = List.of(com.zombietakeover.registry.ModItems.BASEBALL.get(), com.zombietakeover.registry.ModItems.ROCK.get(),
+                com.zombietakeover.registry.ModItems.TOMATO.get(), com.zombietakeover.registry.ModItems.COCONUT.get());
+        StringBuilder junkWhy = new StringBuilder();
+        boolean junkOk = true, ballBack = false;
+        for (int i = 0; i < junk.size(); i++) {
+            fake.getInventory().clearContent();
+            double jz = z0 + 15.5 + i * 2;
+            fake.moveTo(x0 + 0.5, py, jz, -90f, 0f);
+            ZombieFollower mark = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 3.5, py, jz);
+            fake.lookAt(eyes, mark.getBoundingBox().getCenter());
+            fake.getCooldowns().removeCooldown(junk.get(i));
+            fake.setItemInHand(hand, new net.minecraft.world.item.ItemStack(junk.get(i), 2));
+            fake.getItemInHand(hand).use(level, fake, hand);
+            var box = new net.minecraft.world.phys.AABB(x0 - 1, py - 1, jz - 2, x0 + 6, py + 3, jz + 2);
+            for (int t = 0; t < 30; t++) level.getEntitiesOfClass(com.zombietakeover.entity.ThrownJunk.class, box).forEach(net.minecraft.world.entity.Entity::tick);
+            boolean ok = hurt.test(mark) && fake.getItemInHand(hand).getCount() == 1;
+            junkOk &= ok;
+            if (!ok) junkWhy.append(junk.get(i)).append(" zombie ").append(hp.apply(mark)).append(" left in hand ").append(fake.getItemInHand(hand).getCount()).append("; ");
+            if (i == 0) ballBack = !level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box,
+                    e -> e.getItem().is(junk.get(0))).isEmpty();
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard);
+            mark.discard();
+        }
+        check(src, junkOk, "junk_throwables_hurt", junkWhy.toString());
+        check(src, ballBack, "baseball_can_be_picked_up", "no baseball lying near the zombie after the throw");
+
+        // Broom: barely hurts, but sweeps a zombie well back.
+        fake.getInventory().clearContent();
+        fake.moveTo(x0 + 10.5, py, z0 + 15.5, -90f, 0f);
+        ZombieFollower swept = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 11.8, py, z0 + 15.5);
+        var broom = new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.BROOM.get());
+        fake.setItemInHand(hand, broom);
+        // A fake player never ticks, so apply the held item's attributes by hand.
+        broom.forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                (attr, mod) -> fake.getAttribute(attr).addOrUpdateTransientModifier(mod));
+        fake.attack(swept);
+        broom.forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                (attr, mod) -> fake.getAttribute(attr).removeModifier(mod.id()));
+        double push = swept.getDeltaMovement().horizontalDistance();
+        check(src, push > 0.6 && swept.getHealth() >= swept.getMaxHealth() - 2f, "broom_sweeps_back",
+                "zombie pushed " + String.format("%.2f", push) + ", health " + hp.apply(swept));
+        swept.discard();
+        fake.getInventory().clearContent();
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
+
+        // Civilians rank them sensibly.
+        int railS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.RAILGUN.get()), true);
+        int laserS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.LASER_GUN.get()), true);
+        int freezeS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FREEZE_RAY.get()), true);
+        int flameS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FLAMETHROWER.get()), true);
+        int shotS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.PLASMA_SHOTGUN.get()), true);
+        int panS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FRYING_PAN.get()), true);
+        int broomS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.BROOM.get()), true);
+        int rockS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.ROCK.get()), true);
+        int pineS = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.PINEAPPLE.get()), true);
+        int dryRail = Civilian.scoreOf(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.RAILGUN.get()), false);
+        check(src, railS > laserS && shotS > 50 && flameS > 50 && freezeS > 40 && broomS > 0 && broomS < panS
+                        && rockS > 0 && rockS < pineS && dryRail == 0, "new_weapons_ranked",
+                "rail=" + railS + " laser=" + laserS + " shotgun=" + shotS + " flame=" + flameS + " freeze=" + freezeS
+                        + " pan=" + panS + " broom=" + broomS + " rock=" + rockS + " pineapple=" + pineS + " dry rail=" + dryRail);
+
+        Civilian flamerCiv = ModEntities.CIVILIAN.get().create(level);
+        flamerCiv.moveTo(x0 + 10.5, py, z0 + 20.5, -90f, 0);
+        flamerCiv.arm(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FLAMETHROWER.get()), 40);
+        flamerCiv.setInvulnerable(true);
+        arenaFlamer = flamerCiv.getUUID();
+        level.addFreshEntity(flamerCiv);
+        arenaFlameTarget = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 14.5, py, z0 + 20.5).getUUID();
+
+        var tower = roll(level, Furnisher.ARMORY, 400);
+        var homes = roll(level, Furnisher.KITCHEN, 200);
+        roll(level, Furnisher.BEDROOM, 200).forEach((k, v) -> homes.merge(k, v, Integer::sum));
+        StringBuilder missing = new StringBuilder();
+        for (var it : List.of(com.zombietakeover.registry.ModItems.PLASMA_SHOTGUN.get(), com.zombietakeover.registry.ModItems.RAILGUN.get(),
+                com.zombietakeover.registry.ModItems.FLAMETHROWER.get(), com.zombietakeover.registry.ModItems.FREEZE_RAY.get()))
+            if (!tower.containsKey(it)) missing.append(it).append(" ");
+        check(src, missing.isEmpty(), "new_guns_in_tower_loot", "never in 400 tower rolls: " + missing);
+        StringBuilder junkMissing = new StringBuilder();
+        for (var it : List.of(com.zombietakeover.registry.ModItems.BASEBALL.get(), com.zombietakeover.registry.ModItems.ROCK.get(),
+                com.zombietakeover.registry.ModItems.TOMATO.get(), com.zombietakeover.registry.ModItems.COCONUT.get(),
+                com.zombietakeover.registry.ModItems.BROOM.get()))
+            if (homes.getOrDefault(it, 0) < 5) junkMissing.append(it).append("=").append(homes.getOrDefault(it, 0)).append(" ");
+        check(src, junkMissing.isEmpty(), "junk_in_house_loot", "under 5 in 400 house rolls: " + junkMissing);
     }
 
     /** Fighters get the configured health, others 16; a hurt civilian with no zombie near slowly recovers. */
@@ -617,6 +813,7 @@ public final class SelfTestCommand {
         arenaGatherer = gatherer.getUUID();
         toughnessTest(src, level);
         gunTest(src, level, m);
+        arsenalTest(src, level, m);
         herdTest(src, level);
         antidoteTest(src, level, m);
         turretTest(src, level, m);
@@ -659,6 +856,11 @@ public final class SelfTestCommand {
         var laserTarget = level.getEntity(arenaLaserTarget);
         check(src, laserTarget == null || (laserTarget instanceof ZombieFollower lt && lt.getHealth() < lt.getMaxHealth()),
                 "civilian_fires_laser", "zombie next to a laser civilian " + (laserTarget instanceof ZombieFollower lt ? lt.getHealth() + "/" + lt.getMaxHealth() : "gone"));
+        var flameTarget = level.getEntity(arenaFlameTarget);
+        check(src, flameTarget == null || (flameTarget instanceof ZombieFollower ft && (ft.getHealth() < ft.getMaxHealth() || ft.isOnFire())),
+                "civilian_uses_flamethrower", "zombie near a flamethrower civilian " + (flameTarget instanceof ZombieFollower ft ? ft.getHealth() + "/" + ft.getMaxHealth() : "gone")
+                        + "; civilian " + (level.getEntity(arenaFlamer) instanceof Civilian fc ? fc.blockPosition().toShortString() + " weapon=" + fc.weapon()
+                        + " target=" + fc.getTarget() + " goals=" + fc.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList() : "gone"));
         var healer = level.getEntity(arenaHealer);
         check(src, healer instanceof Civilian h && h.isAlive() && h.getHealth() > 4f, "civilian_recovers",
                 "hurt civilian at " + (healer instanceof Civilian h ? h.getHealth() : "(gone)") + " health, started at 4");
@@ -687,7 +889,7 @@ public final class SelfTestCommand {
         // Only the fighting share of civilians ever picks up a weapon; the arena civilians were handed theirs.
         long nonFighters = 0, armedNonFighters = 0;
         for (Civilian c : level.getEntities(ModEntities.CIVILIAN.get(), Civilian::isAlive)) {
-            if (c.getUUID().equals(arenaArmed) || c.getUUID().equals(arenaGunner) || c.fighter()) continue;
+            if (c.getUUID().equals(arenaArmed) || c.getUUID().equals(arenaGunner) || c.getUUID().equals(arenaFlamer) || c.fighter()) continue;
             nonFighters++;
             if (c.armed()) armedNonFighters++;
         }
