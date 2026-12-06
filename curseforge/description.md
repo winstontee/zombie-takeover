@@ -18,7 +18,8 @@
   - **Pineapple**: throw it and it bursts where it lands, hurting the other side.
   - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.
   - **Frying Pan**: hits like a stone sword, with a lot more knockback and a loud clang.
-- About half the civilians search chests for weapons when no zombie is near, and fight back with what they find. The rest never arm themselves and only run.
+- About half the civilians are fighters: when no zombie is near they search chests for weapons and armour, keep upgrading until they have a full set, and fight back. The rest never arm themselves and only run.
+- Hurt civilians slowly recover when no zombie is around.
 - **Nobody knows where anyone spawns.** Every player starts at a random spot, at least 40 blocks from the others when there's room. The minimap only shows enemy players within 24 blocks of you.
 
 ## The antidote gun

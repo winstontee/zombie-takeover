@@ -75,7 +75,7 @@ public final class SelfTestCommand {
      * Herds, tested on a glass platform high above the plaza where no human is in sight: a lone zombie should
      * walk 30 blocks to a group of three; and a zombie that spots a person brings nearby herd-mates along.
      */
-    /** Fighters are tougher than other civilians; a hurt civilian with no zombie near slowly recovers. */
+    /** Fighters get the configured health, others 16; a hurt civilian with no zombie near slowly recovers. */
     private static void toughnessTest(CommandSourceStack src, ServerLevel level) {
         Civilian fighter = null, other = null;
         for (int i = 0; i < 200 && (fighter == null || other == null); i++) {
@@ -84,8 +84,8 @@ public final class SelfTestCommand {
             else if (!c.fighter() && other == null) other = c;
         }
         check(src, fighter != null && other != null && fighter.getMaxHealth() == Config.FIGHTER_HEALTH.get().floatValue() && fighter.getHealth() == fighter.getMaxHealth()
-                        && fighter.getMaxHealth() > other.getMaxHealth()
-                        && other.getMaxHealth() == 16f, "fighters_tougher",
+                        && other.getMaxHealth() == 16f
+                        && other.getMaxHealth() == 16f, "fighter_health_from_config",
                 "fighter " + (fighter == null ? "?" : fighter.getHealth() + "/" + fighter.getMaxHealth())
                         + ", other " + (other == null ? "?" : other.getHealth() + "/" + other.getMaxHealth()));
         int px = 70, py = CityBuilder.FLOOR_Y + 60, pz = 70;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2 — civilians gear up and fight back
+- **Fighting civilians gather gear**: they keep searching chests until they have a weapon and all four armour pieces, wear any armour better than what they have on, swap to a better weapon (stone sword < iron sword < iron axe < bow < rifle) and top up their ammo. A melee weapon is kept as a backup for a gun or bow.
+- **More gear in houses**: bedrooms always have 1–2 pieces of armour (mostly leather, some chainmail, rarely iron), and kitchens always have a weapon or tool.
+- Fighters search chests up to 32 blocks away (was 24).
+- **Civilians recover**: a hurt civilian with no zombie within 12 blocks heals 1 health every 10 seconds.
+- Infected civilians drop their armour.
+- New settings: `fighterHealth` (default 16, same as other civilians) and `civilianRecoverSeconds` (default 10).
+
 ## 0.3.1 — more zombies, fewer fighters
 - **Twice the starting zombies**: 20 instead of 10.
 - **Only about half the civilians fight.** The rest never pick up a weapon and only run. The share is the new `civilianFighterPercent` setting (default 50).
