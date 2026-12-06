@@ -43,7 +43,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed;
     private static int curesBeforeDart;
     private static double[] herdCentre;
     private static BlockPos armingChest;
@@ -475,6 +475,7 @@ public final class SelfTestCommand {
         Civilian fighter = ModEntities.CIVILIAN.get().create(level);
         fighter.moveTo(plaza3.minX() + 3.5, y, plaza3.minZ() + 3.5, 0, 0);
         fighter.arm(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD), 0);
+        arenaArmed = fighter.getUUID();
         level.addFreshEntity(fighter);
         arenaFightTarget = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), plaza3.minX() + 6.5, y, plaza3.minZ() + 3.5).getUUID();
 
@@ -514,6 +515,15 @@ public final class SelfTestCommand {
         var widow = level.getEntity(arenaWidow);
         check(src, widow instanceof ZombieFollower w && w.getTarget() == null, "stale_target_dropped",
                 "zombie still targets " + (widow instanceof ZombieFollower w ? w.getTarget() : "(missing zombie)"));
+        // Only the fighting share of civilians ever picks up a weapon; the arena civilian was handed one.
+        long nonFighters = 0, armedNonFighters = 0;
+        for (Civilian c : level.getEntities(ModEntities.CIVILIAN.get(), Civilian::isAlive)) {
+            if (c.getUUID().equals(arenaArmed) || c.fighter()) continue;
+            nonFighters++;
+            if (c.armed()) armedNonFighters++;
+        }
+        check(src, nonFighters > 0 && armedNonFighters == 0, "non_fighters_stay_unarmed",
+                armedNonFighters + " of " + nonFighters + " non-fighting civilians are armed");
         MatchManager tm = MatchManager.get(level);
         var dartedNow = level.getEntity(arenaDarted);
         boolean personThere = !level.getEntitiesOfClass(Civilian.class,

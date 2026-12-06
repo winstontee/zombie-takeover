@@ -101,6 +101,14 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
     /** Lower is keener: one in {@code n} chance per tick to go looking through a chest. */
     public int lootChance() { return lootChance > 0 ? lootChance : Config.CIVILIAN_LOOT_CHANCE.get(); }
 
+    /**
+     * Fighters look for weapons and fight; the rest only ever run. A civilian given its own loot chance (the
+     * selftest's looter) always fights.
+     */
+    public boolean fighter() {
+        return lootChance > 0 || Fighters.isFighter(getUUID(), Config.CIVILIAN_FIGHTER_PERCENT.get());
+    }
+
     /** For the selftest: make this civilian go looting at once. */
     public void setLootChance(int n) { lootChance = n; }
 

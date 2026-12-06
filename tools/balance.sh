@@ -16,7 +16,8 @@ wins=0; done_n=0
 for run in $(seq 1 "$N"); do
   rm -rf run-server/world
   rm -f run-server/config/zombietakeover-common.toml
-  : > run-server/config/zombietakeover-common.toml
+  # Stamp the current balance version, or the mod would reset these overrides to its defaults on load.
+  grep -o 'BALANCE_VERSION = [0-9]*' src/main/java/com/zombietakeover/Config.java | sed 's/BALANCE_VERSION/configVersion/' > run-server/config/zombietakeover-common.toml
   for kv in "${OVERRIDES[@]}"; do echo "${kv%%=*} = ${kv#*=}" >> run-server/config/zombietakeover-common.toml; done
   START=$(date +%s)
   KEEP_CONFIG=1 tools/run_server.sh --fresh "zombietakeover sim" "waitfor:MATCH END:900" >/dev/null

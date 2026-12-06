@@ -16,6 +16,7 @@ public final class ZombieTakeover {
 
     public ZombieTakeover(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modBus.addListener(Config::onLoad);
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);

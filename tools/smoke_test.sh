@@ -3,6 +3,7 @@
 #  1. fresh Zombie City world -> /zombietakeover selftest, wait, selftest_ai, status
 #  2. restart the same world -> status must show the match persisted and population not re-spawned
 #  3. a normal world -> no match
+#  4. an older config file gets its balance settings reset once (tools/config_reset_test.sh)
 set -u
 cd "$(dirname "$0")/.."
 LOG=run-server/console.log
@@ -30,6 +31,8 @@ tools/run_server.sh --fresh --level-type minecraft:normal "zombietakeover status
 cp $LOG run-server/smoke-3.log
 grep -q "STATUS city=false" run-server/smoke-3.log || fail "normal world was treated as a city"
 echo "normal world: no match"
+
+tools/config_reset_test.sh || fail "config balance reset"
 
 for f in run-server/smoke-*.log; do
   if grep -E "Exception|ERROR" "$f" | grep -vE "yggdrasil|Yggdrasil|minecraftservices|UnknownHost|authlib" | grep -q .; then

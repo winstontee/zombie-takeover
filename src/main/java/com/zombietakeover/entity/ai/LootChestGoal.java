@@ -47,7 +47,7 @@ public class LootChestGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (mob.armed() || mob.getRandom().nextInt(mob.lootChance()) != 0 || zombieWithin(Civilian.FIGHT_RANGE)) return false;
+        if (mob.armed() || !mob.fighter() || mob.getRandom().nextInt(mob.lootChance()) != 0 || zombieWithin(Civilian.FIGHT_RANGE)) return false;
         MatchManager m = MatchManager.get(mob.level());
         if (m == null) return false;
         BlockPos best = null;

@@ -6,6 +6,14 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class Config {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
+    /** Bumped whenever the shipped balance changes; older files get their balance settings reset once. */
+    public static final int BALANCE_VERSION = 2;
+    public static final ModConfigSpec.IntValue CONFIG_VERSION = B
+            .comment("Balance version of this file. Don't edit: when the mod's balance changes, the balance settings",
+                    "(starting zombies, zombie speed, civilians arming, antidote gun, guard damage) are reset to the new",
+                    "defaults once, and this number goes up. Your changes after that are kept.")
+            .defineInRange("configVersion", 0, 0, Integer.MAX_VALUE);
+
     public static final ModConfigSpec.IntValue TIMER_MINUTES = B
             .comment("Match length in minutes.").defineInRange("timerMinutes", 20, 1, 240);
     public static final ModConfigSpec.IntValue STARTING_CIVILIANS = B
@@ -13,13 +21,16 @@ public final class Config {
     public static final ModConfigSpec.IntValue STARTING_GUARDS = B
             .comment("Guards spawned when a match starts.").defineInRange("startingGuards", 20, 0, 500);
     public static final ModConfigSpec.IntValue STARTING_ZOMBIES = B
-            .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 10, 0, 200);
+            .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 20, 0, 200);
     public static final ModConfigSpec.DoubleValue PLAYER_RIFLE_DAMAGE = B
             .comment("Damage per rifle shot fired by a human player.").defineInRange("playerRifleDamage", 6.0, 0.0, 100.0);
     public static final ModConfigSpec.IntValue SPAWN_MIN_PLAYER_DISTANCE = B
             .comment("Players spawn at least this many blocks from every other player, when there's room.").defineInRange("spawnMinPlayerDistance", 40, 0, 200);
     public static final ModConfigSpec.IntValue CIVILIAN_LOOT_CHANCE = B
             .comment("An unarmed civilian with no zombie near has a 1-in-N chance each tick to go search a chest for a weapon.").defineInRange("civilianLootChance", 20, 1, 10000);
+    public static final ModConfigSpec.IntValue CIVILIAN_FIGHTER_PERCENT = B
+            .comment("Percent of civilians who will look for weapons and fight. The rest never arm themselves and only run.")
+            .defineInRange("civilianFighterPercent", 50, 0, 100);
     public static final ModConfigSpec.IntValue TURRET_INFECTIONS_TRIGGER = B
             .comment("The antidote turret comes online when this many people are infected within the window.").defineInRange("turretInfectionsTrigger", 5, 1, 100);
     public static final ModConfigSpec.IntValue TURRET_WINDOW_SECONDS = B
@@ -54,6 +65,26 @@ public final class Config {
             .comment("Health the zombie player regains per infection.").defineInRange("healPerInfection", 4.0, 0.0, 100.0);
 
     public static final ModConfigSpec SPEC = B.build();
+
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
+    /** The settings the balance pass tunes; reset together when BALANCE_VERSION goes up. */
+    private static java.util.List<ModConfigSpec.ConfigValue<?>> balanceSettings() {
+        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT,
+                TURRET_INFECTIONS_TRIGGER, TURRET_WINDOW_SECONDS, TURRET_ONLINE_SECONDS, TURRET_COOLDOWN_SECONDS,
+                TURRET_HEALTH, TURRET_RANGE, GUARD_DAMAGE);
+    }
+
+    public static void onLoad(net.neoforged.fml.event.config.ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() != SPEC || CONFIG_VERSION.get() >= BALANCE_VERSION) return;
+        LOG.info("Zombie Takeover config: balance settings reset to the version {} defaults (file was version {})",
+                BALANCE_VERSION, CONFIG_VERSION.get());
+        for (ModConfigSpec.ConfigValue<?> v : balanceSettings()) resetToDefault(v);
+        CONFIG_VERSION.set(BALANCE_VERSION);
+        SPEC.save();
+    }
+
+    private static <T> void resetToDefault(ModConfigSpec.ConfigValue<T> v) { v.set(v.getDefault()); }
 
     private Config() {}
 }
