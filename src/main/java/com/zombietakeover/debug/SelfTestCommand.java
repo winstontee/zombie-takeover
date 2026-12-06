@@ -43,7 +43,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer, arenaHealer;
     private static BlockPos gearChest;
     private static int curesBeforeDart;
     private static double[] herdCentre;
@@ -75,6 +75,25 @@ public final class SelfTestCommand {
      * Herds, tested on a glass platform high above the plaza where no human is in sight: a lone zombie should
      * walk 30 blocks to a group of three; and a zombie that spots a person brings nearby herd-mates along.
      */
+    /** Fighters are tougher than other civilians; a hurt civilian with no zombie near slowly recovers. */
+    private static void toughnessTest(CommandSourceStack src, ServerLevel level) {
+        Civilian fighter = null, other = null;
+        for (int i = 0; i < 200 && (fighter == null || other == null); i++) {
+            Civilian c = ModEntities.CIVILIAN.get().create(level);
+            if (c.fighter() && fighter == null) fighter = c;
+            else if (!c.fighter() && other == null) other = c;
+        }
+        check(src, fighter != null && other != null && fighter.getMaxHealth() == 24f && fighter.getHealth() == 24f
+                        && other.getMaxHealth() == 16f, "fighters_tougher",
+                "fighter " + (fighter == null ? "?" : fighter.getHealth() + "/" + fighter.getMaxHealth())
+                        + ", other " + (other == null ? "?" : other.getHealth() + "/" + other.getMaxHealth()));
+        int px = 70, py = CityBuilder.FLOOR_Y + 60, pz = 70;
+        level.setBlock(new BlockPos(px, py - 1, pz), Blocks.GLASS.defaultBlockState(), 2);
+        Civilian healer = spawnStill(level, ModEntities.CIVILIAN.get().create(level), px + 0.5, py, pz + 0.5);
+        healer.setHealth(4f);
+        arenaHealer = healer.getUUID();
+    }
+
     private static void herdTest(CommandSourceStack src, ServerLevel level) {
         int py = CityBuilder.FLOOR_Y + 60, x0 = -20, z0 = -2;
         for (int x = x0 - 1; x <= x0 + 36; x++) {
@@ -228,6 +247,7 @@ public final class SelfTestCommand {
             return 0;
         }
         m.start();
+        MatchManager.logGear = true;
         int ticks = m.state().ticksLeft() + 200;
         src.getServer().getCommands().performPrefixedCommand(src.getServer().createCommandSourceStack(), "tick sprint " + ticks);
         LOG.info("SIM started, sprinting " + ticks + " ticks: startingZombies=" + com.zombietakeover.Config.STARTING_ZOMBIES.get()
@@ -488,6 +508,7 @@ public final class SelfTestCommand {
         level.getEntitiesOfClass(ZombieFollower.class, new net.minecraft.world.phys.AABB(gearChest).inflate(32)).forEach(ZombieFollower::discard);
         level.addFreshEntity(gatherer);
         arenaGatherer = gatherer.getUUID();
+        toughnessTest(src, level);
         herdTest(src, level);
         antidoteTest(src, level, m);
         turretTest(src, level, m);
@@ -527,6 +548,9 @@ public final class SelfTestCommand {
                 && (looter.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD)
                     || looter.getOffhandItem().is(net.minecraft.world.item.Items.IRON_SWORD));
         check(src, swordTaken && someoneHasIt, "civilian_arms_from_chest", "sword taken=" + swordTaken + ", held by the looter=" + someoneHasIt + "; " + looterState(level));
+        var healer = level.getEntity(arenaHealer);
+        check(src, healer instanceof Civilian h && h.isAlive() && h.getHealth() >= 8f, "civilian_recovers",
+                "hurt civilian at " + (healer instanceof Civilian h ? h.getHealth() : "(gone)") + " health, started at 4");
         String gear = "gatherer gone";
         boolean geared = false;
         if (level.getEntity(arenaGatherer) instanceof Civilian g) {

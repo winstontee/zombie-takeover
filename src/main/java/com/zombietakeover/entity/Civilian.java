@@ -39,6 +39,9 @@ import java.util.Set;
 public class Civilian extends PathfinderMob implements RangedAttackMob {
     public static final int VARIANTS = 3;
     public static final double FIGHT_RANGE = 12.0;
+    public static final float FIGHTER_HEALTH = 24f;
+    /** A hurt civilian with no zombie within FIGHT_RANGE recovers 1 health this often. */
+    public static final int RECOVER_TICKS = 60;
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(Civilian.class, EntityDataSerializers.INT);
 
     public enum Weapon { NONE, MELEE, RIFLE, BOW, PINEAPPLE }
@@ -53,6 +56,20 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
         setDropChance(EquipmentSlot.MAINHAND, 2.0f); // > 1: always dropped, undamaged
         setDropChance(EquipmentSlot.OFFHAND, 2.0f);
         for (EquipmentSlot slot : ARMOUR) setDropChance(slot, 2.0f);
+        // Fighters are tougher. A civilian loaded from a save gets its saved health back afterwards.
+        if (!level.isClientSide && fighter()) {
+            var health = getAttribute(Attributes.MAX_HEALTH);
+            if (health != null) health.setBaseValue(FIGHTER_HEALTH);
+            setHealth(FIGHTER_HEALTH);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide || !isAlive() || tickCount % RECOVER_TICKS != 0 || getHealth() >= getMaxHealth()) return;
+        boolean safe = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(FIGHT_RANGE), Sides::isZombie).isEmpty();
+        if (safe) heal(1f);
     }
 
     public static AttributeSupplier.Builder createAttributes() {

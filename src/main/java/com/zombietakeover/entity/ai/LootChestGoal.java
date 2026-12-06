@@ -29,7 +29,7 @@ import java.util.EnumSet;
  * outside a house give up before finding the staircase.
  */
 public class LootChestGoal extends Goal {
-    private static final double SEARCH_RADIUS = 24.0;
+    private static final double SEARCH_RADIUS = 32.0;
     private static final int GIVE_UP_TICKS = 300;
     private final Civilian mob;
     private @Nullable BlockPos chest;

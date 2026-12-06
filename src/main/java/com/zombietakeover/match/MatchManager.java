@@ -96,6 +96,8 @@ public class MatchManager extends SavedData {
     private @Nullable UUID turretId;
     private int turretActivations;
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+    /** Set by {@code /zombietakeover sim}: log how the civilians are kitted out every two minutes. */
+    public static boolean logGear;
     /** Ticks since this manager was created or loaded; counts are unreliable until entities finish loading. */
     private int ticksSinceLoad;
 
@@ -243,6 +245,26 @@ public class MatchManager extends SavedData {
         setDirty();
     }
 
+    private void logGear() {
+        int civ = 0, fighters = 0, armed = 0, armoured = 0, full = 0, gatherers = 0;
+        for (Civilian c : level.getEntities(ModEntities.CIVILIAN.get(), Civilian::isAlive)) {
+            civ++;
+            if (c.fighter()) fighters++;
+            if (c.armed()) armed++;
+            int pieces = 0;
+            for (net.minecraft.world.entity.EquipmentSlot s : new net.minecraft.world.entity.EquipmentSlot[]{
+                    net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                    net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+                if (!c.getItemBySlot(s).isEmpty()) pieces++;
+            }
+            if (pieces > 0) armoured++;
+            if (pieces == 4) full++;
+            if (c.wantsGear()) gatherers++;
+        }
+        LOG.info("GEAR t={} civilians={} fighters={} armed={} armoured={} fullArmour={} stillGathering={} zombies={}",
+                state.elapsedTicks() / 20, civ, fighters, armed, armoured, full, gatherers, zombies);
+    }
+
     /** A dart turned a zombie mob back into a person. */
     public void onDartCure() {
         stats.countCure();
@@ -269,6 +291,7 @@ public class MatchManager extends SavedData {
             setDirty();
         }
         updateTurret();
+        if (logGear && state.elapsedTicks() % 2400 == 0) logGear();
         if (ticksSinceLoad > COUNT_GRACE_TICKS && level.getGameTime() % 100 == 0 && momentum.phase() != Momentum.Phase.DESTROYED) {
             keepOneTurret();
         }
