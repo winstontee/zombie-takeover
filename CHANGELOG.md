@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.4 — futuristic guns, roof ladders, more cats
+- **Laser Gun**: right-click fires an instant red beam (48 blocks, heavy damage, about one shot a second).
+- **Pulse SMG**: fully automatic, so hold right-click to spray blue pulses (light damage, about 6 shots a second).
+- Both use **Energy Cells**, one per shot. Beams pass through people and stop at walls. All three are rare finds in guard-tower weapon chests.
+- Fighting civilians pick up and use the new guns too.
+- **Every house has a ladder** up its street-facing wall to the flat roof (new worlds).
+- **Feral cats are much more common**: kitchens and kitchen barrels now have them, and bedrooms have them twice as often.
+- New settings: `laserDamage` (8) and `pulseDamage` (2).
+
 ## 0.3.3 — more antidotes
 - **Every city hides at least 5 antidotes** in random upstairs bedroom chests (before, a whole city had only 1–2 on average). Set the number with `antidotesPerCity`.
 

@@ -35,6 +35,9 @@ public final class HousePlan {
         return twoStorey(lot) ? List.of(STAIRS) : List.of();
     }
 
+    /** The {lx, lz} column of the ladder up the outside of the north wall, from the street to the roof. */
+    public static int[] roofLadder() { return new int[]{13, 2}; }
+
     /** Where to stand before climbing: one cell south of the bottom step. */
     public static int[] stairFoot() { return new int[]{15, 0, 13}; }
 

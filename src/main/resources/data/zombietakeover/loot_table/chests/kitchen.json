@@ -142,6 +142,11 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombietakeover:feral_cat",
+          "weight": 6
         }
       ]
     }

@@ -67,6 +67,10 @@ public final class CityBuilder {
     private static BlockState house(Lot lot, int lx, int dy, int lz) {
         int lo = 3, hi = 16;
         boolean inFoot = lx >= lo && lx <= hi && lz >= lo && lz <= hi;
+        int[] ladder = HousePlan.roofLadder();
+        if (lx == ladder[0] && lz == ladder[1] && dy >= 0 && dy <= HousePlan.roof(lot)) {
+            return Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.NORTH);
+        }
         if (!inFoot) return dy == -1 && (lz == 0 || lz == 19 || lx == 0 || lx == 19) ? Blocks.STONE_SLAB.defaultBlockState() : null;
         int roof = HousePlan.roof(lot);
         boolean edge = lx == lo || lx == hi || lz == lo || lz == hi;

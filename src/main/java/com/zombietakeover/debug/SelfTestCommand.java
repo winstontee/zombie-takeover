@@ -144,6 +144,15 @@ public final class SelfTestCommand {
                 cells |= st.is(cell);
             }
         }
+        var kitchen = level.getServer().reloadableRegistries().getLootTable(Furnisher.KITCHEN);
+        int cats = 0;
+        for (int i = 0; i < 200; i++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            for (var st : kitchen.getRandomItems(params)) if (st.is(com.zombietakeover.registry.ModItems.FERAL_CAT.get())) cats++;
+        }
+        check(src, cats >= 20, "cats_in_kitchen_loot", cats + " feral cats in 200 kitchen rolls (want at least 20)");
         check(src, laser && smgFound && cells, "guns_in_tower_loot", "in 400 tower rolls: laser=" + laser + " smg=" + smgFound + " cells=" + cells);
     }
 
@@ -438,6 +447,22 @@ public final class SelfTestCommand {
         check(src, noChest == 0, "every_house_has_chest", noChest + " houses without a kitchen chest");
         List<Lot> twoStorey = houses.stream().filter(HousePlan::twoStorey).toList();
         long noStairs = twoStorey.stream().filter(l -> !level.getBlockState(Furnisher.at(l, HousePlan.stairSteps(l).get(0))).is(Blocks.OAK_STAIRS)).count();
+        int noLadder = 0;
+        String ladderWhy = "";
+        for (Lot l : m.layout().lots()) {
+            if (l.type() != LotType.HOUSE) continue;
+            int[] c = HousePlan.roofLadder();
+            for (int dy = 0; dy <= HousePlan.roof(l); dy++) {
+                BlockPos lp = new BlockPos(l.minX() + c[0], CityBuilder.FLOOR_Y + dy, l.minZ() + c[1]);
+                var st = level.getBlockState(lp);
+                if (!st.is(Blocks.LADDER) || !st.canSurvive(level, lp)) {
+                    noLadder++;
+                    if (ladderWhy.isEmpty()) ladderWhy = " first gap: lot " + l.index() + " dy " + dy + " is " + st;
+                    break;
+                }
+            }
+        }
+        check(src, noLadder == 0, "roof_ladders", noLadder + " houses without a ladder to the roof;" + ladderWhy);
         check(src, !twoStorey.isEmpty() && noStairs == 0, "stairs_built", noStairs + " of " + twoStorey.size() + " two-storey houses lack stairs");
         int residents = m.residentsAtStart();
         check(src, residents >= Math.round(Config.STARTING_CIVILIANS.get() * 0.6) - 1, "civilians_indoors",
