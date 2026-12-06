@@ -31,6 +31,11 @@ public final class ModItems {
     public static final DeferredItem<com.zombietakeover.item.AntidoteItem> ANTIDOTE = ITEMS.register("antidote",
             () -> new com.zombietakeover.item.AntidoteItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> ANTIDOTE_DART = ITEMS.register("antidote_dart", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<com.zombietakeover.item.LaserGunItem> LASER_GUN = ITEMS.register("laser_gun",
+            () -> new com.zombietakeover.item.LaserGunItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<com.zombietakeover.item.PulseSmgItem> PULSE_SMG = ITEMS.register("pulse_smg",
+            () -> new com.zombietakeover.item.PulseSmgItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<Item> ENERGY_CELL = ITEMS.register("energy_cell", () -> new Item(new Item.Properties()));
     public static final DeferredItem<BlockItem> FOOD_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.FOOD_CRATE);
     public static final DeferredItem<BlockItem> AMMO_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.AMMO_CRATE);
 
@@ -57,6 +62,9 @@ public final class ModItems {
             event.accept(FERAL_CAT.get());
             event.accept(FRYING_PAN.get());
             event.accept(ANTIDOTE.get());
+            event.accept(LASER_GUN.get());
+            event.accept(PULSE_SMG.get());
+            event.accept(ENERGY_CELL.get());
         }
     }
 

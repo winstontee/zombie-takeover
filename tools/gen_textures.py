@@ -280,6 +280,38 @@ def turret_skin():
     save(img, "entity", "antidote_turret.png")
 
 
+def item_laser_gun():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # chunky white-and-grey body pointing top-right, red emitter at the tip, glowing coil
+    d.line([(3, 12), (12, 3)], fill=(225, 228, 235, 255), width=3)
+    d.line([(4, 13), (6, 11)], fill=(70, 75, 85, 255), width=2)     # grip
+    d.point([(6, 8), (7, 7), (8, 6)], fill=(255, 70, 70, 255))      # coil
+    d.rectangle([12, 2, 13, 3], fill=(255, 40, 40, 255))            # emitter
+    d.point([(14, 1)], fill=(255, 150, 150, 255))
+    save(img, "item", "laser_gun.png")
+
+
+def item_pulse_smg():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([3, 6, 12, 8], fill=(55, 60, 72, 255))              # body
+    d.rectangle([12, 6, 14, 7], fill=(90, 95, 110, 255))            # barrel
+    d.rectangle([5, 9, 6, 12], fill=(40, 44, 52, 255))              # grip
+    d.rectangle([8, 9, 9, 11], fill=(64, 224, 255, 255))            # cell magazine
+    d.point([(4, 6), (6, 6), (8, 6), (10, 6)], fill=(64, 224, 255, 255))  # light strip
+    save(img, "item", "pulse_smg.png")
+
+
+def item_energy_cell():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([6, 4, 9, 12], fill=(60, 64, 72, 255))
+    d.rectangle([7, 5, 8, 11], fill=(64, 224, 255, 255))
+    d.rectangle([7, 3, 8, 3], fill=(180, 180, 190, 255))
+    save(img, "item", "energy_cell.png")
+
+
 def main():
     skins()
     item_rifle()
@@ -298,6 +330,10 @@ def main():
     feral_cat_skin()
     turret_skin()
     logo(400, os.path.join(os.path.dirname(__file__), "..", "curseforge", "logo.png"))
+    # v0.3.4 art
+    item_laser_gun()
+    item_pulse_smg()
+    item_energy_cell()
     print("textures written")
 
 

@@ -22,6 +22,10 @@ public final class Config {
             .comment("Guards spawned when a match starts.").defineInRange("startingGuards", 20, 0, 500);
     public static final ModConfigSpec.IntValue STARTING_ZOMBIES = B
             .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 20, 0, 200);
+    public static final ModConfigSpec.DoubleValue LASER_DAMAGE = B
+            .comment("Damage per Laser Gun shot.").defineInRange("laserDamage", 8.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue PULSE_DAMAGE = B
+            .comment("Damage per Pulse SMG shot (it fires about 6 a second).").defineInRange("pulseDamage", 2.0, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue PLAYER_RIFLE_DAMAGE = B
             .comment("Damage per rifle shot fired by a human player.").defineInRange("playerRifleDamage", 6.0, 0.0, 100.0);
     public static final ModConfigSpec.IntValue SPAWN_MIN_PLAYER_DISTANCE = B
@@ -78,7 +82,7 @@ public final class Config {
 
     /** The settings the balance pass tunes; reset together when BALANCE_VERSION goes up. */
     private static java.util.List<ModConfigSpec.ConfigValue<?>> balanceSettings() {
-        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY,
+        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY, LASER_DAMAGE, PULSE_DAMAGE,
                 TURRET_INFECTIONS_TRIGGER, TURRET_WINDOW_SECONDS, TURRET_ONLINE_SECONDS, TURRET_COOLDOWN_SECONDS,
                 TURRET_HEALTH, TURRET_RANGE, GUARD_DAMAGE);
     }

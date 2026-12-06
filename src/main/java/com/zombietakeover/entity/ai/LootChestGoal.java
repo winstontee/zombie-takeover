@@ -130,6 +130,7 @@ public class LootChestGoal extends Goal {
         boolean ammo = switch (Civilian.kindOf(s)) {
             case RIFLE -> box.countItem(ModItems.BULLET.get()) > 0;
             case BOW -> box.countItem(Items.ARROW) > 0;
+            case LASER, SMG -> box.countItem(ModItems.ENERGY_CELL.get()) > 0;
             default -> true;
         };
         return Civilian.scoreOf(s, ammo);
@@ -146,6 +147,7 @@ public class LootChestGoal extends Goal {
         // Same gun or bow as in hand: just take the ammo.
         if (mob.weapon() == Civilian.Weapon.RIFLE) mob.addAmmo(takeAll(box, ModItems.BULLET.get()));
         if (mob.weapon() == Civilian.Weapon.BOW) mob.addAmmo(takeAll(box, Items.ARROW));
+        if (mob.weapon() == Civilian.Weapon.LASER || mob.weapon() == Civilian.Weapon.SMG) mob.addAmmo(takeAll(box, ModItems.ENERGY_CELL.get()));
         int bestSlot = -1, bestScore = 0, meleeSlot = -1;
         for (int i = 0; i < box.getContainerSize(); i++) {
             ItemStack s = box.getItem(i);
@@ -159,9 +161,10 @@ public class LootChestGoal extends Goal {
         int ammo = 0;
         if (kind == Civilian.Weapon.RIFLE) ammo = takeAll(box, ModItems.BULLET.get());
         if (kind == Civilian.Weapon.BOW) ammo = takeAll(box, Items.ARROW);
+        if (kind == Civilian.Weapon.LASER || kind == Civilian.Weapon.SMG) ammo = takeAll(box, ModItems.ENERGY_CELL.get());
         ItemStack taken = kind == Civilian.Weapon.PINEAPPLE ? box.removeItemNoUpdate(bestSlot) : box.removeItem(bestSlot, 1);
         mob.arm(taken, ammo);
-        if ((kind == Civilian.Weapon.RIFLE || kind == Civilian.Weapon.BOW || kind == Civilian.Weapon.PINEAPPLE) && meleeSlot >= 0
+        if ((Civilian.usesAmmo(kind) || kind == Civilian.Weapon.PINEAPPLE) && meleeSlot >= 0
                 && mob.getOffhandItem().isEmpty()) {
             mob.armBackup(box.removeItem(meleeSlot, 1));
         }

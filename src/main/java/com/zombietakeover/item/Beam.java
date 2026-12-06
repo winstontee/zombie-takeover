@@ -1,0 +1,72 @@
+package com.zombietakeover.item;
+
+import com.zombietakeover.entity.AntidoteTurret;
+import com.zombietakeover.entity.Sides;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
+import java.util.Optional;
+
+/**
+ * An instant energy beam for the futuristic guns: travels {@code range} blocks or to the first wall, passes through
+ * the shooter's own side and the antidote turret, and hits the first enemy in its way. Draws a coloured line.
+ */
+public final class Beam {
+    private Beam() {}
+
+    /** Fires along {@code dir} from {@code from}; returns the enemy hit, if any. */
+    public static @Nullable LivingEntity fire(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 dir, double range,
+                                              float damage, int rgb) {
+        Vec3 to = from.add(dir.normalize().scale(range));
+        var wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
+        if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
+        boolean zombieSide = Sides.isZombie(shooter);
+        LivingEntity hit = null;
+        double best = Double.MAX_VALUE;
+        for (Entity e : level.getEntities(shooter, new AABB(from, to).inflate(1.0))) {
+            if (!(e instanceof LivingEntity l) || !l.isAlive() || l instanceof AntidoteTurret) continue;
+            boolean enemy = zombieSide ? Sides.isHuman(l) : Sides.isZombie(l);
+            if (!enemy) continue;
+            Optional<Vec3> at = l.getBoundingBox().inflate(0.3).clip(from, to);
+            if (at.isEmpty()) continue;
+            double d = from.distanceToSqr(at.get());
+            if (d < best) { best = d; hit = l; }
+        }
+        Vec3 end = hit != null ? from.add(dir.normalize().scale(Math.sqrt(best))) : to;
+        draw(level, from, end, rgb);
+        if (hit != null) {
+            DamageSource src = shooter instanceof Player p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(shooter);
+            hit.hurt(src, damage);
+        }
+        return hit;
+    }
+
+    private static void draw(ServerLevel level, Vec3 from, Vec3 to, int rgb) {
+        var dust = new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), 0.8f);
+        Vec3 step = to.subtract(from);
+        int n = (int) Math.max(1, step.length() * 2);
+        for (int i = 1; i <= n; i++) {
+            Vec3 p = from.add(step.scale(i / (double) n));
+            level.sendParticles(dust, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** The first stack of energy cells in a player's inventory, or empty. */
+    public static net.minecraft.world.item.ItemStack findCells(Player player) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var s = player.getInventory().getItem(i);
+            if (s.is(com.zombietakeover.registry.ModItems.ENERGY_CELL.get())) return s;
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+}

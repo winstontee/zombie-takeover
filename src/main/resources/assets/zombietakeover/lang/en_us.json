@@ -87,5 +87,10 @@
   "message.zombietakeover.antidote_humans": "You're not infected. Only zombies can drink this.",
   "message.zombietakeover.cured": "The antidote works. You're human again, somewhere new. Your old herd doesn't know where you are.",
   "message.zombietakeover.found_antidote": "You rummage through it and find %s antidote(s).",
-  "message.zombietakeover.nothing_useful": "You rummage through it. Nothing useful."
+  "message.zombietakeover.nothing_useful": "You rummage through it. Nothing useful.",
+  "item.zombietakeover.laser_gun": "Laser Gun",
+  "item.zombietakeover.laser_gun.tooltip": "Right-click to fire a beam. Uses Energy Cells.",
+  "item.zombietakeover.pulse_smg": "Pulse SMG",
+  "item.zombietakeover.pulse_smg.tooltip": "Hold right-click for automatic fire. Uses Energy Cells.",
+  "item.zombietakeover.energy_cell": "Energy Cell"
 }

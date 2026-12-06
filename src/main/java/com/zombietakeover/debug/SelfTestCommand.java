@@ -43,7 +43,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer, arenaHealer;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer, arenaHealer, arenaLaserTarget, arenaGunner;
     private static BlockPos gearChest;
     private static int curesBeforeDart;
     private static double[] herdCentre;
@@ -75,6 +75,78 @@ public final class SelfTestCommand {
      * Herds, tested on a glass platform high above the plaza where no human is in sight: a lone zombie should
      * walk 30 blocks to a group of three; and a zombie that spots a person brings nearby herd-mates along.
      */
+    /**
+     * Futuristic guns on a sky platform: a laser shot passes through a person and hits the zombie behind, using one
+     * energy cell; the pulse SMG keeps firing while held; a civilian with a laser shoots a zombie (checked by
+     * selftest_ai).
+     */
+    private static void gunTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        int py = CityBuilder.FLOOR_Y + 60, x0 = 100, z0 = 100;
+        for (int x = x0 - 1; x <= x0 + 14; x++)
+            for (int z = z0 - 1; z <= z0 + 6; z++) level.setBlock(new BlockPos(x, py - 1, z), Blocks.GLASS.defaultBlockState(), 2);
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000001a5"), "zt_selftest_gun");
+        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
+        m.stats().join(fake.getUUID(), "zt_selftest_gun");
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.HUMAN);
+        var cell = com.zombietakeover.registry.ModItems.ENERGY_CELL.get();
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+
+        fake.getInventory().clearContent();
+        fake.moveTo(x0 + 0.5, py, z0 + 1.5, -90f, 0f);
+        Civilian bystander = spawnStill(level, ModEntities.CIVILIAN.get().create(level), x0 + 4.5, py, z0 + 1.5);
+        ZombieFollower shot = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 10.5, py, z0 + 1.5);
+        fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, shot.getBoundingBox().getCenter());
+        fake.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.LASER_GUN.get()));
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 5));
+        fake.getItemInHand(hand).use(level, fake, hand);
+        int cellsLeft = fake.getInventory().countItem(cell);
+        check(src, shot.getHealth() < shot.getMaxHealth() && bystander.getHealth() == bystander.getMaxHealth() && cellsLeft == 4,
+                "laser_hits_zombie_through_people", "zombie " + shot.getHealth() + "/" + shot.getMaxHealth() + ", person "
+                        + bystander.getHealth() + "/" + bystander.getMaxHealth() + ", cells left " + cellsLeft);
+        bystander.discard();
+        shot.discard();
+
+        fake.getInventory().clearContent();
+        ZombieFollower sprayed = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 10.5, py, z0 + 3.5);
+        fake.moveTo(x0 + 0.5, py, z0 + 3.5, -90f, 0f);
+        fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, sprayed.getBoundingBox().getCenter());
+        var smg = new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.PULSE_SMG.get());
+        fake.setItemInHand(hand, smg);
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 30));
+        smg.use(level, fake, hand);
+        int duration = smg.getUseDuration(fake);
+        for (int t = 0; t < 20; t++) smg.getItem().onUseTick(level, fake, smg, duration - t);
+        fake.stopUsingItem();
+        int fired = 30 - fake.getInventory().countItem(cell);
+        check(src, fired >= 5 && sprayed.getHealth() < sprayed.getMaxHealth(), "smg_fires_while_held",
+                fired + " cells used in 20 ticks, zombie " + sprayed.getHealth() + "/" + sprayed.getMaxHealth());
+        sprayed.discard();
+        fake.getInventory().clearContent();
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
+
+        Civilian gunner = ModEntities.CIVILIAN.get().create(level);
+        gunner.moveTo(x0 + 1.5, py, z0 + 5.5, -90f, 0);
+        gunner.arm(new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.LASER_GUN.get()), 10);
+        gunner.setInvulnerable(true);
+        arenaGunner = gunner.getUUID();
+        level.addFreshEntity(gunner);
+        arenaLaserTarget = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 8.5, py, z0 + 5.5).getUUID();
+
+        var table = level.getServer().reloadableRegistries().getLootTable(Furnisher.ARMORY);
+        boolean laser = false, smgFound = false, cells = false;
+        for (int i = 0; i < 400 && !(laser && smgFound && cells); i++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            for (var st : table.getRandomItems(params)) {
+                laser |= st.is(com.zombietakeover.registry.ModItems.LASER_GUN.get());
+                smgFound |= st.is(com.zombietakeover.registry.ModItems.PULSE_SMG.get());
+                cells |= st.is(cell);
+            }
+        }
+        check(src, laser && smgFound && cells, "guns_in_tower_loot", "in 400 tower rolls: laser=" + laser + " smg=" + smgFound + " cells=" + cells);
+    }
+
     /** Fighters get the configured health, others 16; a hurt civilian with no zombie near slowly recovers. */
     private static void toughnessTest(CommandSourceStack src, ServerLevel level) {
         Civilian fighter = null, other = null;
@@ -519,6 +591,7 @@ public final class SelfTestCommand {
         level.addFreshEntity(gatherer);
         arenaGatherer = gatherer.getUUID();
         toughnessTest(src, level);
+        gunTest(src, level, m);
         herdTest(src, level);
         antidoteTest(src, level, m);
         turretTest(src, level, m);
@@ -558,6 +631,9 @@ public final class SelfTestCommand {
                 && (looter.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD)
                     || looter.getOffhandItem().is(net.minecraft.world.item.Items.IRON_SWORD));
         check(src, swordTaken && someoneHasIt, "civilian_arms_from_chest", "sword taken=" + swordTaken + ", held by the looter=" + someoneHasIt + "; " + looterState(level));
+        var laserTarget = level.getEntity(arenaLaserTarget);
+        check(src, laserTarget == null || (laserTarget instanceof ZombieFollower lt && lt.getHealth() < lt.getMaxHealth()),
+                "civilian_fires_laser", "zombie next to a laser civilian " + (laserTarget instanceof ZombieFollower lt ? lt.getHealth() + "/" + lt.getMaxHealth() : "gone"));
         var healer = level.getEntity(arenaHealer);
         check(src, healer instanceof Civilian h && h.isAlive() && h.getHealth() > 4f, "civilian_recovers",
                 "hurt civilian at " + (healer instanceof Civilian h ? h.getHealth() : "(gone)") + " health, started at 4");
@@ -583,10 +659,10 @@ public final class SelfTestCommand {
         var widow = level.getEntity(arenaWidow);
         check(src, widow instanceof ZombieFollower w && w.getTarget() == null, "stale_target_dropped",
                 "zombie still targets " + (widow instanceof ZombieFollower w ? w.getTarget() : "(missing zombie)"));
-        // Only the fighting share of civilians ever picks up a weapon; the arena civilian was handed one.
+        // Only the fighting share of civilians ever picks up a weapon; the arena civilians were handed theirs.
         long nonFighters = 0, armedNonFighters = 0;
         for (Civilian c : level.getEntities(ModEntities.CIVILIAN.get(), Civilian::isAlive)) {
-            if (c.getUUID().equals(arenaArmed) || c.fighter()) continue;
+            if (c.getUUID().equals(arenaArmed) || c.getUUID().equals(arenaGunner) || c.fighter()) continue;
             nonFighters++;
             if (c.armed()) armedNonFighters++;
         }
