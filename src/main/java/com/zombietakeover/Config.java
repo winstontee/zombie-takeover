@@ -31,6 +31,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue CIVILIAN_FIGHTER_PERCENT = B
             .comment("Percent of civilians who will look for weapons and fight. The rest never arm themselves and only run.")
             .defineInRange("civilianFighterPercent", 50, 0, 100);
+    public static final ModConfigSpec.IntValue ANTIDOTES_PER_CITY = B
+            .comment("Bedroom chests that get a guaranteed antidote when a match starts (on top of the chests' own small chance).")
+            .defineInRange("antidotesPerCity", 5, 0, 100);
     public static final ModConfigSpec.DoubleValue FIGHTER_HEALTH = B
             .comment("Health of civilians who fight (others have 16).").defineInRange("fighterHealth", 16.0, 1.0, 200.0);
     public static final ModConfigSpec.IntValue CIVILIAN_RECOVER_SECONDS = B
@@ -75,7 +78,7 @@ public final class Config {
 
     /** The settings the balance pass tunes; reset together when BALANCE_VERSION goes up. */
     private static java.util.List<ModConfigSpec.ConfigValue<?>> balanceSettings() {
-        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS,
+        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY,
                 TURRET_INFECTIONS_TRIGGER, TURRET_WINDOW_SECONDS, TURRET_ONLINE_SECONDS, TURRET_COOLDOWN_SECONDS,
                 TURRET_HEALTH, TURRET_RANGE, GUARD_DAMAGE);
     }

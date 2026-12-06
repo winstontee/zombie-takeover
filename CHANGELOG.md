@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3 — more antidotes
+- **Every city hides at least 5 antidotes** in random upstairs bedroom chests (before, a whole city had only 1–2 on average). Set the number with `antidotesPerCity`.
+
 ## 0.3.2 — civilians gear up and fight back
 - **Fighting civilians gather gear**: they keep searching chests until they have a weapon and all four armour pieces, wear any armour better than what they have on, swap to a better weapon (stone sword < iron sword < iron axe < bow < rifle) and top up their ammo. A melee weapon is kept as a backup for a gun or bow.
 - **More gear in houses**: bedrooms always have 1–2 pieces of armour (mostly leather, some chainmail, rarely iron), and kitchens always have a weapon or tool.

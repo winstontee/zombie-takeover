@@ -39,7 +39,7 @@ After that it cools down for 45 seconds before it can switch on again. **Zombies
 - **Smash supply crates** to cripple the city:
   - **Ammo depots** (fenced compounds, green crates): each one that falls makes guard rifles jam more. Take them all and guards are down to their fists.
   - **Food markets** (stalls, wooden crates): each one that falls shrinks the refugee waves arriving every minute.
-- Zombies can't use chests normally, but you can **rummage** through one: right-click it, and any **Antidote** inside goes to your inventory. Antidotes are rare and only turn up in bedroom chests.
+- Zombies can't use chests normally, but you can **rummage** through one: right-click it, and any **Antidote** inside goes to your inventory. Antidotes are only in upstairs bedroom chests: every city hides at least 5, so a zombie who goes looking can find one.
 - **Drink an Antidote to turn back into a human.** You switch sides on the spot and respawn somewhere in the city. Antidotes are the only items zombies can pick up.
 - Guards hold their fire for your first 30 seconds.
 

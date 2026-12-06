@@ -70,13 +70,36 @@ public final class Furnisher {
     }
 
     public static void furnish(ServerLevel level, CityLayout layout, RandomSource rng) {
+        List<BlockPos> bedrooms = new ArrayList<>();
         for (Lot lot : layout.lots()) {
             switch (lot.type()) {
-                case HOUSE -> furnishHouse(level, lot, rng);
+                case HOUSE -> {
+                    furnishHouse(level, lot, rng);
+                    List<int[]> chests = HousePlan.chestSpots(lot);
+                    if (chests.size() > 1) bedrooms.add(at(lot, chests.get(1)));
+                }
                 case MARKET -> container(level, marketChest(lot), chest(Direction.NORTH), MARKET, rng);
                 case GUARD_POST -> container(level, towerChest(lot), chest(Direction.NORTH), ARMORY, rng);
                 default -> { }
             }
+        }
+        hideAntidotes(level, bedrooms, com.zombietakeover.Config.ANTIDOTES_PER_CITY.get(), rng);
+    }
+
+    /** Puts one antidote in each of {@code n} random bedroom chests (their loot is rolled now to make room). */
+    private static void hideAntidotes(ServerLevel level, List<BlockPos> bedrooms, int n, RandomSource rng) {
+        List<BlockPos> pick = new ArrayList<>(bedrooms);
+        net.minecraft.Util.shuffle(pick, rng);
+        for (BlockPos pos : pick.subList(0, Math.min(n, pick.size()))) {
+            if (!(level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity c)) continue;
+            c.unpackLootTable(null);
+            for (int i = 0; i < c.getContainerSize(); i++) {
+                if (c.getItem(i).isEmpty()) {
+                    c.setItem(i, new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.ANTIDOTE.get()));
+                    break;
+                }
+            }
+            c.setChanged();
         }
     }
 

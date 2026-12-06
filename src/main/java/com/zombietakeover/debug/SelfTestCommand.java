@@ -351,6 +351,15 @@ public final class SelfTestCommand {
             if (!(level.getBlockEntity(cp) instanceof RandomizableContainerBlockEntity)) unplaced++;
         }
         check(src, containers.size() >= 75, "chest_count", containers.size() + " lootable containers");
+        int bedrooms = 0, withAntidote = 0;
+        for (Lot l : m.layout().lots()) {
+            if (l.type() != LotType.HOUSE || HousePlan.chestSpots(l).size() < 2) continue;
+            bedrooms++;
+            if (level.getBlockEntity(Furnisher.at(l, HousePlan.chestSpots(l).get(1))) instanceof RandomizableContainerBlockEntity c
+                    && c.countItem(com.zombietakeover.registry.ModItems.ANTIDOTE.get()) > 0) withAntidote++;
+        }
+        int wanted = Math.min(Config.ANTIDOTES_PER_CITY.get(), bedrooms);
+        check(src, withAntidote >= wanted, "antidotes_placed", withAntidote + " of " + bedrooms + " bedroom chests hold an antidote, wanted at least " + wanted);
         check(src, unplaced == 0, "loot_chests_placed", unplaced + " of " + containers.size() + " containers missing");
         List<Lot> houses = m.layout().lots().stream().filter(l -> l.type() == LotType.HOUSE).toList();
         long noChest = houses.stream().filter(l -> !level.getBlockState(Furnisher.at(l, HousePlan.chestSpots(l).get(0))).is(Blocks.CHEST)).count();
