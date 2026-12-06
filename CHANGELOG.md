@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — more zombies, fewer fighters
+- **Twice the starting zombies**: 20 instead of 10.
+- **Only about half the civilians fight.** The rest never pick up a weapon and only run. The share is the new `civilianFighterPercent` setting (default 50).
+- **Balance settings now update with the mod.** Before, a config file from an older version kept its old values (0.2 wrote `startingZombies = 5`), so updates didn't change your game's balance. Now an older file gets its balance settings (starting zombies, zombie speed, civilians arming, the antidote gun, guard damage) reset to the new defaults once. Other settings are kept.
+
 ## 0.3.0 — lived-in city, weird weapons and the antidote gun
 - **Lived-in houses**: some houses have a second storey with stairs. Kitchens (tables, chairs, smoker, barrel) and bedrooms (beds, bookshelves, chests) are furnished, and residents are home when the match starts.
 - **More than 100 lootable containers** across the city, with kitchen and bedroom loot.

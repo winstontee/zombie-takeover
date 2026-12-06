@@ -18,7 +18,7 @@
   - **Pineapple**: throw it and it bursts where it lands, hurting the other side.
   - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.
   - **Frying Pan**: hits like a stone sword, with a lot more knockback and a loud clang.
-- Civilians search chests for weapons when no zombie is near, and fight back with what they find.
+- About half the civilians search chests for weapons when no zombie is near, and fight back with what they find. The rest never arm themselves and only run.
 - **Nobody knows where anyone spawns.** Every player starts at a random spot, at least 40 blocks from the others when there's room. The minimap only shows enemy players within 24 blocks of you.
 
 ## The antidote gun
@@ -84,10 +84,12 @@ The match clock starts when the first player picks a side.
 - Healing per infection
 - Zombie speed
 - The antidote gun: trigger, how long it stays online, cooldown, health and range
-- How often civilians search chests for weapons
+- How often civilians search chests for weapons, and how many of them are willing to fight
 - How far apart players spawn
 
 Market and depot counts apply to newly created worlds.
+
+When an update changes the game's balance, the balance settings in this file (starting zombies, zombie speed, civilians arming, the antidote gun, guard damage) are reset to the new defaults once. Your other settings are kept.
 
 ## Balance
 
