@@ -22,11 +22,10 @@ import java.util.Comparator;
 
 /**
  * The antidote machine gun in the middle of the plaza. It never moves. While the match says it's online it fires an
- * antidote dart at the nearest zombie it can see every half second. Only zombies can damage it; once destroyed it's
+ * antidote dart at the nearest zombie it can see (within the configured range) every half second. Only zombies can damage it; once destroyed it's
  * gone for the match.
  */
 public class AntidoteTurret extends Mob {
-    public static final double RANGE = 32.0;
     public static final int FIRE_INTERVAL = 10;
 
     public AntidoteTurret(EntityType<? extends AntidoteTurret> type, Level level) {
@@ -91,8 +90,9 @@ public class AntidoteTurret extends Mob {
     }
 
     private @Nullable LivingEntity nearestZombie() {
-        return level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(RANGE),
-                        e -> Sides.isZombie(e) && distanceTo(e) <= RANGE && hasLineOfSight(e))
+        double range = com.zombietakeover.Config.TURRET_RANGE.get();
+        return level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range),
+                        e -> Sides.isZombie(e) && distanceTo(e) <= range && hasLineOfSight(e))
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
     }
 

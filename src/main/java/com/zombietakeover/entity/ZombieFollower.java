@@ -31,6 +31,11 @@ public class ZombieFollower extends PathfinderMob {
     public ZombieFollower(EntityType<? extends ZombieFollower> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+        // Attributes are registered before configs load, so the configured speed is applied per zombie.
+        if (!level.isClientSide) {
+            var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed != null) speed.setBaseValue(com.zombietakeover.Config.ZOMBIE_SPEED.get());
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {

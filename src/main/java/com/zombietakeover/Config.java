@@ -30,6 +30,10 @@ public final class Config {
             .comment("How long the turret cools down before infections can switch it online again.").defineInRange("turretCooldownSeconds", 60, 0, 1200);
     public static final ModConfigSpec.IntValue TURRET_HEALTH = B
             .comment("Antidote turret health. Only zombies can damage it.").defineInRange("turretHealth", 150, 10, 2000);
+    public static final ModConfigSpec.DoubleValue ZOMBIE_SPEED = B
+            .comment("Zombie mob walking speed (a person fleeing runs at about 0.33).").defineInRange("zombieSpeed", 0.3, 0.1, 1.0);
+    public static final ModConfigSpec.IntValue TURRET_RANGE = B
+            .comment("How far, in blocks, the antidote turret can shoot.").defineInRange("turretRange", 32, 8, 128);
     public static final ModConfigSpec.IntValue MARKETS = B
             .comment("Food markets in a newly generated city.").defineInRange("markets", 3, 1, 10);
     public static final ModConfigSpec.IntValue DEPOTS = B

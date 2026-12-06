@@ -232,7 +232,8 @@ public final class SelfTestCommand {
         LOG.info("SIM started, sprinting " + ticks + " ticks: startingZombies=" + com.zombietakeover.Config.STARTING_ZOMBIES.get()
                 + " turretInfectionsTrigger=" + com.zombietakeover.Config.TURRET_INFECTIONS_TRIGGER.get()
                 + " civilianLootChance=" + com.zombietakeover.Config.CIVILIAN_LOOT_CHANCE.get()
-                + " guardDamage=" + com.zombietakeover.Config.GUARD_DAMAGE.get());
+                + " guardDamage=" + com.zombietakeover.Config.GUARD_DAMAGE.get()
+                + " zombieSpeed=" + com.zombietakeover.Config.ZOMBIE_SPEED.get() + " turretRange=" + com.zombietakeover.Config.TURRET_RANGE.get());
         return 1;
     }
 
