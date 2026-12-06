@@ -36,9 +36,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue TURRET_WINDOW_SECONDS = B
             .comment("The window, in seconds, that infections are counted over to switch the turret online.").defineInRange("turretWindowSeconds", 60, 5, 600);
     public static final ModConfigSpec.IntValue TURRET_ONLINE_SECONDS = B
-            .comment("How long the turret fires once online.").defineInRange("turretOnlineSeconds", 150, 5, 600);
+            .comment("How long the turret fires once online.").defineInRange("turretOnlineSeconds", 120, 5, 600);
     public static final ModConfigSpec.IntValue TURRET_COOLDOWN_SECONDS = B
-            .comment("How long the turret cools down before infections can switch it online again.").defineInRange("turretCooldownSeconds", 30, 0, 1200);
+            .comment("How long the turret cools down before infections can switch it online again.").defineInRange("turretCooldownSeconds", 45, 0, 1200);
     public static final ModConfigSpec.IntValue TURRET_HEALTH = B
             .comment("Antidote turret health. Only zombies can damage it.").defineInRange("turretHealth", 150, 10, 2000);
     public static final ModConfigSpec.DoubleValue ZOMBIE_SPEED = B

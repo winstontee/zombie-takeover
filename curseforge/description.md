@@ -23,11 +23,11 @@
 
 ## The antidote gun
 
-A machine gun stands in the middle of the plaza. When the zombies gain momentum (5 people infected within a minute), it switches **ONLINE for 150 seconds** and fires antidote darts at every zombie it can see within 64 blocks:
+A machine gun stands in the middle of the plaza. When the zombies gain momentum (5 people infected within a minute), it switches **ONLINE for 120 seconds** and fires antidote darts at every zombie it can see within 64 blocks:
 - A dart turns a zombie mob back into a civilian.
 - A zombie player hit by a dart takes damage and slows down, but stays a zombie.
 
-After that it cools down for 30 seconds before it can switch on again. **Zombies can smash it** (150 health). Once destroyed, it's gone for the rest of the match. The HUD shows its state and the minimap marks it in cyan.
+After that it cools down for 45 seconds before it can switch on again. **Zombies can smash it** (150 health). Once destroyed, it's gone for the rest of the match. The HUD shows its state and the minimap marks it in cyan.
 
 ## Playing as a Zombie
 
@@ -93,9 +93,9 @@ When an update changes the game's balance, the balance settings in this file (st
 
 ## Balance
 
-The defaults were tuned over 210 AI-only matches (no players) to give each side a fair chance. With the shipped settings, zombies won 8 of the last 20.
+Version 0.3.1 starts 20 zombies, makes only about half the civilians willing to fight, and shortens the antidote gun's firing time. In AI-only test matches (no players) zombies won about 7 in 10, mostly by close margins.
 
-AI-only matches are a stand-in for real play. People mostly won them by shooting every starting zombie early; once an outbreak took hold, zombies usually won. Real matches have zombie players who respawn, so they will probably lean toward the zombies. If zombies win too often for your group, lower `zombieSpeed` a little (0.23 is a big change), or raise `turretOnlineSeconds`.
+AI-only matches are only a stand-in for real play. If one side wins too often for your group, the settings with the most effect are `turretOnlineSeconds` and `turretCooldownSeconds` (how long the antidote gun fires and rests), `startingZombies` and `civilianFighterPercent`.
 
 ## Requirements
 

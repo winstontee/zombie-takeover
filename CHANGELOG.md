@@ -3,6 +3,7 @@
 ## 0.3.1 — more zombies, fewer fighters
 - **Twice the starting zombies**: 20 instead of 10.
 - **Only about half the civilians fight.** The rest never pick up a weapon and only run. The share is the new `civilianFighterPercent` setting (default 50).
+- **The antidote gun fires for less time**: 120 seconds online (was 150), then 45 seconds of cooldown (was 30).
 - **Balance settings now update with the mod.** Before, a config file from an older version kept its old values (0.2 wrote `startingZombies = 5`), so updates didn't change your game's balance. Now an older file gets its balance settings (starting zombies, zombie speed, civilians arming, the antidote gun, guard damage) reset to the new defaults once. Other settings are kept.
 
 ## 0.3.0 — lived-in city, weird weapons and the antidote gun
