@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — lived-in city, weird weapons and the antidote gun
+- **Lived-in houses**: some houses have a second storey with stairs. Kitchens (tables, chairs, smoker, barrel) and bedrooms (beds, bookshelves, chests) are furnished, and residents are home when the match starts.
+- **More than 100 lootable containers** across the city, with kitchen and bedroom loot.
+- **Weird weapons**: the **Pineapple** (throw it; it bursts where it lands, hurting the other side), the **Sack of Feral Cat** (open it and an angry cat attacks the nearest enemy for 30 seconds) and the **Frying Pan** (stone-sword damage, big knockback, loud clang).
+- **Civilians fight back**: unarmed civilians search chests for weapons when no zombie is near, then use them.
+- **Zombies hunt as a pack**: zombies drift toward other zombies, and a zombie that spots a human alerts the idle zombies around it.
+- **Antidotes**: rare finds in bedroom chests. A zombie player can open chests to rummage for them (only antidotes, nothing else), and drinking one turns them back into a human.
+- **The antidote gun**: a machine gun in the middle of the plaza. When zombies infect people quickly (5 in a minute), it switches on for 150 seconds and fires antidote darts. A dart turns a zombie mob back into a civilian; a zombie player only gets hurt and slowed. Zombies can smash it; once destroyed it's gone for the match. The HUD shows its state and the minimap marks it.
+- **Secret spawns**: players spawn at random spots, at least 40 blocks from each other where there's room. The minimap shows enemy players only within 24 blocks.
+- **Balance**: tuned over 210 AI-only matches. The shipped defaults are 10 starting zombies and slower zombies (new `zombieSpeed` setting). The report is in `docs/balance/2026-12-05-v0.3.md`.
+- Stats screen: zombies cured, and when the antidote gun was destroyed.
+- New config settings: `zombieSpeed`, `turretRange`, the antidote gun's trigger, timings and health, `civilianLootChance` and `spawnMinPlayerDistance`.
+
 ## 0.2.0 — teams, loot and multiplayer
 - **Pick a side** when you join: Zombie or Human. Your choice is final for the match.
 - **Human players**: start at a guard tower with a stone sword and bread, fight alongside the guards, and loot chests. A human killed by a zombie turns into a zombie.

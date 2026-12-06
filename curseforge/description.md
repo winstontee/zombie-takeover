@@ -10,21 +10,42 @@
 4. **Zombies win** if they outnumber the living when time runs out, or if every human is gone.
 5. **Humans win** if the living are still ahead at the end, or if every zombie is destroyed.
 
+## The city
+
+- Houses are lived in: furnished kitchens and bedrooms, some with a second storey, and residents at home when the match starts.
+- More than 100 chests and barrels hold food, weapons and stranger things.
+- **Weird weapons** turn up in houses:
+  - **Pineapple**: throw it and it bursts where it lands, hurting the other side.
+  - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.
+  - **Frying Pan**: hits like a stone sword, with a lot more knockback and a loud clang.
+- Civilians search chests for weapons when no zombie is near, and fight back with what they find.
+- **Nobody knows where anyone spawns.** Every player starts at a random spot, at least 40 blocks from the others when there's room. The minimap only shows enemy players within 24 blocks of you.
+
+## The antidote gun
+
+A machine gun stands in the middle of the plaza. When the zombies gain momentum (5 people infected within a minute), it switches **ONLINE for 150 seconds** and fires antidote darts at every zombie it can see within 64 blocks:
+- A dart turns a zombie mob back into a civilian.
+- A zombie player hit by a dart takes damage and slows down, but stays a zombie.
+
+After that it cools down for 30 seconds before it can switch on again. **Zombies can smash it** (150 health). Once destroyed, it's gone for the rest of the match. The HUD shows its state and the minimap marks it in cyan.
+
 ## Playing as a Zombie
 
-- You spawn in the central plaza. You're tougher and hit harder than a normal player, and you never get hungry.
+- You spawn somewhere in the city, and nobody knows where. You're tougher and hit harder than a normal player, and you never get hungry.
 - Anyone you kill **rises as a zombie**. Zombies roam the streets and hunt down people on their own.
 - Infecting heals you. If you die, you come back **in the body of one of the zombies**.
+- Zombies drift toward each other to form packs. When one spots a human, it alerts the idle zombies around it.
 - **Smash supply crates** to cripple the city:
   - **Ammo depots** (fenced compounds, green crates): each one that falls makes guard rifles jam more. Take them all and guards are down to their fists.
   - **Food markets** (stalls, wooden crates): each one that falls shrinks the refugee waves arriving every minute.
-- Zombies can't open chests or pick up items.
+- Zombies can't use chests normally, but you can **rummage** through one: right-click it, and any **Antidote** inside goes to your inventory. Antidotes are rare and only turn up in bedroom chests.
+- **Drink an Antidote to turn back into a human.** You switch sides on the spot and respawn somewhere in the city. Antidotes are the only items zombies can pick up.
 - Guards hold their fire for your first 30 seconds.
 
 ## Playing as a Human
 
-- You spawn at a guard tower with a stone sword and some bread.
-- **Loot chests**: about half the houses have one (food, basic weapons, armor, potions), and every guard tower has a weapons chest (iron gear, bows, crossbows, **Guard Rifles** and **Bullets**).
+- You spawn somewhere in the city with a stone sword and some bread, and nobody knows where.
+- **Loot chests and barrels**: houses have kitchen and bedroom loot (food, weapons, armor, potions, pineapples, cats, frying pans), and every guard tower has a weapons chest (iron gear, bows, crossbows, **Guard Rifles** and **Bullets**).
 - **Guard Rifle**: right-click to fire. Uses one Bullet per shot.
 - Guards and civilians are on your side; your bullets pass through them.
 - **If a zombie kills you, you turn.** You respawn as a zombie and switch sides.
@@ -34,7 +55,7 @@
 - A **minimap** in the top-right shows the whole city: markets and depots (crossed out once fallen), every player in their team colour, and mobs near you.
 - The HUD shows your side, the clock, zombies vs. people, depots and markets standing, and the top 3 killers.
 - Press **K** for the full **kill leaderboard**. Zombies score by infecting; humans score by destroying zombies.
-- When the match ends, everyone gets a **stats screen**: winner, time played, final count, people infected, zombies destroyed, sites fallen and the leaderboard.
+- When the match ends, everyone gets a **stats screen**: winner, time played, final count, people infected, zombies destroyed, zombies cured, sites fallen, when the antidote gun was destroyed (if it was) and the leaderboard.
 
 | Key | Action |
 |---|---|
@@ -61,8 +82,18 @@ The match clock starts when the first player picks a side.
 - Guard damage and player rifle damage
 - Zombie player health and strength
 - Healing per infection
+- Zombie speed
+- The antidote gun: trigger, how long it stays online, cooldown, health and range
+- How often civilians search chests for weapons
+- How far apart players spawn
 
 Market and depot counts apply to newly created worlds.
+
+## Balance
+
+The defaults were tuned over 210 AI-only matches (no players) to give each side a fair chance. With the shipped settings, zombies won 8 of the last 20.
+
+AI-only matches are a stand-in for real play. People mostly won them by shooting every starting zombie early; once an outbreak took hold, zombies usually won. Real matches have zombie players who respawn, so they will probably lean toward the zombies. If zombies win too often for your group, lower `zombieSpeed` a little (0.23 is a big change), or raise `turretOnlineSeconds`.
 
 ## Requirements
 
