@@ -31,6 +31,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue CIVILIAN_FIGHTER_PERCENT = B
             .comment("Percent of civilians who will look for weapons and fight. The rest never arm themselves and only run.")
             .defineInRange("civilianFighterPercent", 50, 0, 100);
+    public static final ModConfigSpec.DoubleValue FIGHTER_HEALTH = B
+            .comment("Health of civilians who fight (others have 16).").defineInRange("fighterHealth", 24.0, 1.0, 200.0);
+    public static final ModConfigSpec.IntValue CIVILIAN_RECOVER_SECONDS = B
+            .comment("A hurt civilian with no zombie within 12 blocks recovers 1 health this often. 0 turns recovery off.")
+            .defineInRange("civilianRecoverSeconds", 3, 0, 600);
     public static final ModConfigSpec.IntValue TURRET_INFECTIONS_TRIGGER = B
             .comment("The antidote turret comes online when this many people are infected within the window.").defineInRange("turretInfectionsTrigger", 5, 1, 100);
     public static final ModConfigSpec.IntValue TURRET_WINDOW_SECONDS = B
@@ -70,7 +75,7 @@ public final class Config {
 
     /** The settings the balance pass tunes; reset together when BALANCE_VERSION goes up. */
     private static java.util.List<ModConfigSpec.ConfigValue<?>> balanceSettings() {
-        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT,
+        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS,
                 TURRET_INFECTIONS_TRIGGER, TURRET_WINDOW_SECONDS, TURRET_ONLINE_SECONDS, TURRET_COOLDOWN_SECONDS,
                 TURRET_HEALTH, TURRET_RANGE, GUARD_DAMAGE);
     }

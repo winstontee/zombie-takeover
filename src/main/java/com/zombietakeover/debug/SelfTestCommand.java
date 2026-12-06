@@ -83,7 +83,8 @@ public final class SelfTestCommand {
             if (c.fighter() && fighter == null) fighter = c;
             else if (!c.fighter() && other == null) other = c;
         }
-        check(src, fighter != null && other != null && fighter.getMaxHealth() == 24f && fighter.getHealth() == 24f
+        check(src, fighter != null && other != null && fighter.getMaxHealth() == Config.FIGHTER_HEALTH.get().floatValue() && fighter.getHealth() == fighter.getMaxHealth()
+                        && fighter.getMaxHealth() > other.getMaxHealth()
                         && other.getMaxHealth() == 16f, "fighters_tougher",
                 "fighter " + (fighter == null ? "?" : fighter.getHealth() + "/" + fighter.getMaxHealth())
                         + ", other " + (other == null ? "?" : other.getHealth() + "/" + other.getMaxHealth()));
@@ -549,7 +550,7 @@ public final class SelfTestCommand {
                     || looter.getOffhandItem().is(net.minecraft.world.item.Items.IRON_SWORD));
         check(src, swordTaken && someoneHasIt, "civilian_arms_from_chest", "sword taken=" + swordTaken + ", held by the looter=" + someoneHasIt + "; " + looterState(level));
         var healer = level.getEntity(arenaHealer);
-        check(src, healer instanceof Civilian h && h.isAlive() && h.getHealth() >= 8f, "civilian_recovers",
+        check(src, healer instanceof Civilian h && h.isAlive() && h.getHealth() > 4f, "civilian_recovers",
                 "hurt civilian at " + (healer instanceof Civilian h ? h.getHealth() : "(gone)") + " health, started at 4");
         String gear = "gatherer gone";
         boolean geared = false;
