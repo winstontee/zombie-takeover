@@ -43,7 +43,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer;
+    private static BlockPos gearChest;
     private static int curesBeforeDart;
     private static double[] herdCentre;
     private static BlockPos armingChest;
@@ -468,6 +469,25 @@ public final class SelfTestCommand {
         level.getEntitiesOfClass(ZombieFollower.class, new net.minecraft.world.phys.AABB(armingChest).inflate(32)).forEach(ZombieFollower::discard);
         level.addFreshEntity(looter);
         arenaLooter = looter.getUUID();
+
+        // An armed fighter keeps gathering: it puts on the armour in a chest and swaps a stone sword for an iron one.
+        Lot home2 = m.layout().lots().stream().filter(l -> l.type() == LotType.HOUSE).skip(5).findFirst().orElseThrow();
+        gearChest = Furnisher.at(home2, HousePlan.chestSpots(home2).get(0));
+        if (level.getBlockEntity(gearChest) instanceof RandomizableContainerBlockEntity c) {
+            c.setLootTable(null, 0);
+            c.clearContent();
+            c.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            c.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+            c.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        }
+        Civilian gatherer = ModEntities.CIVILIAN.get().create(level);
+        gatherer.moveTo(gearChest.getX() + 1.5, gearChest.getY(), gearChest.getZ() + 0.5, 0, 0);
+        gatherer.arm(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD), 0);
+        gatherer.setLootChance(1);
+        gatherer.setInvulnerable(true);
+        level.getEntitiesOfClass(ZombieFollower.class, new net.minecraft.world.phys.AABB(gearChest).inflate(32)).forEach(ZombieFollower::discard);
+        level.addFreshEntity(gatherer);
+        arenaGatherer = gatherer.getUUID();
         herdTest(src, level);
         antidoteTest(src, level, m);
         turretTest(src, level, m);
@@ -502,9 +522,23 @@ public final class SelfTestCommand {
         check(src, arenaCatTarget != null && scratched, "feral_cat_attacks", "zombie next to a feral cat untouched");
         boolean swordTaken = !(level.getBlockEntity(armingChest) instanceof RandomizableContainerBlockEntity c)
                 || c.countItem(net.minecraft.world.item.Items.IRON_SWORD) == 0;
+        // It may since have found a gun or bow and kept the sword as its backup.
         boolean someoneHasIt = level.getEntity(arenaLooter) instanceof Civilian looter
-                && looter.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD);
+                && (looter.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD)
+                    || looter.getOffhandItem().is(net.minecraft.world.item.Items.IRON_SWORD));
         check(src, swordTaken && someoneHasIt, "civilian_arms_from_chest", "sword taken=" + swordTaken + ", held by the looter=" + someoneHasIt + "; " + looterState(level));
+        String gear = "gatherer gone";
+        boolean geared = false;
+        if (level.getEntity(arenaGatherer) instanceof Civilian g) {
+            var head = g.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+            var chest = g.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+            boolean upgraded = !g.getMainHandItem().is(net.minecraft.world.item.Items.STONE_SWORD)
+                    && !g.getOffhandItem().is(net.minecraft.world.item.Items.STONE_SWORD) && g.armed();
+            geared = !head.isEmpty() && !chest.isEmpty() && upgraded;
+            gear = "head=" + head + " chest=" + chest + " main=" + g.getMainHandItem() + " off=" + g.getOffhandItem()
+                    + " searched=" + g.searched(gearChest.asLong());
+        }
+        check(src, geared, "civilian_gathers_gear", gear);
         var fightTarget = level.getEntity(arenaFightTarget);
         boolean fought = fightTarget == null || !fightTarget.isAlive()
                 || ((ZombieFollower) fightTarget).getHealth() < ((ZombieFollower) fightTarget).getMaxHealth();

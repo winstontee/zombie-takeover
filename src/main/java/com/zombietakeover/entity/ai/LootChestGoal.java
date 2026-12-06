@@ -23,8 +23,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 
 /**
- * An unarmed civilian with no zombie close by walks to a nearby chest it hasn't searched, opens it, and takes the
- * best weapon inside. Upstairs chests are reached via the foot of the stairs: vanilla path searches from far
+ * A fighting civilian with no zombie close by walks to a nearby chest it hasn't searched, opens it, and takes any
+ * armour that beats what it wears and a weapon better than the one in hand (topping up bullets or arrows). It keeps
+ * going until it has a weapon and full armour. Upstairs chests are reached via the foot of the stairs: vanilla path searches from far
  * outside a house give up before finding the staircase.
  */
 public class LootChestGoal extends Goal {
@@ -47,7 +48,7 @@ public class LootChestGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (mob.armed() || !mob.fighter() || mob.getRandom().nextInt(mob.lootChance()) != 0 || zombieWithin(Civilian.FIGHT_RANGE)) return false;
+        if (!mob.wantsGear() || mob.getRandom().nextInt(mob.lootChance()) != 0 || zombieWithin(Civilian.FIGHT_RANGE)) return false;
         MatchManager m = MatchManager.get(mob.level());
         if (m == null) return false;
         BlockPos best = null;
@@ -72,7 +73,7 @@ public class LootChestGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return chest != null && !done && ticks < GIVE_UP_TICKS && !mob.armed() && !zombieWithin(8);
+        return chest != null && !done && ticks < GIVE_UP_TICKS && mob.wantsGear() && !zombieWithin(8);
     }
 
     @Override
@@ -119,22 +120,32 @@ public class LootChestGoal extends Goal {
         if (state.getBlock() instanceof ChestBlock) mob.level().blockEvent(pos, state.getBlock(), 1, 1); // lid opens
         mob.level().playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.NEUTRAL, 0.5f, 1.0f);
         box.unpackLootTable(null);
+        takeArmour(box);
         takeBestWeapon(box);
         if (state.getBlock() instanceof ChestBlock) mob.level().blockEvent(pos, state.getBlock(), 1, 0);
         box.setChanged();
     }
 
     private static int score(ItemStack s, RandomizableContainerBlockEntity box) {
-        return switch (Civilian.kindOf(s)) {
-            case RIFLE -> box.countItem(ModItems.BULLET.get()) > 0 ? 5 : 0;
-            case BOW -> box.countItem(Items.ARROW) > 0 ? 4 : 0;
-            case MELEE -> s.is(ModItems.FRYING_PAN.get()) ? 2 : 3;
-            case PINEAPPLE -> 1;
-            case NONE -> 0;
+        boolean ammo = switch (Civilian.kindOf(s)) {
+            case RIFLE -> box.countItem(ModItems.BULLET.get()) > 0;
+            case BOW -> box.countItem(Items.ARROW) > 0;
+            default -> true;
         };
+        return Civilian.scoreOf(s, ammo);
+    }
+
+    private void takeArmour(RandomizableContainerBlockEntity box) {
+        for (int i = 0; i < box.getContainerSize(); i++) {
+            ItemStack s = box.getItem(i);
+            if (!s.isEmpty() && mob.tryWear(s.copyWithCount(1))) box.removeItem(i, 1);
+        }
     }
 
     private void takeBestWeapon(RandomizableContainerBlockEntity box) {
+        // Same gun or bow as in hand: just take the ammo.
+        if (mob.weapon() == Civilian.Weapon.RIFLE) mob.addAmmo(takeAll(box, ModItems.BULLET.get()));
+        if (mob.weapon() == Civilian.Weapon.BOW) mob.addAmmo(takeAll(box, Items.ARROW));
         int bestSlot = -1, bestScore = 0, meleeSlot = -1;
         for (int i = 0; i < box.getContainerSize(); i++) {
             ItemStack s = box.getItem(i);
@@ -142,7 +153,7 @@ public class LootChestGoal extends Goal {
             if (sc > bestScore) { bestScore = sc; bestSlot = i; }
             if (Civilian.kindOf(s) == Civilian.Weapon.MELEE && (meleeSlot < 0 || score(s, box) > score(box.getItem(meleeSlot), box))) meleeSlot = i;
         }
-        if (bestSlot < 0) return;
+        if (bestSlot < 0 || bestScore <= mob.weaponScore()) return;
         ItemStack weapon = box.getItem(bestSlot);
         Civilian.Weapon kind = Civilian.kindOf(weapon);
         int ammo = 0;
@@ -150,7 +161,8 @@ public class LootChestGoal extends Goal {
         if (kind == Civilian.Weapon.BOW) ammo = takeAll(box, Items.ARROW);
         ItemStack taken = kind == Civilian.Weapon.PINEAPPLE ? box.removeItemNoUpdate(bestSlot) : box.removeItem(bestSlot, 1);
         mob.arm(taken, ammo);
-        if ((kind == Civilian.Weapon.RIFLE || kind == Civilian.Weapon.BOW || kind == Civilian.Weapon.PINEAPPLE) && meleeSlot >= 0) {
+        if ((kind == Civilian.Weapon.RIFLE || kind == Civilian.Weapon.BOW || kind == Civilian.Weapon.PINEAPPLE) && meleeSlot >= 0
+                && mob.getOffhandItem().isEmpty()) {
             mob.armBackup(box.removeItem(meleeSlot, 1));
         }
     }

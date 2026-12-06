@@ -52,6 +52,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
         setPersistenceRequired();
         setDropChance(EquipmentSlot.MAINHAND, 2.0f); // > 1: always dropped, undamaged
         setDropChance(EquipmentSlot.OFFHAND, 2.0f);
+        for (EquipmentSlot slot : ARMOUR) setDropChance(slot, 2.0f);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -89,8 +90,60 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
 
     public boolean armed() { return weapon() != Weapon.NONE; }
 
+    static final EquipmentSlot[] ARMOUR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    /** A fighter keeps searching chests until it has a weapon and all four pieces of armour. */
+    public boolean wantsGear() {
+        if (!fighter()) return false;
+        if (!armed()) return true;
+        for (EquipmentSlot slot : ARMOUR) if (getItemBySlot(slot).isEmpty()) return true;
+        return false;
+    }
+
+    private static float armourValue(ItemStack s) {
+        return s.getItem() instanceof net.minecraft.world.item.ArmorItem a ? a.getDefense() + a.getToughness() / 10f : 0f;
+    }
+
+    /** Wears {@code piece} if it is armour that beats what this civilian has on in that slot; returns true if worn. */
+    public boolean tryWear(ItemStack piece) {
+        if (!(piece.getItem() instanceof net.minecraft.world.item.ArmorItem a)) return false;
+        EquipmentSlot slot = a.getEquipmentSlot();
+        ItemStack worn = getItemBySlot(slot);
+        if (armourValue(piece) <= armourValue(worn)) return false;
+        if (!worn.isEmpty()) spawnAtLocation(worn);
+        setItemSlot(slot, piece);
+        return true;
+    }
+
+    /**
+     * How good a weapon is: a gun beats a bow beats any melee weapon beats a pineapple; among melee weapons the
+     * better material wins and the frying pan comes last. A gun or bow with no ammo is worth nothing.
+     */
+    public static int scoreOf(ItemStack s, boolean hasAmmo) {
+        return switch (kindOf(s)) {
+            case RIFLE -> hasAmmo ? 50 : 0;
+            case BOW -> hasAmmo ? 40 : 0;
+            case MELEE -> s.is(ModItems.FRYING_PAN.get()) ? 20
+                    : s.getItem() instanceof net.minecraft.world.item.TieredItem t ? 21 + Math.round(t.getTier().getAttackDamageBonus() * 2) : 21;
+            case PINEAPPLE -> 10;
+            case NONE -> 0;
+        };
+    }
+
+    /** How good the weapon in hand is, on the same scale the chest search uses. */
+    public int weaponScore() { return weapon() == Weapon.NONE ? 0 : scoreOf(getMainHandItem(), true); }
+
+    public void addAmmo(int n) { ammo += n; }
+
     /** Hand a weapon over; {@code ammo} counts bullets or arrows for a rifle or bow. */
     public void arm(ItemStack weapon, int ammo) {
+        // An upgrade: a melee weapon in hand becomes the backup for a gun or bow; anything else is dropped.
+        ItemStack old = getMainHandItem();
+        if (!old.isEmpty()) {
+            boolean ranged = kindOf(weapon) == Weapon.RIFLE || kindOf(weapon) == Weapon.BOW;
+            if (ranged && kindOf(old) == Weapon.MELEE && getOffhandItem().isEmpty()) setItemSlot(EquipmentSlot.OFFHAND, old);
+            else spawnAtLocation(old);
+        }
         setItemSlot(EquipmentSlot.MAINHAND, weapon);
         this.ammo = ammo;
     }
