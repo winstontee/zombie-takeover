@@ -664,16 +664,17 @@ public final class SelfTestCommand {
         check(src, spawnedHumans == expectedHumans, "population_spawned",
                 "humans=" + m.humans() + " infected=" + m.stats().infections() + " expected " + expectedHumans);
 
-        // Crates exist where the layout says, in every market and depot.
-        int missing = 0, total = 0;
+        // Crates exist where the layout says, in every market and depot, apart from any wreckers already smashed.
+        int missing = 0, total = 0, smashed = 0;
         for (Lot lot : m.layout().lots()) {
+            if (lot.isSupplySite()) smashed += m.layout().crates(lot).size() - m.state().cratesLeft(lot.index());
             for (int[] c : m.layout().crates(lot)) {
                 total++;
                 var expected = lot.type() == LotType.DEPOT ? ModBlocks.AMMO_CRATE.get() : ModBlocks.FOOD_CRATE.get();
                 if (!level.getBlockState(new BlockPos(c[0], CityBuilder.FLOOR_Y, c[1])).is(expected)) missing++;
             }
         }
-        check(src, total > 0 && missing == 0, "crates_generated", missing + " of " + total + " crates missing");
+        check(src, total > 0 && missing == smashed, "crates_generated", missing + " of " + total + " crates missing, " + smashed + " smashed by zombies");
         // v0.3 houses: furniture, stairs, chests, residents.
         List<BlockPos> containers = Furnisher.chestPositions(m.layout());
         // Civilians (and zombie players) empty chests from the moment the match begins, so only check each container

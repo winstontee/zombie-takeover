@@ -512,11 +512,13 @@ public class MatchManager extends SavedData {
             if (i < indoors) {
                 List<int[]> spots = HousePlan.indoorSpots(lot);
                 int[] s = spots.get(rng.nextInt(spots.size()));
-                spawnCivilian(lot.minX() + s[0] + 0.5, CityBuilder.FLOOR_Y + s[1], lot.minZ() + s[2] + 0.5);
+                int[] w = lot.toWorld(s[0], s[2]);
+                spawnCivilian(w[0] + 0.5, CityBuilder.FLOOR_Y + s[1], w[1] + 0.5);
                 residentsAtStart++;
             } else {
                 int lx = rng.nextInt(20), lz = rng.nextBoolean() ? rng.nextInt(3) : 17 + rng.nextInt(3);
-                spawnCivilian(lot.minX() + lx + 0.5, CityBuilder.FLOOR_Y, lot.minZ() + lz + 0.5);
+                int[] w = lot.toWorld(lx, lz);
+                spawnCivilian(w[0] + 0.5, CityBuilder.FLOOR_Y, w[1] + 0.5);
             }
         }
         for (int i = 0; i < Config.STARTING_GUARDS.get(); i++) {
@@ -524,7 +526,8 @@ public class MatchManager extends SavedData {
             Lot lot = atDepot ? depotLots.get(rng.nextInt(depotLots.size())) : posts.get(rng.nextInt(posts.size()));
             int lx = atDepot ? 5 + rng.nextInt(10) : 2 + rng.nextInt(4);
             int lz = atDepot ? 5 + rng.nextInt(4) : 2 + rng.nextInt(16);
-            spawnGuard(lot.minX() + lx + 0.5, lot.minZ() + lz + 0.5);
+            int[] w = lot.toWorld(lx, lz);
+            spawnGuard(w[0] + 0.5, w[1] + 0.5);
         }
         // Patient zeros: roaming zombies on the outer roads, so there is an outbreak even with no zombie players.
         for (int i = 0; i < Config.STARTING_ZOMBIES.get(); i++) {

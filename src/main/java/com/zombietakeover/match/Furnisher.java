@@ -45,7 +45,7 @@ public final class Furnisher {
 
     /** A lot-relative {lx, dy, lz} cell as a world position. */
     public static BlockPos at(Lot lot, int[] cell) {
-        return new BlockPos(lot.minX() + cell[0], CityBuilder.FLOOR_Y + cell[1], lot.minZ() + cell[2]);
+        return com.zombietakeover.world.LotRotation.at(lot, cell);
     }
 
     public static BlockPos towerChest(Lot post) { return at(post, new int[]{11, 0, 11}); }
@@ -78,8 +78,8 @@ public final class Furnisher {
                     List<int[]> chests = HousePlan.chestSpots(lot);
                     if (chests.size() > 1) bedrooms.add(at(lot, chests.get(1)));
                 }
-                case MARKET -> container(level, marketChest(lot), chest(Direction.NORTH), MARKET, rng);
-                case GUARD_POST -> container(level, towerChest(lot), chest(Direction.NORTH), ARMORY, rng);
+                case MARKET -> container(level, marketChest(lot), chest(lot, Direction.NORTH), MARKET, rng);
+                case GUARD_POST -> container(level, towerChest(lot), chest(lot, Direction.NORTH), ARMORY, rng);
                 default -> { }
             }
         }
@@ -105,18 +105,19 @@ public final class Furnisher {
 
     private static void furnishHouse(ServerLevel level, Lot lot, RandomSource rng) {
         List<int[]> chests = HousePlan.chestSpots(lot);
-        container(level, at(lot, chests.get(0)), chest(Direction.EAST), KITCHEN, rng);
-        if (chests.size() > 1) container(level, at(lot, chests.get(1)), chest(Direction.EAST), BEDROOM, rng);
+        container(level, at(lot, chests.get(0)), chest(lot, Direction.EAST), KITCHEN, rng);
+        if (chests.size() > 1) container(level, at(lot, chests.get(1)), chest(lot, Direction.EAST), BEDROOM, rng);
         container(level, at(lot, HousePlan.kitchenBarrel()), Blocks.BARREL.defaultBlockState(), KITCHEN, rng);
-        level.setBlock(at(lot, HousePlan.smoker()), Blocks.SMOKER.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.SOUTH), FLAGS);
+        level.setBlock(at(lot, HousePlan.smoker()), Blocks.SMOKER.defaultBlockState().setValue(FurnaceBlock.FACING, com.zombietakeover.world.LotRotation.rotate(lot, Direction.SOUTH)), FLAGS);
         int[][] bed = HousePlan.bed(lot);
-        BlockState base = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+        BlockState base = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, com.zombietakeover.world.LotRotation.rotate(lot, Direction.SOUTH));
         level.setBlock(at(lot, bed[1]), base.setValue(BedBlock.PART, BedPart.HEAD), FLAGS);
         level.setBlock(at(lot, bed[0]), base.setValue(BedBlock.PART, BedPart.FOOT), FLAGS);
     }
 
-    private static BlockState chest(Direction facing) {
-        return Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing);
+    /** A chest facing {@code localFacing} in the lot's own (door-north) frame. */
+    private static BlockState chest(Lot lot, Direction localFacing) {
+        return Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, com.zombietakeover.world.LotRotation.rotate(lot, localFacing));
     }
 
     private static void container(ServerLevel level, BlockPos pos, BlockState state, ResourceKey<LootTable> loot, RandomSource rng) {
@@ -127,7 +128,7 @@ public final class Furnisher {
     /** True for a house lot cell inside the walls. */
     public static boolean insideHouse(Lot lot, double x, double z) {
         if (lot.type() != LotType.HOUSE) return false;
-        double lx = x - lot.minX(), lz = z - lot.minZ();
-        return lx >= 4 && lx < 16 && lz >= 4 && lz < 16;
+        int[] l = lot.toLocal((int) Math.floor(x), (int) Math.floor(z));
+        return l[0] >= 4 && l[0] < 16 && l[1] >= 4 && l[1] < 16;
     }
 }

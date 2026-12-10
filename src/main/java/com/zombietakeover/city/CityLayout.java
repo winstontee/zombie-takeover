@@ -58,7 +58,7 @@ public final class CityLayout {
         List<Lot> out = new ArrayList<>(GRID * GRID);
         for (int idx = 0; idx < types.length; idx++) {
             int i = idx % GRID, j = idx / GRID;
-            out.add(new Lot(idx, types[idx], lotMin(i), lotMin(j), LOT));
+            out.add(new Lot(idx, types[idx], lotMin(i), lotMin(j), LOT, Facing.NORTH));
         }
         return new CityLayout(out);
     }
@@ -154,14 +154,18 @@ public final class CityLayout {
         return new ArrayList<>(out.values());
     }
 
+    /** Crate cells {lx, lz} in lot-local coordinates for a market or depot. Empty for other lots. */
+    public static List<int[]> cratesLocal(Lot lot) {
+        if (!lot.isSupplySite()) return List.of();
+        return lot.type() == LotType.MARKET
+                ? List.of(new int[]{5, 5}, new int[]{14, 5}, new int[]{5, 14}, new int[]{14, 14}, new int[]{9, 9})
+                : List.of(new int[]{4, 4}, new int[]{15, 4}, new int[]{4, 15}, new int[]{15, 15}, new int[]{9, 9}, new int[]{10, 10});
+    }
+
     /** Crate columns (x,z) for a market or depot; the crate sits on the lot floor. Empty for other lots. */
     public List<int[]> crates(Lot lot) {
-        if (!lot.isSupplySite()) return List.of();
-        int[][] offsets = lot.type() == LotType.MARKET
-                ? new int[][]{{5, 5}, {14, 5}, {5, 14}, {14, 14}, {9, 9}}
-                : new int[][]{{4, 4}, {15, 4}, {4, 15}, {15, 15}, {9, 9}, {10, 10}};
         List<int[]> out = new ArrayList<>();
-        for (int[] o : offsets) out.add(new int[]{lot.minX() + o[0], lot.minZ() + o[1]});
+        for (int[] o : cratesLocal(lot)) out.add(lot.toWorld(o[0], o[1]));
         return out;
     }
 }

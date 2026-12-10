@@ -46,18 +46,24 @@ public final class CityBuilder {
             if (dy == -1 && Math.abs(x) <= 1 && Math.abs(z) <= 1) return Blocks.SMOOTH_STONE.defaultBlockState();
             return road(dy);
         }
-        int lx = x - lot.minX(), lz = z - lot.minZ();
-        if (lot.type() == com.zombietakeover.city.LotType.HOUSE) return house(lot, lx, dy, lz);
-        Block b = switch (lot.type()) {
-            case HOUSE -> null;
-            case MARKET -> market(layout, lot, x, z, lx, dy, lz);
-            case DEPOT -> depot(layout, lot, x, z, lx, dy, lz);
-            case GUARD_POST -> guardPost(lx, dy, lz);
-            case PLAZA -> plaza(lx, dy, lz);
-        };
-        if (b == null) return null;
-        if (b instanceof LeavesBlock) return b.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
-        return b.defaultBlockState();
+        int[] local = lot.toLocal(x, z);
+        int lx = local[0], lz = local[1];
+        BlockState state;
+        if (lot.type() == com.zombietakeover.city.LotType.HOUSE) {
+            state = house(lot, lx, dy, lz);
+        } else {
+            Block b = switch (lot.type()) {
+                case HOUSE -> null;
+                case MARKET -> market(lot, lx, dy, lz);
+                case DEPOT -> depot(lot, lx, dy, lz);
+                case GUARD_POST -> guardPost(lx, dy, lz);
+                case PLAZA -> plaza(lx, dy, lz);
+            };
+            if (b == null) return null;
+            state = b instanceof LeavesBlock ? b.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true) : b.defaultBlockState();
+        }
+        // Plans are drawn with the door on the local north side; turn them to face the lot's street.
+        return state == null ? null : LotRotation.rotate(lot, state);
     }
 
     private static BlockState road(int dy) {
@@ -95,15 +101,15 @@ public final class CityBuilder {
         return HOUSE_WALLS[Math.floorMod(lot.index() * 31, HOUSE_WALLS.length)].defaultBlockState();
     }
 
-    private static Block market(CityLayout layout, Lot lot, int x, int z, int lx, int dy, int lz) {
+    private static Block market(Lot lot, int lx, int dy, int lz) {
         if (dy == -1) return (lx + lz) % 2 == 0 ? Blocks.TERRACOTTA : Blocks.ORANGE_TERRACOTTA;
-        for (int[] c : layout.crates(lot)) {
-            int ddx = x - c[0], ddz = z - c[1];
+        for (int[] c : CityLayout.cratesLocal(lot)) {
+            int ddx = lx - c[0], ddz = lz - c[1];
             if (ddx == 0 && ddz == 0 && dy == 0) return ModBlocks.FOOD_CRATE.get();
             if (Math.abs(ddx) <= 2 && Math.abs(ddz) <= 2) {
                 boolean post = Math.abs(ddx) == 2 && Math.abs(ddz) == 2;
                 if (post && dy >= 0 && dy <= 2) return Blocks.OAK_FENCE;
-                if (dy == 3) return AWNINGS[Math.floorMod(c[0] * 7 + c[1] * 13, AWNINGS.length)];
+                if (dy == 3) return AWNINGS[Math.floorMod(c[0] * 7 + c[1] * 13 + lot.index() * 5, AWNINGS.length)];
                 if (dy == 0 && Math.abs(ddx) <= 1 && Math.abs(ddz) <= 1 && !(ddx == 0 && ddz == 0) && ddz != -1) {
                     return Blocks.BARREL; // stall counter, open toward the north
                 }
@@ -112,7 +118,7 @@ public final class CityBuilder {
         return null;
     }
 
-    private static Block depot(CityLayout layout, Lot lot, int x, int z, int lx, int dy, int lz) {
+    private static Block depot(Lot lot, int lx, int dy, int lz) {
         if (dy == -1) return Blocks.POLISHED_ANDESITE;
         boolean fence = lx == 1 || lx == 18 || lz == 1 || lz == 18;
         boolean inFence = lx >= 1 && lx <= 18 && lz >= 1 && lz <= 18;
@@ -120,8 +126,8 @@ public final class CityBuilder {
             if (lz == 1 && lx >= 8 && lx <= 11) return null; // gate
             return dy == 2 ? Blocks.IRON_BARS : Blocks.GREEN_CONCRETE;
         }
-        for (int[] c : layout.crates(lot)) {
-            if (x == c[0] && z == c[1] && dy == 0) return ModBlocks.AMMO_CRATE.get();
+        for (int[] c : CityLayout.cratesLocal(lot)) {
+            if (lx == c[0] && lz == c[1] && dy == 0) return ModBlocks.AMMO_CRATE.get();
         }
         // Sandbag nests at the inner corners.
         boolean nest = (lx == 2 || lx == 17) && (lz == 2 || lz == 17);
