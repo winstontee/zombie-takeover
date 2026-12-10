@@ -143,4 +143,69 @@ class MatchStateTest {
         assertEquals(600, s.elapsedTicks());
         assertFalse(s.inHeadStart());
     }
+
+    // ---- Level 2 ----
+
+    @Test
+    void level2OnlyAfterZombieWinOnTime() {
+        MatchState timer = started(1);
+        assertEquals(ZOMBIES, timer.tick(10, 5));
+        assertTrue(timer.endedOnTime());
+        assertTrue(timer.qualifiesForLevel2(5));
+        assertFalse(timer.qualifiesForLevel2(0), "nobody left to go underground");
+
+        MatchState wipe = started(1000);
+        assertEquals(ZOMBIES, wipe.tick(10, 0));
+        assertFalse(wipe.qualifiesForLevel2(0));
+
+        MatchState humans = started(1);
+        assertEquals(HUMANS, humans.tick(3, 5));
+        assertFalse(humans.qualifiesForLevel2(5));
+    }
+
+    @Test
+    void startingLevel2ResetsTheResultAndTimer() {
+        MatchState s = started(1);
+        s.tick(10, 5);
+        s.startLevel2(300);
+        assertEquals(2, s.level());
+        assertEquals(NONE, s.result());
+        assertFalse(s.finished());
+        assertEquals(300, s.ticksLeft());
+        assertFalse(s.qualifiesForLevel2(5), "there is no level 3");
+    }
+
+    @Test
+    void level2TimerOutIsZombieWinEvenWhenOutnumbered() {
+        MatchState s = started(1);
+        s.tick(10, 5);
+        s.startLevel2(2);
+        assertEquals(NONE, s.tick(10, 50));
+        assertEquals(ZOMBIES, s.tick(10, 50));
+        assertFalse(s.qualifiesForLevel2(50));
+    }
+
+    @Test
+    void level2WipeOutIsHumanWin() {
+        MatchState s = started(1);
+        s.tick(10, 5);
+        s.startLevel2(1000);
+        assertEquals(HUMANS, s.tick(0, 3));
+    }
+
+    @Test
+    void level2HumansGoneIsZombieWin() {
+        MatchState s = started(1);
+        s.tick(10, 5);
+        s.startLevel2(1000);
+        assertEquals(ZOMBIES, s.tick(7, 0));
+    }
+
+    @Test
+    void level2Persists() {
+        MatchState s = MatchState.create(layout, 100);
+        s.restore(true, 50, 100, NONE, java.util.Map.of(), 2, false);
+        assertEquals(2, s.level());
+        assertEquals(50, s.ticksLeft());
+    }
 }

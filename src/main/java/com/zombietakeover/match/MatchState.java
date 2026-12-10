@@ -21,6 +21,10 @@ public final class MatchState {
     private int ticksLeft;
     private int totalTicks;
     private Result result = Result.NONE;
+    /** 1, or 2 once the survivors have gone underground to retake the city. */
+    private int level = 1;
+    /** The current level ended because its timer ran out (not a wipe-out). */
+    private boolean endedOnTime;
 
     private MatchState() {}
 
@@ -52,6 +56,24 @@ public final class MatchState {
 
     public boolean finished() { return result != Result.NONE; }
 
+    public int level() { return level; }
+
+    public boolean endedOnTime() { return endedOnTime; }
+
+    /** Level 1 ended with the zombies ahead when time ran out, and someone is left to retreat underground. */
+    public boolean qualifiesForLevel2(int humans) {
+        return level == 1 && result == Result.ZOMBIES && endedOnTime && humans > 0;
+    }
+
+    /** The survivors' counter-attack: a fresh timer, and the win and loss rules of Level 2. */
+    public void startLevel2(int ticks) {
+        level = 2;
+        result = Result.NONE;
+        endedOnTime = false;
+        ticksLeft = ticks;
+        totalTicks = ticks;
+    }
+
     /** Advances one tick. Zombies includes the player. */
     public Result tick(int zombies, int humans) {
         return tick(zombies, humans, true);
@@ -66,7 +88,11 @@ public final class MatchState {
         ticksLeft = Math.max(0, ticksLeft - 1);
         if (humans == 0 && countsReliable) result = Result.ZOMBIES;
         else if (zombies == 0 && countsReliable) result = Result.HUMANS;
-        else if (ticksLeft == 0) result = zombies > humans ? Result.ZOMBIES : Result.HUMANS;
+        else if (ticksLeft == 0) {
+            endedOnTime = true;
+            // Level 2 must be won outright: running out of time leaves the city to the zombies.
+            result = level == 2 || zombies > humans ? Result.ZOMBIES : Result.HUMANS;
+        }
         return result;
     }
 
@@ -113,6 +139,13 @@ public final class MatchState {
 
     // --- persistence helpers ---
     public Map<Integer, Integer> cratesLeftView() { return Map.copyOf(cratesLeft); }
+
+    public void restore(boolean started, int ticksLeft, int totalTicks, Result result, Map<Integer, Integer> cratesLeft,
+                        int level, boolean endedOnTime) {
+        restore(started, ticksLeft, totalTicks, result, cratesLeft);
+        this.level = level == 2 ? 2 : 1;
+        this.endedOnTime = endedOnTime;
+    }
 
     public void restore(boolean started, int ticksLeft, int totalTicks, Result result, Map<Integer, Integer> cratesLeft) {
         this.started = started;
