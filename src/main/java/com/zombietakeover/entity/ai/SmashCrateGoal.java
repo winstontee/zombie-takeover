@@ -42,6 +42,8 @@ public class SmashCrateGoal extends Goal {
     public boolean canUse() {
         if (cooldown > 0) { cooldown--; return false; }
         if (!mob.isWrecker() || mob.getRandom().nextInt(10) != 0 || personClose()) return false;
+        // Supplies don't matter once the city has fallen: in Level 2 every zombie hunts.
+        if (com.zombietakeover.match.MatchManager.isLevel2(mob.level())) return false;
         crate = nearestCrate();
         return crate != null;
     }

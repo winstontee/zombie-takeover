@@ -219,6 +219,22 @@ final class Level2SelfTest {
         long hungry = zombies.stream().filter(Level2::hungry).count();
         check(src, hungry == zombies.size(), "zombies_hungry", hungry + " of " + zombies.size() + " have the Level 2 speed boost");
 
+        // Crates don't matter in Level 2: a wrecker standing by one hunts instead of smashing it.
+        ZombieFollower wrecker = zombies.stream().filter(ZombieFollower::isWrecker).findFirst().orElse(null);
+        com.zombietakeover.city.Lot market = m.layout().lots().stream().filter(l -> l.type() == com.zombietakeover.city.LotType.MARKET).findFirst().orElseThrow();
+        int[] crate = m.layout().crates(market).get(0);
+        boolean smashes = false;
+        boolean crateThere = level.getBlockState(new BlockPos(crate[0], CityBuilder.FLOOR_Y, crate[1])).getBlock() instanceof com.zombietakeover.block.SupplyCrateBlock;
+        if (wrecker != null) {
+            BlockPos keep = wrecker.blockPosition();
+            wrecker.moveTo(crate[0] + 1.5, CityBuilder.FLOOR_Y, crate[1] + 0.5, 0, 0);
+            var goal = new com.zombietakeover.entity.ai.SmashCrateGoal(wrecker);
+            for (int i = 0; i < 100 && !smashes; i++) smashes = goal.canUse();
+            wrecker.moveTo(keep.getX() + 0.5, keep.getY(), keep.getZ() + 0.5, 0, 0);
+        }
+        check(src, wrecker != null && crateThere && !smashes, "no_crate_smashing_in_level2",
+                "wrecker=" + (wrecker != null) + " crate there=" + crateThere + " would smash=" + smashes);
+
         // A human player climbs out of the hatch: the people in the bunker below come along.
         int[] hatch = u.exits().get(0);
         var leader = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a1"), "zt_l2_leader"));
