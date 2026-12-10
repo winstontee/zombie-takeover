@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — winding streets (city build 1 of 3)
+- **A new city plan every match.** Streets wind and jog, branch at T-junctions and end in **cul-de-sacs** with turning circles. A road runs round the inside of the wall, and four boulevards wander in from the gates to the plaza.
+- **Sidewalks** line every street (smooth stone), **alleys** run behind some rows of buildings (polished andesite), and leftover land is **grassy yards** with the odd bush. The minimap shows yards in green.
+- **Buildings face their street**, in any direction: houses, markets, depots and guard posts are turned to front the nearest sidewalk.
+- **Fewer, more spread-out buildings:** about 45 lots instead of 64, so around 30 houses instead of about 47. Civilian numbers are unchanged; they just share fewer homes.
+- **The ground is deeper:** the street level is 20 blocks higher, leaving room underground for Level 2's sewers and bunker. Make a new Zombie City world; old worlds keep the old city.
+- BALANCE_LINE
+
 ## 0.3.6 — zombies wreck supplies, harder-hitting guns
 - **Zombies smash markets and depots.** About a quarter of the zombie mobs are *wreckers*: they head for the nearest food or ammo crate and smash it. They only turn to fight a person who comes within 4 blocks. Set the share with `zombieWreckerPercent` (25).
 - **Crates break in 6 hits** (was about 15 swings). Each punch from a zombie player counts, and holding the button breaks one about as fast. Set it with `crateHits`.

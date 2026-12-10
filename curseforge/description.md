@@ -12,8 +12,9 @@
 
 ## The city
 
+- A new plan every match: winding streets with sidewalks, cul-de-sacs, back alleys and grassy yards, a road round the inside of the wall, and four boulevards from the gates to the central plaza. Every building faces its street.
 - Houses are lived in: furnished kitchens and bedrooms, some with a second storey, and residents at home when the match starts.
-- More than 100 chests and barrels hold food, weapons and stranger things.
+- Chests and barrels all over town hold food, weapons and stranger things.
 - **Weird weapons** turn up in houses:
   - **Pineapple**: throw it and it bursts where it lands, hurting the other side.
   - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.

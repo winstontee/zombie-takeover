@@ -44,6 +44,25 @@ class CityLayoutTest {
     }
 
     @Test
+    void generatesWithTheMostSupplySitesTheConfigAllows() {
+        // markets and depots go up to 10 each: they can't all sit 40 apart, so spacing gives way instead of failing.
+        for (long seed = 0; seed < 5; seed++) {
+            CityLayout l = CityLayout.generate(seed, 10, 10);
+            assertEquals(10, count(l, LotType.MARKET), "seed " + seed);
+            assertEquals(10, count(l, LotType.DEPOT), "seed " + seed);
+            assertTrue(count(l, LotType.GUARD_POST) >= 4, "seed " + seed);
+            assertTrue(count(l, LotType.HOUSE) >= 4, "seed " + seed + ": somewhere for people to live");
+        }
+    }
+
+    @Test
+    void generatesWithTheFewestSupplySites() {
+        CityLayout l = CityLayout.generate(4L, 1, 1);
+        assertEquals(1, count(l, LotType.MARKET));
+        assertEquals(1, count(l, LotType.DEPOT));
+    }
+
+    @Test
     void plazaSurroundsTheTurretAtOrigin() {
         CityLayout l = city(7L);
         assertTrue(l.isRoad(0, 0), "the turret stands on the crossing between the plaza lots");
