@@ -36,7 +36,7 @@
 
 A machine gun stands in the middle of the plaza. When the zombies gain momentum (5 people infected within a minute), it switches **ONLINE for 120 seconds** and fires antidote darts at every zombie it can see within 64 blocks:
 - A dart turns a zombie mob back into a civilian.
-- A zombie player hit by a dart takes damage and slows down, but stays a zombie.
+- A zombie player hit by a dart is cured back to human, just like drinking an antidote.
 
 After that it cools down for 45 seconds before it can switch on again. **Zombies can smash it** (150 health). Once destroyed, it's gone for the rest of the match. The HUD shows its state and the minimap marks it in cyan.
 
@@ -46,7 +46,7 @@ After that it cools down for 45 seconds before it can switch on again. **Zombies
 - Anyone you kill **rises as a zombie**. Zombies roam the streets and hunt down people on their own.
 - Infecting heals you. If you die, you come back **in the body of one of the zombies**.
 - Zombies drift toward each other to form packs. When one spots a human, it alerts the idle zombies around it.
-- **Smash supply crates** to cripple the city:
+- **Smash supply crates** to cripple the city. Each crate takes 6 hits. About a quarter of the zombie mobs, the *wreckers*, go after crates on their own:
   - **Ammo depots** (fenced compounds, green crates): each one that falls makes guard rifles jam more. Take them all and guards are down to their fists.
   - **Food markets** (stalls, wooden crates): each one that falls shrinks the refugee waves arriving every minute.
 - Zombies can't use chests normally, but you can **rummage** through one: right-click it, and any **Antidote** inside goes to your inventory. Antidotes are only in upstairs bedroom chests: every city hides at least 5, so a zombie who goes looking can find one.

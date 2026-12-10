@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.6 — zombies wreck supplies, harder-hitting guns
+- **Zombies smash markets and depots.** About a quarter of the zombie mobs are *wreckers*: they head for the nearest food or ammo crate and smash it. They only turn to fight a person who comes within 4 blocks. Set the share with `zombieWreckerPercent` (25).
+- **Crates break in 6 hits** (was about 15 swings). Each punch from a zombie player counts, and holding the button breaks one about as fast. Set it with `crateHits`.
+- **Guns hit harder**, about 1.5 times as hard: laser 12, pulse SMG 3, player rifle 9, guard rifle 3, plasma shotgun 4 per pellet, railgun 21, flamethrower 2 plus the burning, freeze ray 2.
+- **The antidote gun cures zombie players** too: a dart turns you back into a human, just like drinking an antidote.
+- Balance settings reset to the new defaults once more (balance version 3).
+
 ## 0.3.5 — more guns, and junk to throw
 - **Plasma Shotgun**: right-click for a close-range fan of six plasma pellets that can catch a few zombies at once. 2 Energy Cells a shot.
 - **Railgun**: hold right-click for a second to charge, then let go. The slug goes through *every* zombie in a line (64 blocks, heavy damage). 4 Energy Cells a shot.
