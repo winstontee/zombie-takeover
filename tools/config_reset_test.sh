@@ -9,13 +9,14 @@ val() { grep -E "^\s*$1\s*=" "$CFG" | head -1 | sed 's/.*=\s*//; s/\s*$//'; }
 VER=$(grep -o 'BALANCE_VERSION = [0-9]*' src/main/java/com/zombietakeover/Config.java | grep -o '[0-9]*$')
 
 mkdir -p run-server/config
-printf 'timerMinutes = 15\nstartingZombies = 5\ncivilianLootChance = 7\n' > "$CFG"
+printf 'timerMinutes = 20\nwaveSize = 9\nstartingZombies = 5\ncivilianLootChance = 7\n' > "$CFG"
 KEEP_CONFIG=1 tools/run_server.sh --fresh "zombietakeover status" >/dev/null
 [[ "$(val startingZombies)" == 20 ]] || fail "old file: startingZombies=$(val startingZombies), expected the default 20"
 [[ "$(val civilianLootChance)" == 20 ]] || fail "old file: civilianLootChance=$(val civilianLootChance), expected the default 20"
-[[ "$(val timerMinutes)" == 15 ]] || fail "old file: timerMinutes=$(val timerMinutes), a non-balance setting must be kept"
+[[ "$(val timerMinutes)" == 15 ]] || fail "old file: timerMinutes=$(val timerMinutes), expected the new 15-minute default"
+[[ "$(val waveSize)" == 9 ]] || fail "old file: waveSize=$(val waveSize), a non-balance setting must be kept"
 [[ "$(val configVersion)" == "$VER" ]] || fail "old file: configVersion=$(val configVersion), expected $VER"
-echo "old config: balance reset, timerMinutes kept"
+echo "old config: balance and timer reset, waveSize kept"
 
 printf 'configVersion = %s\nstartingZombies = 7\n' "$VER" > "$CFG"
 KEEP_CONFIG=1 tools/run_server.sh --fresh "zombietakeover status" >/dev/null
