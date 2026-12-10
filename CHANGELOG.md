@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — Level 2: take the city back
+- **Level 2.** If the zombies win because time runs out while people are still alive, the game goes on. "The city has fallen", and the survivors retreat underground.
+  - Every human player and up to 20 people go to a **secret bunker** under a house, reached by a trapdoor in its floor.
+  - **Sewers** run under every street, with manholes at every other crossing.
+  - Across the city is a **warehouse** stocked with weapons, Energy Cells, iron and diamond armour, shields, healing potions and food, with stairs up to the street.
+  - About **40 zombies** are left, spread across the city. They're **starving**: 30% faster and can smell people from farther away, but they slowly weaken (down to 3 hearts) unless they infect someone.
+  - Survivors **follow the nearest human player**, and come along when you climb in or out. Survivors who reach the warehouse arm up. With no human players they come out armed after 2 minutes.
+  - Zombie players stay zombies and run faster. A zombie player who dies in Level 2 is out and watches.
+  - No refugee waves and no antidote gun in Level 2. Antidotes still work.
+  - **Humans win by wiping out every zombie within 15 minutes.** Zombies win if any zombie is left when time runs out, or if every human falls.
+  - Settings: `level2Enabled`, `level2Survivors` (20), `level2Zombies` (40), `level2Minutes` (15).
+- **Four new guns**, found in the warehouse. All use Energy Cells:
+  - **Minigun**: hold right-click. It spins up for a second, then fires a bullet every other tick, one cell per four shots. You're slowed while firing.
+  - **Rocket Launcher**: the rocket flies past people and bursts on a zombie or a wall: 16 damage at the centre, out to 4 blocks. Zombies only, and no damage to buildings. 3 cells.
+  - **Tesla Gun**: 10 damage, jumping to the nearest zombie within 6 blocks, five zombies in all. 2 cells.
+  - **Auto Shotgun**: hold right-click for a plasma shotgun blast every 6 ticks, one cell each.
+  - Fighting civilians use them too.
+
 ## 0.3.7 — buildings face every way, deeper ground
 - **Buildings face different directions.** Houses, markets, depots and guard posts are turned to face any of the four roads around their plot, instead of all facing north. The city keeps its grid.
 - **The ground is deeper:** the street level is 20 blocks higher, leaving room underground for Level 2. Make a new Zombie City world; old worlds keep the old city.

@@ -9,6 +9,24 @@
 3. The clock starts (15 minutes by default).
 4. **Zombies win** if they outnumber the living when time runs out, or if every human is gone.
 5. **Humans win** if the living are still ahead at the end, or if every zombie is destroyed.
+6. If the zombies win on time while people are still alive, the game goes on to **Level 2**.
+
+## Level 2: take the city back
+
+When the city falls on time, the survivors retreat underground:
+- Every human player and up to 20 of the people still alive gather in a **secret bunker** under a house. A trapdoor in that house's floor is the way in.
+- **Sewers** run under every street, with manholes at the crossings. Across the city is a **warehouse** full of weapons, armour, healing potions and food, with stairs up to the street.
+- About 40 zombies are left in the city, and they're **starving**: faster, keener-nosed, and slowly weakening unless they infect someone.
+- Survivors follow the nearest human player. With no human players, they arm up and come out on their own after 2 minutes.
+- Zombie players stay zombies and run faster, but a zombie player who dies in Level 2 is out.
+- **Humans win by wiping out every zombie within 15 minutes.** If any zombie is left when time runs out, or every human falls, the zombies win.
+- Turn it off with `level2Enabled`.
+
+**Level 2 weapons** (in the warehouse; all use Energy Cells):
+- **Minigun**: hold right-click. It spins up for a second, then fires a stream of bullets, one cell per four shots. You walk slowly while firing.
+- **Rocket Launcher**: a rocket that bursts on the first zombie or wall it meets, blasting zombies nearby. It leaves people and buildings unharmed. 3 cells a shot.
+- **Tesla Gun**: lightning that jumps from zombie to zombie, up to five. 2 cells a shot.
+- **Auto Shotgun**: hold right-click for a plasma blast every few ticks, one cell each.
 
 ## The city
 
@@ -97,6 +115,7 @@ The match clock starts when the first player picks a side.
 - The antidote gun: trigger, how long it stays online, cooldown, health and range
 - How often civilians search chests for weapons, and how many of them are willing to fight
 - How far apart players spawn
+- Level 2: on or off, how many survivors and zombies, and how long it lasts
 
 Market and depot counts apply to newly created worlds.
 
