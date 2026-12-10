@@ -62,12 +62,14 @@ public final class SelfTestCommand {
                 .then(Commands.literal("status").executes(c -> status(c.getSource())))
                 .then(Commands.literal("sim").executes(c -> sim(c.getSource())))
                 .then(Commands.literal("start").executes(c -> start(c.getSource())))
-                .then(Commands.literal("build_underground").executes(c -> buildUnderground(c.getSource()))));
+                .then(Commands.literal("build_underground").executes(c -> buildUnderground(c.getSource())))
+                .then(Commands.literal("selftest_level2").then(Commands.argument("step", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 5))
+                        .executes(c -> Level2SelfTest.run(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "step"))))));
     }
 
     private static int failures;
 
-    private static void check(CommandSourceStack src, boolean ok, String name, String detail) {
+    static void check(CommandSourceStack src, boolean ok, String name, String detail) {
         String line = (ok ? "SELFTEST PASS " : "SELFTEST FAIL ") + name + (ok ? "" : ": " + detail);
         if (!ok) failures++;
         LOG.info(line);
@@ -583,6 +585,10 @@ public final class SelfTestCommand {
         m.start();
         MatchManager.logGear = true;
         int ticks = m.state().ticksLeft() + 200;
+        // Room for a Level 2 too, if Level 1 ends on time with people left; an earlier end just idles frozen.
+        if (com.zombietakeover.Config.LEVEL2_ENABLED.get()) {
+            ticks += com.zombietakeover.Config.LEVEL2_MINUTES.get() * 60 * 20 + com.zombietakeover.match.Level2.CHANGEOVER_TICKS + 400;
+        }
         src.getServer().getCommands().performPrefixedCommand(src.getServer().createCommandSourceStack(), "tick sprint " + ticks);
         LOG.info("SIM started, sprinting " + ticks + " ticks: startingZombies=" + com.zombietakeover.Config.STARTING_ZOMBIES.get()
                 + " turretInfectionsTrigger=" + com.zombietakeover.Config.TURRET_INFECTIONS_TRIGGER.get()
@@ -650,7 +656,8 @@ public final class SelfTestCommand {
         String line = "STATUS city=true started=" + m.state().started() + " populated=" + m.populated()
                 + " zombies=" + m.zombies() + " humans=" + m.humans() + " ticksLeft=" + m.state().ticksLeft()
                 + " depotsLeft=" + m.state().sitesLeft(LotType.DEPOT) + " result=" + m.state().result()
-                + " turrets=" + m.turretCount() + " turret=" + m.turretPhase();
+                + " turrets=" + m.turretCount() + " turret=" + m.turretPhase()
+                + " level=" + m.state().level() + " out=" + m.level2().out().size() + " l2built=" + m.level2().built();
         LOG.info(line);
         if (src.getEntity() != null) src.sendSystemMessage(Component.literal(line));
         return 1;

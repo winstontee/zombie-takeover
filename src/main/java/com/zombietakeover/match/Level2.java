@@ -257,13 +257,29 @@ public final class Level2 {
                 int[] e = exits.get(rng.nextInt(exits.size()));
                 m.getNavigation().stop();
                 m.moveTo(e[0] + 0.5, com.zombietakeover.world.CityBuilder.FLOOR_Y, e[2] + 0.5, rng.nextFloat() * 360f, 0);
-                continue;
-            }
-            if (m instanceof net.minecraft.world.entity.PathfinderMob pm) {
-                net.minecraft.world.entity.player.Player leader = com.zombietakeover.entity.ai.FollowLeaderGoal.leaderFor(pm, FOLLOW_ACROSS);
-                if (leader != null && underground(leader.getY()) != below) besideLeader(m, leader, rng);
             }
         }
+        for (ServerPlayer p : level.players()) if (MatchManager.isHumanPlayer(p)) bringFollowers(p, rng);
+    }
+
+    /**
+     * Survivors within {@value #FOLLOW_ACROSS} blocks of {@code leader} but on the other level (surface vs
+     * underground) are moved beside them. Returns how many were moved.
+     */
+    public int bringFollowers(net.minecraft.world.entity.player.Player leader, Random rng) {
+        ServerLevel level = match.level();
+        boolean leaderBelow = underground(leader.getY());
+        net.minecraft.world.phys.AABB near = leader.getBoundingBox().inflate(FOLLOW_ACROSS);
+        List<Mob> people = new ArrayList<>();
+        people.addAll(level.getEntitiesOfClass(Guard.class, near, Mob::isAlive));
+        people.addAll(level.getEntitiesOfClass(Civilian.class, near, Mob::isAlive));
+        int moved = 0;
+        for (Mob m : people) {
+            if (m.distanceTo(leader) > FOLLOW_ACROSS || underground(m.getY()) == leaderBelow) continue;
+            besideLeader(m, leader, rng);
+            moved++;
+        }
+        return moved;
     }
 
     static boolean underground(double y) {
@@ -330,9 +346,12 @@ public final class Level2 {
     }
 
     /** A zombie that infects someone has eaten: the hunger clock starts again. */
-    void feed(ZombieFollower z) {
+    void feed(ZombieFollower z) { feedAt(z, match.level().getGameTime()); }
+
+    /** When {@code z} last ate (game time); the selftest backdates it to check the hunger pangs. */
+    public void feedAt(ZombieFollower z, long gameTime) {
         CompoundTag data = z.getPersistentData();
-        data.putLong(FED, match.level().getGameTime());
+        data.putLong(FED, gameTime);
         data.remove(PANG);
     }
 

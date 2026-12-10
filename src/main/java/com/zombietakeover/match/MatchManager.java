@@ -163,6 +163,20 @@ public class MatchManager extends SavedData {
 
     public Level2 level2() { return level2; }
 
+    /** Selftest: Level 1's clock runs out with the zombies ahead, which starts Level 2 when people are left. */
+    public void forceTimeUpForTest() {
+        state.restore(true, 0, state.totalTicks(), MatchState.Result.ZOMBIES, new HashMap<>(state.cratesLeftView()), 1, true);
+        announcedEnd = false;
+        end();
+    }
+
+    /** Selftest: jump the Level 2 clock to {@code elapsed} ticks in. */
+    public void setLevel2ElapsedForTest(int elapsed) {
+        int total = state.totalTicks();
+        state.restore(true, Math.max(1, total - elapsed), total, MatchState.Result.NONE, new HashMap<>(state.cratesLeftView()), 2, false);
+        setDirty();
+    }
+
     private @Nullable List<BlockPos> containers;
 
     /** Every lootable container in the city (chests and kitchen barrels). */

@@ -2,8 +2,9 @@
 # End-to-end check on a real dedicated server:
 #  1. fresh Zombie City world -> /zombietakeover selftest, wait, selftest_ai, status
 #  2. restart the same world -> status must show the match persisted and population not re-spawned
-#  3. a normal world -> no match
-#  4. an older config file gets its balance settings reset once (tools/config_reset_test.sh)
+#  3. Level 2: change-over, restart in the middle, win by wiping the zombies out
+#  4. a normal world -> no match
+#  5. an older config file gets its balance settings reset once (tools/config_reset_test.sh)
 set -u
 cd "$(dirname "$0")/.."
 LOG=run-server/console.log
@@ -26,6 +27,20 @@ echo "$S2" | grep -q "started=true populated=true" || fail "match did not persis
 echo "$S2" | grep -q "turrets=0 turret=DESTROYED" || fail "a smashed antidote turret came back after restart"
 H2=$(echo "$S2" | grep -o 'humans=[0-9]*' | cut -d= -f2)
 [[ -n "$H1" && -n "$H2" && "$H2" -le "$H1" ]] || fail "population changed on restart ($H1 -> $H2)"
+
+# Level 2: run Level 1's clock out, check the change-over, restart mid-Level 2, then wipe the zombies out.
+tools/run_server.sh --fresh "zombietakeover selftest_level2 1" "sleep:8" "zombietakeover selftest_level2 2" "sleep:16" "zombietakeover selftest_level2 3" "sleep:3" >/dev/null
+cp $LOG run-server/smoke-4.log
+grep -E "SELFTEST (PASS|FAIL)" run-server/smoke-4.log | sed 's/.*\]: //'
+grep -q "SELFTEST_L2 STEP 3 ok" run-server/smoke-4.log || fail "level 2 change-over checks failed"
+tools/run_server.sh "sleep:3" "zombietakeover status" "sleep:4" "zombietakeover selftest_level2 4" "sleep:8" "zombietakeover selftest_level2 5" >/dev/null
+cp $LOG run-server/smoke-5.log
+grep -E "SELFTEST (PASS|FAIL)" run-server/smoke-5.log | sed 's/.*\]: //'
+grep -q "LEVEL2 BUILT" run-server/smoke-5.log && fail "the underground was rebuilt after a restart"
+grep -q "SELFTEST_L2 STEP 4 ok" run-server/smoke-5.log || fail "level 2 checks after restart failed"
+grep -q "GAME OVER level=2 result=HUMANS" run-server/smoke-5.log || fail "wiping out the zombies did not win level 2"
+grep -q "SELFTEST FAIL" run-server/smoke-4.log run-server/smoke-5.log && fail "a level 2 check failed"
+echo "level 2: ok"
 
 tools/run_server.sh --fresh --level-type minecraft:normal "zombietakeover status" >/dev/null
 cp $LOG run-server/smoke-3.log
