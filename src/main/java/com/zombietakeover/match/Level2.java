@@ -1,0 +1,253 @@
+package com.zombietakeover.match;
+
+import com.zombietakeover.Config;
+import com.zombietakeover.city.Underground;
+import com.zombietakeover.entity.AntidoteTurret;
+import com.zombietakeover.entity.Civilian;
+import com.zombietakeover.entity.Guard;
+import com.zombietakeover.entity.ZombieFollower;
+import com.zombietakeover.registry.ModEntities;
+import com.zombietakeover.world.UndergroundBuilder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.GameType;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Level 2: after the city falls on time, the survivors regroup in a bunker under a house, arm up in a warehouse
+ * across the city, and have to wipe out every zombie before the timer ends. Owned by the {@link MatchManager}.
+ */
+public final class Level2 {
+    /** The "city has fallen" screen; the Level 2 clock starts after it. */
+    public static final int CHANGEOVER_TICKS = 200;
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
+    private final MatchManager match;
+    private final Set<UUID> out = new HashSet<>();
+    private int changeover;
+    private boolean built = true;
+    private boolean moved = true;
+    private int survivors;
+    private @Nullable Underground plan;
+    private @Nullable UndergroundBuilder.Job job;
+    private long buildStart;
+
+    Level2(MatchManager match) {
+        this.match = match;
+    }
+
+    public Underground underground() {
+        if (plan == null) plan = Underground.plan(match.layout(), match.seed());
+        return plan;
+    }
+
+    public boolean changingOver() { return changeover > 0 || !built || !moved; }
+
+    public boolean built() { return built; }
+
+    public boolean moved() { return moved; }
+
+    public int changeoverTicksLeft() { return changeover; }
+
+    public boolean isOut(UUID id) { return out.contains(id); }
+
+    public Set<UUID> out() { return Collections.unmodifiableSet(out); }
+
+    /** The city fell on time with people still alive: the survivors retreat underground. */
+    void begin() {
+        ServerLevel level = match.level();
+        int humanPlayers = 0;
+        for (ServerPlayer p : level.players()) if (MatchManager.isHumanPlayer(p)) humanPlayers++;
+        int npcs = level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive).size()
+                + level.getEntities(ModEntities.GUARD.get(), Mob::isAlive).size();
+        survivors = humanPlayers + Math.min(npcs, Config.LEVEL2_SURVIVORS.get());
+        match.state().startLevel2(Config.LEVEL2_MINUTES.get() * 60 * 20);
+        changeover = CHANGEOVER_TICKS;
+        built = false;
+        moved = false;
+        job = null;
+        for (AntidoteTurret t : level.getEntities(ModEntities.ANTIDOTE_TURRET.get(), Mob::isAlive)) t.discard();
+
+        Component title = Component.translatable("title.zombietakeover.city_fallen").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
+        Component sub = Component.translatable("title.zombietakeover.retreat");
+        for (ServerPlayer p : level.players()) {
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, CHANGEOVER_TICKS - 30, 20));
+            p.connection.send(new ClientboundSetTitleTextPacket(title));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+        }
+        match.broadcastMessage(Component.translatable("message.zombietakeover.level2", Config.LEVEL2_MINUTES.get()).withStyle(ChatFormatting.GOLD));
+        LOG.info("LEVEL2 START survivors={} humanPlayers={} zombies={}", survivors, humanPlayers, match.zombies());
+        match.setDirty();
+    }
+
+    /** One tick of the change-over: carve a slice of the underground, then move everyone. */
+    void tickChangeover() {
+        ServerLevel level = match.level();
+        if (!built) {
+            if (job == null) {
+                job = new UndergroundBuilder.Job(underground(), survivors);
+                buildStart = System.nanoTime();
+            }
+            if (job.step(level, UndergroundBuilder.Job.CELLS_PER_TICK)) {
+                built = true;
+                job = null;
+                LOG.info("LEVEL2 BUILT cells={} ms={}", underground().cells().size(), (System.nanoTime() - buildStart) / 1_000_000L);
+                match.setDirty();
+            }
+            return;
+        }
+        if (!moved) {
+            moveEveryone();
+            moved = true;
+            match.setDirty();
+        }
+        if (changeover > 0) {
+            changeover--;
+            if (changeover % 20 == 0) match.setDirty();
+        }
+    }
+
+    private void moveEveryone() {
+        ServerLevel level = match.level();
+        Random rng = new Random(level.getRandom().nextLong());
+        List<BlockPos> beds = bunkerSpots();
+        int slot = 0;
+        for (ServerPlayer p : level.players()) {
+            if (!MatchManager.isHumanPlayer(p)) continue;
+            BlockPos at = beds.get(slot++ % beds.size());
+            p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0);
+            p.setHealth(p.getMaxHealth());
+            p.getFoodData().setFoodLevel(20);
+            p.getFoodData().setSaturation(5f);
+        }
+
+        // The best-armed people made it down; the rest were lost in the fall of the city.
+        List<Mob> people = new ArrayList<>();
+        people.addAll(level.getEntities(ModEntities.GUARD.get(), Mob::isAlive));
+        people.addAll(level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive));
+        Collections.shuffle(people, rng);
+        people.sort(Comparator.comparingInt(Level2::rank));
+        int keep = Math.min(people.size(), Config.LEVEL2_SURVIVORS.get());
+        for (int i = 0; i < people.size(); i++) {
+            Mob m = people.get(i);
+            if (i >= keep) { m.discard(); continue; }
+            BlockPos at = beds.get(slot++ % beds.size());
+            m.getNavigation().stop();
+            m.setTarget(null);
+            m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360f, 0);
+            m.setHealth(m.getMaxHealth());
+        }
+
+        // About forty zombies stay, spread across the city; the rest wander off.
+        List<ZombieFollower> zombies = new ArrayList<>(level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive));
+        Collections.shuffle(zombies, rng);
+        int keepZ = Math.min(zombies.size(), Config.LEVEL2_ZOMBIES.get());
+        List<int[]> spots = spreadSpots(keepZ, rng);
+        for (int i = 0; i < zombies.size(); i++) {
+            ZombieFollower z = zombies.get(i);
+            if (i >= keepZ) { z.discard(); continue; }
+            int[] s = spots.get(i % spots.size());
+            z.getNavigation().stop();
+            z.setTarget(null);
+            z.moveTo(s[0] + 0.5, com.zombietakeover.world.CityBuilder.FLOOR_Y, s[1] + 0.5, rng.nextFloat() * 360f, 0);
+        }
+        match.recount();
+        LOG.info("LEVEL2 MOVED people={} zombies={} humans={}", keep, keepZ, match.humans());
+    }
+
+    /** Guards first, then armed civilians, then fighters, then everyone else. */
+    private static int rank(Mob m) {
+        if (m instanceof Guard) return 0;
+        if (m instanceof Civilian c) return c.armed() ? 1 : c.fighter() ? 2 : 3;
+        return 4;
+    }
+
+    /** Free floor cells in the bunker, nearest the middle first. */
+    private List<BlockPos> bunkerSpots() {
+        ServerLevel level = match.level();
+        int[] c = underground().bunkerSpawn();
+        List<BlockPos> spots = new ArrayList<>();
+        for (int r = 0; r <= 6 && spots.size() < 60; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    BlockPos p = new BlockPos(c[0] + dx, c[1], c[2] + dz);
+                    if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && level.getBlockState(p.below()).isSolid()) {
+                        spots.add(p);
+                    }
+                }
+            }
+        }
+        if (spots.isEmpty()) spots.add(new BlockPos(c[0], c[1], c[2]));
+        return spots;
+    }
+
+    /** Road spots across the city, kept apart from each other and away from the bunker. */
+    private List<int[]> spreadSpots(int n, Random rng) {
+        List<int[]> all = new ArrayList<>(match.layout().spawnSpots());
+        Collections.shuffle(all, rng);
+        int[] b = underground().bunkerSpawn();
+        List<int[]> picked = new ArrayList<>();
+        for (int gap = 24; gap >= 0 && picked.size() < n; gap -= 8) {
+            for (int[] s : all) {
+                if (picked.size() >= n) break;
+                if (Math.hypot(s[0] - b[0], s[1] - b[2]) < 40) continue;
+                boolean ok = true;
+                for (int[] q : picked) if (Math.hypot(s[0] - q[0], s[1] - q[1]) < gap) { ok = false; break; }
+                if (ok && !picked.contains(s)) picked.add(s);
+            }
+        }
+        if (picked.isEmpty()) picked.add(all.get(0));
+        return picked;
+    }
+
+    /** A zombie player died in Level 2: they're out for the rest of the game. */
+    void markOut(ServerPlayer p) {
+        out.add(p.getUUID());
+        match.setDirty();
+    }
+
+    /** An out player comes back (respawn or rejoin): they watch. */
+    void spectate(ServerPlayer p) {
+        p.setGameMode(GameType.SPECTATOR);
+        p.sendSystemMessage(Component.translatable("message.zombietakeover.out").withStyle(ChatFormatting.GRAY));
+    }
+
+    void save(CompoundTag tag) {
+        tag.putInt("L2Changeover", changeover);
+        tag.putBoolean("L2Built", built);
+        tag.putBoolean("L2Moved", moved);
+        tag.putInt("L2Survivors", survivors);
+        ListTag list = new ListTag();
+        for (UUID id : out) list.add(NbtUtils.createUUID(id));
+        tag.put("L2Out", list);
+    }
+
+    void load(CompoundTag tag) {
+        changeover = tag.getInt("L2Changeover");
+        // Older saves and Level 1 have nothing to build.
+        built = !tag.contains("L2Built") || tag.getBoolean("L2Built");
+        moved = !tag.contains("L2Moved") || tag.getBoolean("L2Moved");
+        survivors = tag.getInt("L2Survivors");
+        for (Tag t : tag.getList("L2Out", Tag.TAG_INT_ARRAY)) out.add(NbtUtils.loadUUID(t));
+    }
+}

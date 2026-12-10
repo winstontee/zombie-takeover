@@ -106,5 +106,12 @@
   "item.zombietakeover.tomato": "Overripe Tomato",
   "item.zombietakeover.coconut": "Coconut",
   "item.zombietakeover.broom": "Broom",
-  "entity.zombietakeover.thrown_junk": "Thrown Junk"
+  "entity.zombietakeover.thrown_junk": "Thrown Junk",
+  "title.zombietakeover.city_fallen": "THE CITY HAS FALLEN",
+  "title.zombietakeover.retreat": "Survivors, retreat underground",
+  "message.zombietakeover.level2": "Level 2: the survivors regroup in a bunker under the city. Find the warehouse, arm up, and wipe out every zombie within %s minutes.",
+  "message.zombietakeover.out": "You fell in Level 2. You're out; watch the rest.",
+  "hud.zombietakeover.level2": "LEVEL 2",
+  "hud.zombietakeover.level2_wait": "Regrouping... %ss",
+  "hud.zombietakeover.level2_goal": "Wipe out every zombie"
 }

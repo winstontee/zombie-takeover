@@ -100,6 +100,7 @@ public class MatchManager extends SavedData {
     public static boolean logGear;
     /** Ticks since this manager was created or loaded; counts are unreliable until entities finish loading. */
     private int ticksSinceLoad;
+    final Level2 level2 = new Level2(this);
 
     private MatchManager(ServerLevel level, int markets, int depots) {
         this.level = level;
@@ -149,6 +150,12 @@ public class MatchManager extends SavedData {
     public MatchStats stats() { return stats; }
 
     public CityLayout layout() { return layout; }
+
+    public long seed() { return seed; }
+
+    public ServerLevel level() { return level; }
+
+    public Level2 level2() { return level2; }
 
     private @Nullable List<BlockPos> containers;
 
@@ -290,6 +297,12 @@ public class MatchManager extends SavedData {
             sync();
             setDirty();
         }
+        if (state.level() == 2) {
+            // The clock waits while the city falls and everyone is moved underground.
+            if (level2.changingOver()) { level2.tickChangeover(); return; }
+            if (state.tick(zombies, humans, ticksSinceLoad > COUNT_GRACE_TICKS) != MatchState.Result.NONE) end();
+            return;
+        }
         updateTurret();
         if (logGear && state.elapsedTicks() % 2400 == 0) logGear();
         if (ticksSinceLoad > COUNT_GRACE_TICKS && level.getGameTime() % 100 == 0 && momentum.phase() != Momentum.Phase.DESTROYED) {
@@ -325,7 +338,9 @@ public class MatchManager extends SavedData {
         stats.join(p.getUUID(), p.getGameProfile().getName());
         PacketDistributor.sendToPlayer(p, new CityMapPayload(seed, markets, depots));
         Team team = stats.team(p.getUUID());
-        if (team == Team.NONE && !state.finished()) {
+        if (level2.isOut(p.getUUID())) {
+            level2.spectate(p);
+        } else if (team == Team.NONE && !state.finished()) {
             holdForPick(p);
         } else if (team == Team.ZOMBIE) {
             applyZombieStats(p);
@@ -603,6 +618,7 @@ public class MatchManager extends SavedData {
             recordInfection();
             broadcast(Component.translatable("message.zombietakeover.player_infected", p.getDisplayName()).withStyle(ChatFormatting.DARK_GREEN));
         } else if (team == Team.ZOMBIE) {
+            if (state.level() == 2) level2.markOut(p);
             int others = followerCount();
             for (ServerPlayer o : level.players()) if (o != p && isZombiePlayer(o)) others++;
             if (state.onZombiePlayerDeath(others) != MatchState.Result.NONE) end();
@@ -612,6 +628,10 @@ public class MatchManager extends SavedData {
 
     /** After respawning: zombies come back in the body of a nearby zombie mob; humans at the plaza. */
     public void onRespawn(ServerPlayer p) {
+        if (level2.isOut(p.getUUID())) {
+            level2.spectate(p);
+            return;
+        }
         Team team = stats.team(p.getUUID());
         if (team == Team.NONE) {
             if (!state.finished()) holdForPick(p);
@@ -694,12 +714,22 @@ public class MatchManager extends SavedData {
         recount();
         setDirty();
         if (announcedEnd) return;
-        announcedEnd = true;
         boolean zombiesWon = state.result() == MatchState.Result.ZOMBIES;
-        // One line per match for tools/balance.sh.
-        LOG.info("MATCH END result={} ticks={} zombies={} humans={} infections={} cures={} turret={} turretOnline={}",
-                state.result(), state.elapsedTicks(), zombies, humans, stats.infections(), stats.cures(),
-                momentum.phase() == Momentum.Phase.DESTROYED ? "DESTROYED@" + turretDestroyedAt : momentum.phase().name(), turretActivations);
+        if (state.level() == 1) {
+            // One line per first game for tools/balance.sh.
+            LOG.info("MATCH END result={} ticks={} zombies={} humans={} infections={} cures={} turret={} turretOnline={}",
+                    state.result(), state.elapsedTicks(), zombies, humans, stats.infections(), stats.cures(),
+                    momentum.phase() == Momentum.Phase.DESTROYED ? "DESTROYED@" + turretDestroyedAt : momentum.phase().name(), turretActivations);
+            if (Config.LEVEL2_ENABLED.get() && state.qualifiesForLevel2(humans)) {
+                level2.begin();
+                sync();
+                return;
+            }
+        }
+        announcedEnd = true;
+        // One line per whole game (both levels) for tools/balance.sh LEVEL2=1.
+        LOG.info("GAME OVER level={} result={} ticks={} zombies={} humans={} infections={} cures={}",
+                state.level(), state.result(), state.elapsedTicks(), zombies, humans, stats.infections(), stats.cures());
         Component title = Component.translatable(zombiesWon ? "title.zombietakeover.zombies_win" : "title.zombietakeover.humans_win")
                 .withStyle(zombiesWon ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA, ChatFormatting.BOLD);
         Component sub = Component.translatable("title.zombietakeover.score", zombies, humans);
@@ -720,7 +750,7 @@ public class MatchManager extends SavedData {
         int mf = state.sitesTotal(LotType.MARKET) - state.sitesLeft(LotType.MARKET);
         return new MatchEndPayload(state.result().ordinal(), state.elapsedTicks(), zombies, humans,
                 stats.infections(), stats.zombiesDestroyed(), df, state.sitesTotal(LotType.DEPOT), mf, state.sitesTotal(LotType.MARKET),
-                stats.cures(), turretDestroyedAt, board());
+                stats.cures(), turretDestroyedAt, state.level(), board());
     }
 
     // ================================================================ sync
@@ -736,12 +766,15 @@ public class MatchManager extends SavedData {
         return new MatchSyncPayload(state.started(), state.ticksLeft(), zombies, humans,
                 state.sitesLeft(LotType.DEPOT), state.sitesTotal(LotType.DEPOT),
                 state.sitesLeft(LotType.MARKET), state.sitesTotal(LotType.MARKET), state.result().ordinal(),
-                stats.team(p.getUUID()).ordinal(), momentum.phase().ordinal(), turretSecondsLeft(), fallen, board());
+                stats.team(p.getUUID()).ordinal(), momentum.phase().ordinal(), turretSecondsLeft(), state.level(),
+                level2.changeoverTicksLeft(), fallen, board());
     }
 
     public void sync() {
         for (ServerPlayer p : level.players()) PacketDistributor.sendToPlayer(p, payload(p));
     }
+
+    void broadcastMessage(Component msg) { broadcast(msg); }
 
     private void broadcast(Component msg) {
         level.getServer().getPlayerList().broadcastSystemMessage(msg, false);
@@ -757,6 +790,9 @@ public class MatchManager extends SavedData {
         tag.putInt("TicksLeft", state.ticksLeft());
         tag.putInt("TotalTicks", state.totalTicks());
         tag.putString("Result", state.result().name());
+        tag.putInt("Level", state.level());
+        tag.putBoolean("EndedOnTime", state.endedOnTime());
+        level2.save(tag);
         tag.putBoolean("Populated", populated);
         tag.putInt("WaveTimer", waveTimer);
         tag.putInt("WaveCount", waveCount);
@@ -797,7 +833,9 @@ public class MatchManager extends SavedData {
             default -> MatchState.Result.NONE;
         };
         int total = tag.contains("TotalTicks") ? tag.getInt("TotalTicks") : tag.getInt("TicksLeft");
-        m.state.restore(tag.getBoolean("Started"), tag.getInt("TicksLeft"), total, result, crates);
+        m.state.restore(tag.getBoolean("Started"), tag.getInt("TicksLeft"), total, result, crates,
+                tag.contains("Level") ? tag.getInt("Level") : 1, tag.getBoolean("EndedOnTime"));
+        m.level2.load(tag);
         m.populated = tag.getBoolean("Populated");
         m.waveTimer = tag.getInt("WaveTimer");
         m.waveCount = tag.getInt("WaveCount");

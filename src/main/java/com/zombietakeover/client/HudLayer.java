@@ -31,9 +31,16 @@ public final class HudLayer {
         List<Integer> colors = new ArrayList<>();
         add(lines, colors, team == Team.NONE ? Component.translatable("hud.zombietakeover.pick_side")
                 : Component.translatable("hud.zombietakeover.you", Board.teamName(team.ordinal())), team == Team.NONE ? 0xFFFF55 : Board.teamColor(team.ordinal()));
+        if (m.level() == 2) {
+            add(lines, colors, Component.translatable("hud.zombietakeover.level2"), 0xFFAA00);
+        }
         add(lines, colors, Component.translatable("hud.zombietakeover.time", clock), secs <= 60 ? 0xFF5555 : 0xFFFFFF);
         add(lines, colors, Component.translatable("hud.zombietakeover.zombies", m.zombies()), zombiesAhead ? 0x7CDB4A : 0x88AA88);
         add(lines, colors, Component.translatable("hud.zombietakeover.people", m.humans()), zombiesAhead ? 0x88AABB : 0x5BC8F5);
+        if (m.level() == 2) {
+            add(lines, colors, Component.translatable(m.changeoverTicks() > 0 ? "hud.zombietakeover.level2_wait" : "hud.zombietakeover.level2_goal",
+                    (m.changeoverTicks() + 19) / 20), 0xFFAA00);
+        } else {
         add(lines, colors, Component.translatable("hud.zombietakeover.depots", m.depotsLeft(), m.depotsTotal()), 0xFFFF55);
         add(lines, colors, Component.translatable("hud.zombietakeover.markets", m.marketsLeft(), m.marketsTotal()), 0xFFFF55);
         var turret = ClientMatchData.turretPhase();
@@ -44,6 +51,7 @@ public final class HudLayer {
                     case DESTROYED -> 0xAA5555;
                     default -> 0xAAAAAA;
                 });
+        }
         List<BoardEntry> board = m.board();
         if (!board.isEmpty()) {
             add(lines, colors, Component.translatable("hud.zombietakeover.top"), 0xAAAAAA);

@@ -34,6 +34,7 @@ public class MatchStatsScreen extends Screen {
         g.pose().scale(2f, 2f, 1f);
         g.drawCenteredString(font, headline, width / 4, 8, zombiesWon ? Board.ZOMBIE_COLOR : Board.HUMAN_COLOR);
         g.pose().popPose();
+        if (end.level() == 2) g.drawCenteredString(font, Component.translatable("hud.zombietakeover.level2"), width / 2, 26, 0xFFAA00);
         if (mine != Team.NONE) {
             boolean won = (mine == Team.ZOMBIE) == zombiesWon;
             g.drawCenteredString(font, Component.translatable(won ? "screen.zombietakeover.stats.you_won" : "screen.zombietakeover.stats.you_lost"),
