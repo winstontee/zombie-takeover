@@ -113,5 +113,15 @@
   "message.zombietakeover.out": "You fell in Level 2. You're out; watch the rest.",
   "hud.zombietakeover.level2": "LEVEL 2",
   "hud.zombietakeover.level2_wait": "Regrouping... %ss",
-  "hud.zombietakeover.level2_goal": "Wipe out every zombie"
+  "hud.zombietakeover.level2_goal": "Wipe out every zombie",
+  "item.zombietakeover.minigun": "Minigun",
+  "item.zombietakeover.minigun.tooltip": "Hold right-click: spins up for a second, then fires a stream of bullets. One Energy Cell per four shots. Slows you while firing.",
+  "item.zombietakeover.rocket_launcher": "Rocket Launcher",
+  "item.zombietakeover.rocket_launcher.tooltip": "Fires a rocket that blasts zombies around where it lands. Leaves buildings and people unharmed. 3 Energy Cells a shot.",
+  "item.zombietakeover.rocket": "Rocket",
+  "item.zombietakeover.tesla_gun": "Tesla Gun",
+  "item.zombietakeover.tesla_gun.tooltip": "Lightning that jumps from zombie to zombie, up to five. 2 Energy Cells a shot.",
+  "item.zombietakeover.auto_shotgun": "Auto Shotgun",
+  "item.zombietakeover.auto_shotgun.tooltip": "Hold right-click for a plasma blast every few ticks. One Energy Cell a blast.",
+  "entity.zombietakeover.rocket": "Rocket"
 }

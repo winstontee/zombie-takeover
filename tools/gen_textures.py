@@ -399,6 +399,62 @@ def item_broom():
     save(img, "item", "broom.png")
 
 
+def item_minigun():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 6, 8, 10], fill=(60, 62, 70, 255))              # body
+    for y, c in ((6, (150, 155, 165, 255)), (8, (120, 125, 135, 255)), (10, (150, 155, 165, 255))):
+        d.line([(9, y), (15, y)], fill=c)                           # three barrels
+    d.rectangle([9, 5, 10, 11], fill=(90, 92, 100, 255))            # barrel clamp
+    d.ellipse([3, 10, 7, 14], fill=(64, 224, 255, 255))             # cell drum
+    d.rectangle([2, 11, 3, 13], fill=(40, 42, 48, 255))             # grip
+    save(img, "item", "minigun.png")
+
+
+def item_rocket_launcher():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([(1, 13), (13, 1)], fill=(80, 105, 60, 255), width=4)   # olive tube, aimed top-right
+    d.line([(2, 13), (13, 2)], fill=(110, 140, 80, 255), width=1)
+    d.rectangle([12, 1, 14, 3], fill=(200, 50, 40, 255))            # warhead peeking out
+    d.rectangle([5, 10, 6, 13], fill=(45, 45, 50, 255))             # grip
+    d.point([(8, 6), (9, 5)], fill=(64, 224, 255, 255))             # cell light
+    save(img, "item", "rocket_launcher.png")
+
+
+def item_rocket():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([(4, 11), (10, 5)], fill=(215, 215, 220, 255), width=3)  # body
+    d.rectangle([10, 4, 12, 6], fill=(210, 50, 40, 255))            # nose
+    d.point([(3, 12), (2, 13), (4, 13), (2, 11)], fill=(255, 170, 40, 255))  # flame
+    save(img, "item", "rocket.png")
+
+
+def item_tesla_gun():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 8, 9, 10], fill=(70, 70, 80, 255))              # body
+    d.rectangle([4, 11, 5, 14], fill=(45, 45, 50, 255))             # grip
+    for x in range(6, 12, 2):
+        d.line([(x, 5), (x, 9)], fill=(200, 120, 60, 255))          # copper coils
+    d.ellipse([10, 3, 14, 7], fill=(150, 200, 255, 255))            # orb
+    d.point([(12, 5)], fill=(255, 255, 255, 255))
+    d.point([(14, 2), (15, 4), (13, 1)], fill=(150, 220, 255, 255)) # sparks
+    save(img, "item", "tesla_gun.png")
+
+
+def item_auto_shotgun():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 6, 11, 9], fill=(50, 52, 58, 255))              # body
+    d.rectangle([11, 6, 15, 8], fill=(85, 88, 95, 255))             # wide barrel
+    d.rectangle([3, 10, 4, 13], fill=(40, 42, 48, 255))             # grip
+    d.rectangle([6, 10, 9, 12], fill=(124, 255, 58, 255))           # plasma drum
+    d.line([(3, 6), (10, 6)], fill=(124, 255, 58, 255))             # light strip
+    save(img, "item", "auto_shotgun.png")
+
+
 def main():
     skins()
     item_rifle()
@@ -430,6 +486,12 @@ def main():
     item_tomato()
     item_coconut()
     item_broom()
+    # v0.4 Level 2 art
+    item_minigun()
+    item_rocket_launcher()
+    item_rocket()
+    item_tesla_gun()
+    item_auto_shotgun()
     print("textures written")
 
 

@@ -44,6 +44,16 @@ public final class ModItems {
             () -> new com.zombietakeover.item.FlamethrowerItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final DeferredItem<com.zombietakeover.item.FreezeRayItem> FREEZE_RAY = ITEMS.register("freeze_ray",
             () -> new com.zombietakeover.item.FreezeRayItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    // Level 2 guns, from the warehouse.
+    public static final DeferredItem<com.zombietakeover.item.MinigunItem> MINIGUN = ITEMS.register("minigun",
+            () -> new com.zombietakeover.item.MinigunItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<com.zombietakeover.item.RocketLauncherItem> ROCKET_LAUNCHER = ITEMS.register("rocket_launcher",
+            () -> new com.zombietakeover.item.RocketLauncherItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<Item> ROCKET = ITEMS.register("rocket", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<com.zombietakeover.item.TeslaGunItem> TESLA_GUN = ITEMS.register("tesla_gun",
+            () -> new com.zombietakeover.item.TeslaGunItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<com.zombietakeover.item.AutoShotgunItem> AUTO_SHOTGUN = ITEMS.register("auto_shotgun",
+            () -> new com.zombietakeover.item.AutoShotgunItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
     // Junk: weak, but better than bare hands.
     public static final DeferredItem<com.zombietakeover.item.JunkItem> BASEBALL = ITEMS.register("baseball",
             () -> new com.zombietakeover.item.JunkItem(new Item.Properties().stacksTo(16), 3f, 0.6, 1.6f, false, 8));
@@ -93,6 +103,10 @@ public final class ModItems {
             event.accept(RAILGUN.get());
             event.accept(FLAMETHROWER.get());
             event.accept(FREEZE_RAY.get());
+            event.accept(MINIGUN.get());
+            event.accept(ROCKET_LAUNCHER.get());
+            event.accept(TESLA_GUN.get());
+            event.accept(AUTO_SHOTGUN.get());
             event.accept(BASEBALL.get());
             event.accept(ROCK.get());
             event.accept(TOMATO.get());

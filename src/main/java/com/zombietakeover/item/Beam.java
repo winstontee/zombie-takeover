@@ -88,6 +88,9 @@ public final class Beam {
                 net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.8f);
     }
 
+    /** Draws a coloured particle line, as a beam or an arc of lightning. */
+    public static void drawLine(ServerLevel level, Vec3 from, Vec3 to, int rgb) { draw(level, from, to, rgb); }
+
     private static void draw(ServerLevel level, Vec3 from, Vec3 to, int rgb) {
         var dust = new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), 0.8f);
         Vec3 step = to.subtract(from);

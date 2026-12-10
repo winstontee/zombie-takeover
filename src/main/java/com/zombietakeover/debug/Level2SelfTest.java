@@ -52,7 +52,10 @@ final class Level2SelfTest {
         MatchManager m = MatchManager.get(level);
         if (m == null) { check(src, false, "level2_city", "not a Zombie City world"); return 0; }
         switch (step) {
-            case 1 -> { if (!m.state().started()) m.start(); }
+            case 1 -> {
+                if (!m.state().started()) m.start();
+                gunTest(src, level, m);
+            }
             case 2 -> stepTwo(src, m);
             case 3 -> stepThree(src, level, m);
             case 4 -> stepFour(src, level, m);
@@ -61,6 +64,103 @@ final class Level2SelfTest {
         }
         LOG.info("SELFTEST_L2 STEP " + step + (failures == 0 ? " ok" : " failures=" + failures));
         return failures == 0 ? 1 : 0;
+    }
+
+    /** The four Level 2 guns on a sky platform, fired by a fake human player. */
+    private static void gunTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        int py = CityBuilder.FLOOR_Y + 60, x0 = -100, z0 = -100;
+        for (int x = x0 - 1; x <= x0 + 20; x++)
+            for (int z = z0 - 1; z <= z0 + 12; z++) level.setBlock(new BlockPos(x, py - 1, z), Blocks.GLASS.defaultBlockState(), 2);
+        var fake = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a3"), "zt_l2_gunner"));
+        m.stats().join(fake.getUUID(), "zt_l2_gunner");
+        m.stats().setTeam(fake.getUUID(), Team.HUMAN);
+        var cell = ModItems.ENERGY_CELL.get();
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        StringBuilder why = new StringBuilder();
+        boolean ok = true;
+
+        // Minigun: nothing during the 20-tick spin-up, then 5 shots by tick 29 for 2 cells.
+        fake.getInventory().clearContent();
+        fake.moveTo(x0 + 0.5, py, z0 + 1.5, -90f, 0f);
+        ZombieFollower a = still(level, x0 + 8.5, py, z0 + 1.5);
+        fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, a.getBoundingBox().getCenter());
+        var minigun = new net.minecraft.world.item.ItemStack(ModItems.MINIGUN.get());
+        fake.setItemInHand(hand, minigun);
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        minigun.use(level, fake, hand);
+        int dur = minigun.getUseDuration(fake);
+        for (int t = 0; t < 20; t++) minigun.getItem().onUseTick(level, fake, minigun, dur - t);
+        boolean quietSpinUp = a.getHealth() == a.getMaxHealth();
+        for (int t = 20; t < 30; t++) minigun.getItem().onUseTick(level, fake, minigun, dur - t);
+        fake.stopUsingItem();
+        int used = 10 - fake.getInventory().countItem(cell);
+        if (!(quietSpinUp && a.getMaxHealth() - a.getHealth() >= 12 && used == 2)) { ok = false; why.append(" minigun spinUpQuiet=" + quietSpinUp + " zombie=" + a.getHealth() + " cells=" + used); }
+        a.discard();
+
+        // Auto shotgun: held 13 ticks = blasts at 0, 6 and 12, a cell each.
+        fake.getInventory().clearContent();
+        ZombieFollower b = still(level, x0 + 6.5, py, z0 + 1.5);
+        var auto = new net.minecraft.world.item.ItemStack(ModItems.AUTO_SHOTGUN.get());
+        fake.setItemInHand(hand, auto);
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
+        auto.use(level, fake, hand);
+        dur = auto.getUseDuration(fake);
+        for (int t = 0; t < 13; t++) auto.getItem().onUseTick(level, fake, auto, dur - t);
+        fake.stopUsingItem();
+        used = 10 - fake.getInventory().countItem(cell);
+        if (!(b.isDeadOrDying() || b.getHealth() < b.getMaxHealth()) || used != 3) { ok = false; why.append(" autoShotgun zombie=" + b.getHealth() + " cells=" + used); }
+        b.discard();
+
+        // Tesla: three zombies 4 apart in a row all get zapped, for 2 cells.
+        fake.getInventory().clearContent();
+        ZombieFollower[] row = {still(level, x0 + 6.5, py, z0 + 5.5), still(level, x0 + 10.5, py, z0 + 5.5), still(level, x0 + 14.5, py, z0 + 5.5)};
+        fake.moveTo(x0 + 0.5, py, z0 + 5.5, -90f, 0f);
+        fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, row[0].getBoundingBox().getCenter());
+        var tesla = new net.minecraft.world.item.ItemStack(ModItems.TESLA_GUN.get());
+        fake.setItemInHand(hand, tesla);
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        tesla.use(level, fake, hand);
+        used = 10 - fake.getInventory().countItem(cell);
+        int zapped = 0;
+        for (ZombieFollower z : row) if (z.getHealth() < z.getMaxHealth()) zapped++;
+        if (zapped != 3 || used != 2) { ok = false; why.append(" tesla zapped=" + zapped + " cells=" + used); }
+        for (ZombieFollower z : row) z.discard();
+
+        // Rocket: 3 cells to fire; the blast hurts the zombie, not the person beside it, and breaks no blocks.
+        fake.getInventory().clearContent();
+        var launcher = new net.minecraft.world.item.ItemStack(ModItems.ROCKET_LAUNCHER.get());
+        fake.setItemInHand(hand, launcher);
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
+        fake.moveTo(x0 + 0.5, py, z0 + 9.5, -90f, 0f);
+        launcher.use(level, fake, hand);
+        used = 10 - fake.getInventory().countItem(cell);
+        level.getEntities(com.zombietakeover.registry.ModEntities.ROCKET.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+        ZombieFollower c = still(level, x0 + 10.5, py, z0 + 9.5);
+        Civilian bystander = ModEntities.CIVILIAN.get().create(level);
+        bystander.moveTo(x0 + 12.5, py, z0 + 9.5, 0, 0);
+        bystander.setNoAi(true);
+        level.addFreshEntity(bystander);
+        var at = new net.minecraft.world.phys.Vec3(x0 + 11.5, py, z0 + 9.5);
+        com.zombietakeover.entity.Rocket.explode(level, null, fake, at);
+        boolean glassIntact = level.getBlockState(new BlockPos(x0 + 11, py - 1, z0 + 9)).is(Blocks.GLASS);
+        if (used != 3 || c.getHealth() >= c.getMaxHealth() || bystander.getHealth() < bystander.getMaxHealth() || !glassIntact) {
+            ok = false;
+            why.append(" rocket cells=" + used + " zombie=" + c.getHealth() + " person=" + bystander.getHealth() + " glass=" + glassIntact);
+        }
+        c.discard();
+        bystander.discard();
+        fake.getInventory().clearContent();
+        m.stats().setTeam(fake.getUUID(), Team.NONE);
+        check(src, ok, "new_level2_guns_hit", why.toString().trim());
+    }
+
+    private static ZombieFollower still(ServerLevel level, double x, double y, double z) {
+        ZombieFollower zf = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
+        zf.moveTo(x, y, z, 0, 0);
+        zf.setNoAi(true);
+        level.addFreshEntity(zf);
+        return zf;
     }
 
     private static void stepTwo(CommandSourceStack src, MatchManager m) {

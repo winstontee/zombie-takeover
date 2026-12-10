@@ -30,6 +30,9 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.ThrownPineapple>> PINEAPPLE = ENTITIES.register("pineapple",
             () -> EntityType.Builder.<com.zombietakeover.entity.ThrownPineapple>of(com.zombietakeover.entity.ThrownPineapple::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(6).updateInterval(5).build("pineapple"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.Rocket>> ROCKET = ENTITIES.register("rocket",
+            () -> EntityType.Builder.<com.zombietakeover.entity.Rocket>of(com.zombietakeover.entity.Rocket::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(1).build("rocket"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.FeralCat>> FERAL_CAT = ENTITIES.register("feral_cat",
             () -> EntityType.Builder.of(com.zombietakeover.entity.FeralCat::new, MobCategory.CREATURE).sized(0.6f, 0.7f).clientTrackingRange(8).build("feral_cat"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.zombietakeover.entity.AntidoteTurret>> ANTIDOTE_TURRET = ENTITIES.register("antidote_turret",

@@ -42,7 +42,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
 
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(Civilian.class, EntityDataSerializers.INT);
 
-    public enum Weapon { NONE, MELEE, RIFLE, BOW, PINEAPPLE, LASER, SMG, SHOTGUN, RAILGUN, FLAME, FREEZE, JUNK }
+    public enum Weapon { NONE, MELEE, RIFLE, BOW, PINEAPPLE, LASER, SMG, SHOTGUN, RAILGUN, FLAME, FREEZE, JUNK, MINIGUN, ROCKET, TESLA, AUTO_SHOTGUN }
 
     private int ammo;
     private int lootChance = -1;
@@ -93,6 +93,10 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
     // ------------------------------------------------------------------ weapons
 
     public static Weapon kindOf(ItemStack stack) {
+        if (stack.is(ModItems.MINIGUN.get())) return Weapon.MINIGUN;
+        if (stack.is(ModItems.ROCKET_LAUNCHER.get())) return Weapon.ROCKET;
+        if (stack.is(ModItems.TESLA_GUN.get())) return Weapon.TESLA;
+        if (stack.is(ModItems.AUTO_SHOTGUN.get())) return Weapon.AUTO_SHOTGUN;
         if (stack.is(ModItems.LASER_GUN.get())) return Weapon.LASER;
         if (stack.is(ModItems.PULSE_SMG.get())) return Weapon.SMG;
         if (stack.is(ModItems.PLASMA_SHOTGUN.get())) return Weapon.SHOTGUN;
@@ -121,7 +125,8 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
 
     /** The futuristic guns all run on energy cells. */
     public static boolean usesCells(Weapon w) {
-        return w == Weapon.LASER || w == Weapon.SMG || w == Weapon.SHOTGUN || w == Weapon.RAILGUN || w == Weapon.FLAME || w == Weapon.FREEZE;
+        return w == Weapon.LASER || w == Weapon.SMG || w == Weapon.SHOTGUN || w == Weapon.RAILGUN || w == Weapon.FLAME || w == Weapon.FREEZE
+                || w == Weapon.MINIGUN || w == Weapon.ROCKET || w == Weapon.TESLA || w == Weapon.AUTO_SHOTGUN;
     }
 
     /** Thrown from the stack in hand, so the stack is the ammo. */
@@ -160,6 +165,10 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
      */
     public static int scoreOf(ItemStack s, boolean hasAmmo) {
         return switch (kindOf(s)) {
+            case MINIGUN -> hasAmmo ? 72 : 0;
+            case ROCKET -> hasAmmo ? 70 : 0;
+            case TESLA -> hasAmmo ? 68 : 0;
+            case AUTO_SHOTGUN -> hasAmmo ? 66 : 0;
             case RAILGUN -> hasAmmo ? 65 : 0;
             case LASER -> hasAmmo ? 60 : 0;
             case SHOTGUN -> hasAmmo ? 58 : 0;
@@ -300,6 +309,29 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
                 }
                 level().playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.NEUTRAL, 0.7f, 2.0f);
                 if (ammo <= 0) outOfAmmo();
+            }
+            case MINIGUN -> {
+                // A burst of four bullets for one cell.
+                var aim = target.getBoundingBox().getCenter().subtract(getEyePosition());
+                for (int i = 0; i < 4; i++) com.zombietakeover.item.MinigunItem.shoot((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(), aim);
+                if (--ammo <= 0) outOfAmmo();
+            }
+            case ROCKET -> {
+                com.zombietakeover.item.RocketLauncherItem.launch((net.minecraft.server.level.ServerLevel) level(), this,
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                ammo -= com.zombietakeover.item.GunMath.ROCKET_CELLS;
+                if (ammo <= 0) outOfAmmo();
+            }
+            case TESLA -> {
+                com.zombietakeover.item.TeslaGunItem.zap((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                ammo -= com.zombietakeover.item.GunMath.TESLA_CELLS;
+                if (ammo <= 0) outOfAmmo();
+            }
+            case AUTO_SHOTGUN -> {
+                com.zombietakeover.item.PlasmaShotgunItem.blast((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                if (--ammo <= 0) outOfAmmo();
             }
             case SHOTGUN -> {
                 com.zombietakeover.item.PlasmaShotgunItem.blast((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),

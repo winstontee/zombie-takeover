@@ -130,7 +130,7 @@ public class LootChestGoal extends Goal {
         boolean ammo = switch (Civilian.kindOf(s)) {
             case RIFLE -> box.countItem(ModItems.BULLET.get()) > 0;
             case BOW -> box.countItem(Items.ARROW) > 0;
-            case LASER, SMG, SHOTGUN, RAILGUN, FLAME, FREEZE -> box.countItem(ModItems.ENERGY_CELL.get()) > 0;
+            case LASER, SMG, SHOTGUN, RAILGUN, FLAME, FREEZE, MINIGUN, ROCKET, TESLA, AUTO_SHOTGUN -> box.countItem(ModItems.ENERGY_CELL.get()) > 0;
             default -> true;
         };
         return Civilian.scoreOf(s, ammo);
