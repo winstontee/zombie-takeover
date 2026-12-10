@@ -39,6 +39,15 @@ import org.jetbrains.annotations.Nullable;
 public final class Level2 {
     /** The "city has fallen" screen; the Level 2 clock starts after it. */
     public static final int CHANGEOVER_TICKS = 200;
+    /** With no human player left, survivors still underground arm up and come out after this long. */
+    public static final int AI_RELEASE_TICKS = 2 * 60 * 20;
+    /** A follower this close to a leader on the other level (surface vs underground) is moved beside them. */
+    public static final double FOLLOW_ACROSS = 32.0;
+    public static final net.minecraft.resources.ResourceLocation SPEED_ID = com.zombietakeover.ZombieTakeover.id("level2_speed");
+    public static final net.minecraft.resources.ResourceLocation RANGE_ID = com.zombietakeover.ZombieTakeover.id("level2_range");
+    private static final String FED = "zombietakeover_fed";
+    private static final String PANG = "zombietakeover_pang";
+    private static final String ARMED = "zombietakeover_l2_armed";
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     private final MatchManager match;
@@ -218,6 +227,126 @@ public final class Level2 {
         }
         if (picked.isEmpty()) picked.add(all.get(0));
         return picked;
+    }
+
+    // ------------------------------------------------------------------ during Level 2
+
+    /** Once a second during Level 2: hungry zombies, survivors following, arming and the AI release. */
+    void tick() {
+        ServerLevel level = match.level();
+        long now = level.getGameTime();
+        if (now % 20 != 0) return;
+        for (ZombieFollower z : level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive)) hunger(z, now);
+        for (ServerPlayer p : level.players()) {
+            if (MatchManager.isZombiePlayer(p)) modifier(p, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, SPEED_ID, 0.3);
+        }
+        boolean anyHumanPlayer = false;
+        for (ServerPlayer p : level.players()) anyHumanPlayer |= MatchManager.isHumanPlayer(p);
+        boolean release = !anyHumanPlayer && match.state().elapsedTicks() >= AI_RELEASE_TICKS;
+        int[] w = underground().warehouseCentre();
+        List<Mob> people = new ArrayList<>();
+        people.addAll(level.getEntities(ModEntities.GUARD.get(), Mob::isAlive));
+        people.addAll(level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive));
+        Random rng = new Random(now);
+        for (Mob m : people) {
+            boolean below = underground(m.getY());
+            if (below && Math.abs(m.getX() - w[0]) <= 16 && Math.abs(m.getZ() - w[2]) <= 16) armFromWarehouse(m);
+            if (release && below) {
+                armFromWarehouse(m);
+                List<int[]> exits = underground().exits();
+                int[] e = exits.get(rng.nextInt(exits.size()));
+                m.getNavigation().stop();
+                m.moveTo(e[0] + 0.5, com.zombietakeover.world.CityBuilder.FLOOR_Y, e[2] + 0.5, rng.nextFloat() * 360f, 0);
+                continue;
+            }
+            if (m instanceof net.minecraft.world.entity.PathfinderMob pm) {
+                net.minecraft.world.entity.player.Player leader = com.zombietakeover.entity.ai.FollowLeaderGoal.leaderFor(pm, FOLLOW_ACROSS);
+                if (leader != null && underground(leader.getY()) != below) besideLeader(m, leader, rng);
+            }
+        }
+    }
+
+    static boolean underground(double y) {
+        return y < com.zombietakeover.world.CityBuilder.FLOOR_Y - 3;
+    }
+
+    /** Followers can't climb the ladders: when their leader goes up or down, they're brought along. */
+    private void besideLeader(Mob m, net.minecraft.world.entity.player.Player leader, Random rng) {
+        ServerLevel level = match.level();
+        BlockPos base = leader.blockPosition();
+        for (int tries = 0; tries < 12; tries++) {
+            BlockPos p = base.offset(rng.nextInt(5) - 2, 0, rng.nextInt(5) - 2);
+            if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && level.getBlockState(p.below()).isSolid()) {
+                m.getNavigation().stop();
+                m.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, m.getYRot(), 0);
+                return;
+            }
+        }
+        m.getNavigation().stop();
+        m.moveTo(leader.getX(), leader.getY(), leader.getZ(), m.getYRot(), 0);
+    }
+
+    /** Once per survivor: the best gun from the warehouse, a stack of cells and a set of armour. */
+    void armFromWarehouse(Mob m) {
+        CompoundTag data = m.getPersistentData();
+        if (data.getBoolean(ARMED)) return;
+        data.putBoolean(ARMED, true);
+        if (m instanceof Civilian c) {
+            c.arm(Level2Weapons.forSurvivor(Math.floorMod(m.getUUID().hashCode(), 4)).get(0).copy(), 64);
+            c.tryWear(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            c.tryWear(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            c.tryWear(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS));
+            c.tryWear(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_BOOTS));
+        } else {
+            for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                    net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                    net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+                if (!m.getItemBySlot(slot).isEmpty()) continue;
+                net.minecraft.world.item.Item piece = switch (slot) {
+                    case HEAD -> net.minecraft.world.item.Items.IRON_HELMET;
+                    case CHEST -> net.minecraft.world.item.Items.IRON_CHESTPLATE;
+                    case LEGS -> net.minecraft.world.item.Items.IRON_LEGGINGS;
+                    default -> net.minecraft.world.item.Items.IRON_BOOTS;
+                };
+                m.setItemSlot(slot, new net.minecraft.world.item.ItemStack(piece));
+            }
+        }
+    }
+
+    public static boolean armedFromWarehouse(Mob m) { return m.getPersistentData().getBoolean(ARMED); }
+
+    /** Faster, keener-nosed and starving: a pang every 15 s without a meal, down to the hunger floor. */
+    private void hunger(ZombieFollower z, long now) {
+        modifier(z, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, SPEED_ID, 0.3);
+        modifier(z, net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE, RANGE_ID, 0.5);
+        CompoundTag data = z.getPersistentData();
+        if (!data.contains(FED)) data.putLong(FED, now);
+        long last = Math.max(data.getLong(FED), data.getLong(PANG));
+        if (Hunger.due(now - last)) {
+            data.putLong(PANG, now);
+            float h = Hunger.drained(z.getHealth());
+            if (h < z.getHealth()) z.setHealth(h);
+        }
+    }
+
+    /** A zombie that infects someone has eaten: the hunger clock starts again. */
+    void feed(ZombieFollower z) {
+        CompoundTag data = z.getPersistentData();
+        data.putLong(FED, match.level().getGameTime());
+        data.remove(PANG);
+    }
+
+    public static boolean hungry(ZombieFollower z) {
+        var s = z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        return s != null && s.getModifier(SPEED_ID) != null;
+    }
+
+    private static void modifier(net.minecraft.world.entity.LivingEntity e, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attr,
+                                 net.minecraft.resources.ResourceLocation id, double amount) {
+        var inst = e.getAttribute(attr);
+        if (inst == null || inst.getModifier(id) != null) return;
+        inst.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, amount,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     /** A zombie player died in Level 2: they're out for the rest of the game. */

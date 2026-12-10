@@ -205,7 +205,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
      * selftest's looter) always fights.
      */
     public boolean fighter() {
-        return lootChance > 0 || Fighters.isFighter(getUUID(), Config.CIVILIAN_FIGHTER_PERCENT.get());
+        return lootChance > 0 || Fighters.isFighter(getUUID(), Config.CIVILIAN_FIGHTER_PERCENT.get()) || com.zombietakeover.match.MatchManager.isLevel2(level());
     }
 
     /** For the selftest: make this civilian go looting at once. */
@@ -247,6 +247,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
             @Override public boolean canUse() { return ranged() && super.canUse(); }
             @Override public boolean canContinueToUse() { return ranged() && !scared() && super.canContinueToUse(); }
         });
+        goalSelector.addGoal(4, new com.zombietakeover.entity.ai.FollowLeaderGoal(this, 1.15));
         goalSelector.addGoal(4, new LootChestGoal(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));

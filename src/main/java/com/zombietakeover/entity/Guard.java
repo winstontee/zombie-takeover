@@ -54,6 +54,7 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
             @Override public boolean canUse() { return ammo() <= 0 && super.canUse(); }
             @Override public boolean canContinueToUse() { return ammo() <= 0 && super.canContinueToUse(); }
         });
+        goalSelector.addGoal(4, new com.zombietakeover.entity.ai.FollowLeaderGoal(this, 1.1));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));

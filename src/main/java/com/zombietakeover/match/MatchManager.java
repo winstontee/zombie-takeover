@@ -135,6 +135,12 @@ public class MatchManager extends SavedData {
         return m.stats.team(p.getUUID());
     }
 
+    /** A Level 2 game is running (including its change-over). */
+    public static boolean isLevel2(@Nullable Level level) {
+        MatchManager m = get(level);
+        return m != null && m.state.started() && !m.state.finished() && m.state.level() == 2;
+    }
+
     public static boolean isZombiePlayer(Player p) { return runningTeam(p) == Team.ZOMBIE; }
 
     public static boolean isHumanPlayer(Player p) { return runningTeam(p) == Team.HUMAN; }
@@ -300,6 +306,7 @@ public class MatchManager extends SavedData {
         if (state.level() == 2) {
             // The clock waits while the city falls and everyone is moved underground.
             if (level2.changingOver()) { level2.tickChangeover(); return; }
+            level2.tick();
             if (state.tick(zombies, humans, ticksSinceLoad > COUNT_GRACE_TICKS) != MatchState.Result.NONE) end();
             return;
         }
@@ -467,6 +474,8 @@ public class MatchManager extends SavedData {
         AttributeInstance h = p.getAttribute(Attributes.MAX_HEALTH), a = p.getAttribute(Attributes.ATTACK_DAMAGE);
         if (h != null) h.removeModifier(HEALTH_ID);
         if (a != null) a.removeModifier(ATTACK_ID);
+        AttributeInstance s = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (s != null) s.removeModifier(Level2.SPEED_ID);
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
     }
 
@@ -587,7 +596,11 @@ public class MatchManager extends SavedData {
         Entity killer = source.getEntity();
         boolean byZombie = killer instanceof LivingEntity lk && Sides.isZombie(lk);
         if ((victim instanceof Civilian || victim instanceof Guard) && byZombie) {
-            ZombieFollower.rise(level, victim);
+            ZombieFollower risen = ZombieFollower.rise(level, victim);
+            if (state.level() == 2) {
+                if (killer instanceof ZombieFollower z) level2.feed(z);
+                level2.feed(risen);
+            }
             stats.countInfection();
             recordInfection();
             level.playSound(null, victim.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.8f, 1.0f);
@@ -613,6 +626,7 @@ public class MatchManager extends SavedData {
         if (killerId != null && stats.team(killerId).isEnemyOf(team)) stats.addKill(killerId);
 
         if (team == Team.HUMAN && killer instanceof LivingEntity lk && Sides.isZombie(lk)) {
+            if (state.level() == 2 && killer instanceof ZombieFollower z) level2.feed(z);
             stats.infect(p.getUUID());
             stats.countInfection();
             recordInfection();
