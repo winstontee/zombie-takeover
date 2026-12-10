@@ -28,8 +28,9 @@ public final class CityLayout {
     static final int GATE_MIN = -ROAD / 2;
     /** The plaza block spans [-PLAZA, PLAZA). */
     static final int PLAZA = 23;
-    /** Min Chebyshev distance between supply-site centres. */
+    /** Min Chebyshev distance between supply-site centres (relaxed only when the sites can't all fit). */
     static final int MIN_SITE_SPACING = 40;
+    static final int STRICT_ATTEMPTS = 50;
 
     private static final Tile[] TILES = Tile.values();
 
@@ -50,8 +51,10 @@ public final class CityLayout {
     }
 
     public static CityLayout generate(long seed, int markets, int depots) {
+        // Strict first; then, for settings asking for more supply sites than fit 40 apart, let spacing and the
+        // house count give way rather than fail to make a city at all.
         for (int attempt = 0; attempt < 100; attempt++) {
-            CityLayout l = new Gen(seed + attempt, markets, depots).build();
+            CityLayout l = new Gen(seed + attempt, markets, depots, attempt >= STRICT_ATTEMPTS).build();
             if (l != null) return l;
         }
         throw new IllegalStateException("no city fits " + markets + " markets and " + depots + " depots");
@@ -175,6 +178,7 @@ public final class CityLayout {
 
         final Random rng;
         final int markets, depots;
+        final boolean relaxed;
         final byte[] t = new byte[SIZE * SIZE];
         final short[] lotOf = new short[SIZE * SIZE];
         /** Placed lots: {minX, minZ, facing ordinal}. */
@@ -187,7 +191,8 @@ public final class CityLayout {
         /** Every straight stretch of street: {alongX 1/0, a0, a1, lateral min}. */
         final List<int[]> stretches = new ArrayList<>();
 
-        Gen(long seed, int markets, int depots) {
+        Gen(long seed, int markets, int depots, boolean relaxed) {
+            this.relaxed = relaxed;
             this.rng = new Random(seed);
             this.markets = markets;
             this.depots = depots;
@@ -224,7 +229,8 @@ public final class CityLayout {
             LotType[] types = assignTypes();
             if (types == null) return null;
             leftovers();
-            if (!connected() || deadEnds.size() < 3 || turns < 10) return null;
+            if (!connected()) return null;
+            if (!relaxed && (deadEnds.size() < 3 || turns < 10)) return null;
 
             List<Lot> lots = new ArrayList<>(placed.size());
             for (int i = 0; i < placed.size(); i++) {
@@ -499,21 +505,29 @@ public final class CityLayout {
                 if (i < 4) types[i] = LotType.PLAZA; else free.add(i);
             }
             Collections.shuffle(free, rng);
-            List<Integer> sites = new ArrayList<>();
-            if (!pick(free, sites, depots, 60) && !pick(free, sites, depots - sites.size(), 0)) return null;
-            for (int i : sites) types[i] = LotType.DEPOT;
-            int before = sites.size();
-            if (!pick(free, sites, markets, 0)) return null;
-            for (int i = before; i < sites.size(); i++) types[sites.get(i)] = LotType.MARKET;
+            List<Integer> sites = null;
+            for (int spacing = MIN_SITE_SPACING; sites == null && spacing >= 0; spacing -= 10) {
+                sites = pickSites(free, spacing);
+                if (!relaxed) break;
+            }
+            if (sites == null) return null;
+            for (int k = 0; k < sites.size(); k++) types[sites.get(k)] = k < depots ? LotType.DEPOT : LotType.MARKET;
             free.removeAll(sites);
             int posts = Math.max(4, free.size() / 8);
-            if (free.size() - posts < 30) return null;
+            if (free.size() - posts < (relaxed ? 4 : 30)) return null;
             for (int k = 0; k < free.size(); k++) types[free.get(k)] = k < posts ? LotType.GUARD_POST : LotType.HOUSE;
             return types;
         }
 
+        /** Depots first (out toward the wall if they fit there), then markets, all `spacing` apart; null if they don't fit. */
+        List<Integer> pickSites(List<Integer> free, int spacing) {
+            List<Integer> sites = new ArrayList<>();
+            if (!pick(free, sites, depots, 60, spacing) && !pick(free, sites, depots - sites.size(), 0, spacing)) return null;
+            return pick(free, sites, markets, 0, spacing) ? sites : null;
+        }
+
         /** Add up to n lots from the shuffled list that sit at least `out` from the centre and apart from all sites. */
-        boolean pick(List<Integer> shuffled, List<Integer> sites, int n, int out) {
+        boolean pick(List<Integer> shuffled, List<Integer> sites, int n, int out, int spacing) {
             int added = 0;
             for (int i : shuffled) {
                 if (added == n) break;
@@ -524,7 +538,7 @@ public final class CityLayout {
                 boolean ok = true;
                 for (int j : sites) {
                     int[] q = placed.get(j);
-                    if (Math.max(Math.abs(cx - q[0] - LOT / 2), Math.abs(cz - q[1] - LOT / 2)) < MIN_SITE_SPACING) { ok = false; break; }
+                    if (Math.max(Math.abs(cx - q[0] - LOT / 2), Math.abs(cz - q[1] - LOT / 2)) < spacing) { ok = false; break; }
                 }
                 if (ok) { sites.add(i); added++; }
             }
