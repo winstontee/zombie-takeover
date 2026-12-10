@@ -61,7 +61,8 @@ public final class SelfTestCommand {
                 .then(Commands.literal("selftest_ai").executes(c -> selftestAi(c.getSource())))
                 .then(Commands.literal("status").executes(c -> status(c.getSource())))
                 .then(Commands.literal("sim").executes(c -> sim(c.getSource())))
-                .then(Commands.literal("start").executes(c -> start(c.getSource()))));
+                .then(Commands.literal("start").executes(c -> start(c.getSource())))
+                .then(Commands.literal("build_underground").executes(c -> buildUnderground(c.getSource()))));
     }
 
     private static int failures;
@@ -618,6 +619,18 @@ public final class SelfTestCommand {
         why.append(" lot").append(l.index()).append(" ").append(java.util.Arrays.toString(from)).append("->").append(java.util.Arrays.toString(to))
                 .append(path == null ? "=null" : "=ends@" + path.getEndNode().asBlockPos().subtract(Furnisher.at(l, new int[]{0, 0, 0})).toShortString());
         return false;
+    }
+
+    /** Debug: carve the Level 2 underground now and log how long it took. */
+    private static int buildUnderground(CommandSourceStack src) {
+        MatchManager m = MatchManager.get(src.getLevel());
+        if (m == null) { src.sendFailure(Component.literal("Not a Zombie City world")); return 0; }
+        long t = System.nanoTime();
+        com.zombietakeover.city.Underground u = com.zombietakeover.city.Underground.plan(m.layout(), src.getLevel().getSeed());
+        long planMs = (System.nanoTime() - t) / 1_000_000L;
+        long ms = com.zombietakeover.world.UndergroundBuilder.build(src.getLevel(), u, 20);
+        LOG.info("UNDERGROUND cells={} plan_ms={} build_ms={}", u.cells().size(), planMs, ms);
+        return 1;
     }
 
     private static int start(CommandSourceStack src) {
