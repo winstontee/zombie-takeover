@@ -1,6 +1,6 @@
 # Winding-street city: design
 
-Status: draft, waiting for approval.
+Status: **scrapped** after play-testing the 0.4.0 build. Kept from it: rotated buildings (lot facing) and the deeper ground. The streets, sidewalks, alleys and yards were cut.
 
 ## Why
 

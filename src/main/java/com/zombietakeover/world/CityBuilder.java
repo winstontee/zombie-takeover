@@ -3,7 +3,6 @@ package com.zombietakeover.world;
 import com.zombietakeover.city.CityLayout;
 import com.zombietakeover.city.HousePlan;
 import com.zombietakeover.city.Lot;
-import com.zombietakeover.city.Tile;
 import com.zombietakeover.registry.ModBlocks;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -45,7 +44,7 @@ public final class CityBuilder {
         if (lot == null) {
             // The antidote gun stands on a smooth stone pad at the crossing between the four plaza lots.
             if (dy == -1 && Math.abs(x) <= 1 && Math.abs(z) <= 1) return Blocks.SMOOTH_STONE.defaultBlockState();
-            return street(layout.tileAt(x, z), x, dy, z);
+            return road(dy);
         }
         int[] local = lot.toLocal(x, z);
         int lx = local[0], lz = local[1];
@@ -67,18 +66,8 @@ public final class CityBuilder {
         return state == null ? null : LotRotation.rotate(lot, state);
     }
 
-    /** Open ground between the buildings: paved by kind, yards left as grass with the odd bush. */
-    private static BlockState street(Tile tile, int x, int dy, int z) {
-        if (tile == Tile.YARD) {
-            return dy == 0 && Math.floorMod(x * 31 + z * 17 + (x * z) % 7, 23) == 0
-                    ? Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true) : null;
-        }
-        if (dy != -1) return null;
-        return switch (tile) {
-            case SIDEWALK -> Blocks.SMOOTH_STONE.defaultBlockState();
-            case ALLEY -> Blocks.POLISHED_ANDESITE.defaultBlockState();
-            default -> Blocks.GRAY_CONCRETE.defaultBlockState();
-        };
+    private static BlockState road(int dy) {
+        return dy == -1 ? Blocks.GRAY_CONCRETE.defaultBlockState() : null;
     }
 
     private static BlockState house(Lot lot, int lx, int dy, int lz) {
