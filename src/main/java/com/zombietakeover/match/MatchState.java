@@ -84,6 +84,9 @@ public final class MatchState {
         return left - 1 == 0;
     }
 
+    /** Crates still standing at a market or depot. */
+    public int cratesLeft(int lotIndex) { return cratesLeft.getOrDefault(lotIndex, 0); }
+
     public boolean hasFallen(int lotIndex) {
         return cratesLeft.getOrDefault(lotIndex, 1) == 0;
     }

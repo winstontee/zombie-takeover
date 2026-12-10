@@ -7,7 +7,7 @@ public final class Config {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
     /** Bumped whenever the shipped balance changes; older files get their balance settings reset once. */
-    public static final int BALANCE_VERSION = 2;
+    public static final int BALANCE_VERSION = 3;
     public static final ModConfigSpec.IntValue CONFIG_VERSION = B
             .comment("Balance version of this file. Don't edit: when the mod's balance changes, the balance settings",
                     "(starting zombies, zombie speed, civilians arming, antidote gun, guard damage) are reset to the new",
@@ -23,11 +23,15 @@ public final class Config {
     public static final ModConfigSpec.IntValue STARTING_ZOMBIES = B
             .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 20, 0, 200);
     public static final ModConfigSpec.DoubleValue LASER_DAMAGE = B
-            .comment("Damage per Laser Gun shot.").defineInRange("laserDamage", 8.0, 0.0, 100.0);
+            .comment("Damage per Laser Gun shot.").defineInRange("laserDamage", 12.0, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue PULSE_DAMAGE = B
-            .comment("Damage per Pulse SMG shot (it fires about 6 a second).").defineInRange("pulseDamage", 2.0, 0.0, 100.0);
+            .comment("Damage per Pulse SMG shot (it fires about 6 a second).").defineInRange("pulseDamage", 3.0, 0.0, 100.0);
+    public static final ModConfigSpec.IntValue ZOMBIE_WRECKER_PERCENT = B
+            .comment("Percent of zombie mobs that go for market and depot crates before people.").defineInRange("zombieWreckerPercent", 25, 0, 100);
+    public static final ModConfigSpec.IntValue CRATE_HITS = B
+            .comment("Hits it takes to smash a food or ammo crate, for zombie players and zombie mobs.").defineInRange("crateHits", 6, 1, 100);
     public static final ModConfigSpec.DoubleValue PLAYER_RIFLE_DAMAGE = B
-            .comment("Damage per rifle shot fired by a human player.").defineInRange("playerRifleDamage", 6.0, 0.0, 100.0);
+            .comment("Damage per rifle shot fired by a human player.").defineInRange("playerRifleDamage", 9.0, 0.0, 100.0);
     public static final ModConfigSpec.IntValue SPAWN_MIN_PLAYER_DISTANCE = B
             .comment("Players spawn at least this many blocks from every other player, when there's room.").defineInRange("spawnMinPlayerDistance", 40, 0, 200);
     public static final ModConfigSpec.IntValue CIVILIAN_LOOT_CHANCE = B
@@ -68,7 +72,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue GUARD_EVERY_N_WAVES = B
             .comment("A guard joins every Nth wave.").defineInRange("guardEveryNWaves", 3, 1, 100);
     public static final ModConfigSpec.DoubleValue GUARD_DAMAGE = B
-            .comment("Damage per rifle shot.").defineInRange("guardDamage", 2.0, 0.0, 100.0);
+            .comment("Damage per rifle shot.").defineInRange("guardDamage", 3.0, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue PLAYER_MAX_HEALTH = B
             .comment("Zombie player's max health (vanilla player is 20).").defineInRange("playerMaxHealth", 40.0, 1.0, 1024.0);
     public static final ModConfigSpec.DoubleValue PLAYER_ATTACK_BONUS = B
@@ -83,6 +87,7 @@ public final class Config {
     /** The settings the balance pass tunes; reset together when BALANCE_VERSION goes up. */
     private static java.util.List<ModConfigSpec.ConfigValue<?>> balanceSettings() {
         return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY, LASER_DAMAGE, PULSE_DAMAGE,
+                PLAYER_RIFLE_DAMAGE, ZOMBIE_WRECKER_PERCENT, CRATE_HITS,
                 TURRET_INFECTIONS_TRIGGER, TURRET_WINDOW_SECONDS, TURRET_ONLINE_SECONDS, TURRET_COOLDOWN_SECONDS,
                 TURRET_HEALTH, TURRET_RANGE, GUARD_DAMAGE);
     }

@@ -43,4 +43,17 @@ class FightersTest {
             if (Fighters.isFighter(id, 30)) assertTrue(Fighters.isFighter(id, 60), id.toString());
         }
     }
+
+    @Test
+    void saltedPicksAreIndependentOfFighters() {
+        // A zombie's wrecker pick must not just repeat the fighter pick for the same UUID.
+        int both = 0, picked = 0;
+        for (UUID id : ids(2000)) {
+            boolean p = Fighters.picked(id, 50, Fighters.WRECKER_SALT);
+            if (p) picked++;
+            if (p && Fighters.isFighter(id, 50)) both++;
+        }
+        assertTrue(picked >= 880 && picked <= 1120, "picked at 50%: " + picked);
+        assertTrue(both >= 380 && both <= 620, "picked by both: " + both + " (independent would be about 500)");
+    }
 }

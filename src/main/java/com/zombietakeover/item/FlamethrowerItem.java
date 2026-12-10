@@ -32,6 +32,7 @@ public class FlamethrowerItem extends Item {
     private static final double CONE = Math.cos(Math.toRadians(25));
     public static final int TICKS_PER_CELL = 4;
     public static final int BURN_SECONDS = 5;
+    public static final float HIT_DAMAGE = 2f;
 
     public FlamethrowerItem(Properties props) { super(props); }
 
@@ -71,7 +72,7 @@ public class FlamethrowerItem extends Item {
             var wall = level.clip(new ClipContext(from, l.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
             if (wall.getType() != HitResult.Type.MISS) continue;
             l.igniteForSeconds(BURN_SECONDS);
-            Beam.hurt(level, shooter, l, 1f);
+            Beam.hurt(level, shooter, l, HIT_DAMAGE);
         }
         for (int i = 0; i < 6; i++) {
             double d = 0.6 + level.random.nextDouble() * RANGE;

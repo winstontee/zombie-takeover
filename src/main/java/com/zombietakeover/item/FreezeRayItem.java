@@ -22,6 +22,7 @@ import java.util.List;
 public class FreezeRayItem extends Item {
     public static final double RANGE = 32;
     public static final int FREEZE_TICKS = 100;
+    public static final float DAMAGE = 2f;
     public static final int COOLDOWN_TICKS = 15;
     public static final int COLOR = 0x9FE8FF;
     /** Slowness this strong means frozen: nothing else in the game gives it. */
@@ -45,7 +46,7 @@ public class FreezeRayItem extends Item {
 
     /** Fires the ray; returns the enemy frozen, if any. */
     public static LivingEntity zap(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 dir) {
-        LivingEntity hit = Beam.fire(level, shooter, from, dir, RANGE, 1f, COLOR);
+        LivingEntity hit = Beam.fire(level, shooter, from, dir, RANGE, DAMAGE, COLOR);
         if (hit != null) freeze(hit);
         level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.6f, 1.6f);
         return hit;

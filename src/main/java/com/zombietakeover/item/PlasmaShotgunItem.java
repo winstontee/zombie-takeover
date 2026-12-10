@@ -23,7 +23,7 @@ public class PlasmaShotgunItem extends Item {
     public static final double RANGE = 14;
     public static final int CELLS = 2;
     public static final int COOLDOWN_TICKS = 25;
-    public static final float PELLET_DAMAGE = 2.5f;
+    public static final float PELLET_DAMAGE = 4f;
     public static final int COLOR = 0x7CFF3A;
     /** Pellet directions: degrees left/right of the aim, and a little up or down. */
     private static final float[] YAW = {-12, -7, -2, 2, 7, 12};

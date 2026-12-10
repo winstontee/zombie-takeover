@@ -18,7 +18,7 @@ public final class ModBlocks {
             () -> new SupplyCrateBlock(LotType.DEPOT, crate(MapColor.COLOR_GREEN)));
 
     private static BlockBehaviour.Properties crate(MapColor color) {
-        return BlockBehaviour.Properties.of().mapColor(color).strength(2.5f, 1200f).sound(SoundType.WOOD).noLootTable();
+        return BlockBehaviour.Properties.of().mapColor(color).strength(1.0f, 1200f).sound(SoundType.WOOD).noLootTable();
     }
 
     private ModBlocks() {}

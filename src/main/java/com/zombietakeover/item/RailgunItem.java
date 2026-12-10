@@ -23,7 +23,7 @@ public class RailgunItem extends Item {
     public static final int CELLS = 4;
     public static final int CHARGE_TICKS = 20;
     public static final int COOLDOWN_TICKS = 30;
-    public static final float DAMAGE = 14f;
+    public static final float DAMAGE = 21f;
     public static final int COLOR = 0xB060FF;
 
     public RailgunItem(Properties props) { super(props); }

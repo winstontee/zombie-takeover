@@ -624,8 +624,34 @@ public class MatchManager extends SavedData {
         z.discard();
     }
 
+    private final java.util.Map<BlockPos, Integer> crateHits = new java.util.HashMap<>();
+
+    /**
+     * One hit on a market or depot crate, by a zombie player or a zombie mob. The configured number of hits smashes
+     * it. Returns true if this hit smashed it.
+     */
+    public boolean hitCrate(BlockPos pos, net.minecraft.world.entity.Entity breaker) {
+        if (!(level.getBlockState(pos).getBlock() instanceof com.zombietakeover.block.SupplyCrateBlock)) {
+            crateHits.remove(pos);
+            return false;
+        }
+        int needed = Config.CRATE_HITS.get();
+        int hits = crateHits.merge(pos.immutable(), 1, Integer::sum);
+        level.playSound(null, pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.BLOCKS, 0.6f, 1.0f);
+        if (hits < needed) {
+            level.destroyBlockProgress(breaker.getId(), pos, Math.min(9, hits * 10 / needed));
+            return false;
+        }
+        crateHits.remove(pos);
+        level.destroyBlockProgress(breaker.getId(), pos, -1);
+        level.destroyBlock(pos, false, breaker);
+        onCrateBroken(pos);
+        return true;
+    }
+
     /** Called when a crate in a market or depot is broken. */
     public void onCrateBroken(BlockPos pos) {
+        crateHits.remove(pos);
         Lot lot = layout.lotAt(pos.getX(), pos.getZ());
         if (lot == null || !lot.isSupplySite()) return;
         if (state.onCrateBroken(lot.index())) {

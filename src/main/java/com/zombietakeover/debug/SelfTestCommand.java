@@ -43,7 +43,9 @@ import java.util.UUID;
 @EventBusSubscriber(modid = ZombieTakeover.MODID)
 public final class SelfTestCommand {
     private static final Logger LOG = LogUtils.getLogger();
-    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer, arenaHealer, arenaLaserTarget, arenaGunner, arenaFlamer, arenaFlameTarget;
+    private static UUID arenaGuard, arenaTarget, arenaVictim, arenaBiter, arenaCatTarget, arenaFightTarget, arenaStray, arenaWidow, arenaLooter, arenaDarted, arenaArmed, arenaGatherer, arenaHealer, arenaLaserTarget, arenaGunner, arenaFlamer, arenaFlameTarget, arenaWrecker;
+    private static BlockPos wreckCrate;
+    private static int wreckLot, wreckCratesBefore;
     private static BlockPos gearChest;
     private static int curesBeforeDart;
     private static double[] herdCentre;
@@ -103,6 +105,8 @@ public final class SelfTestCommand {
         check(src, shot.getHealth() < shot.getMaxHealth() && bystander.getHealth() == bystander.getMaxHealth() && cellsLeft == 4,
                 "laser_hits_zombie_through_people", "zombie " + shot.getHealth() + "/" + shot.getMaxHealth() + ", person "
                         + bystander.getHealth() + "/" + bystander.getMaxHealth() + ", cells left " + cellsLeft);
+        check(src, shot.getMaxHealth() - shot.getHealth() >= 12f, "laser_hits_harder",
+                "one laser shot took " + (shot.getMaxHealth() - shot.getHealth()) + " health (want at least 12)");
         bystander.discard();
         shot.discard();
 
@@ -203,6 +207,7 @@ public final class SelfTestCommand {
         long fanHit = fan.stream().filter(hurt).count();
         int fanCells = 10 - fake.getInventory().countItem(cell);
         check(src, fanHit == 3 && fanCells == 2, "shotgun_spreads", fanHit + " of 3 zombies hit, " + fanCells + " cells used");
+        float fanMiddle = fan.get(1).getMaxHealth() - fan.get(1).getHealth();
         fan.forEach(ZombieFollower::discard);
 
         // Railgun: a quick tap does nothing; a full charge pierces a whole line of zombies for four cells.
@@ -245,6 +250,7 @@ public final class SelfTestCommand {
         int flameCells = 10 - fake.getInventory().countItem(cell);
         check(src, torched.isOnFire() && flameCells >= 1 && flameCells <= 5, "flamethrower_ignites",
                 "zombie on fire=" + torched.isOnFire() + ", " + flameCells + " cells used in 10 ticks");
+        float torchedLoss = torched.getMaxHealth() - torched.getHealth();
         torched.discard();
 
         // Freeze ray: the zombie can't move, and while frozen its bite does nothing.
@@ -259,6 +265,9 @@ public final class SelfTestCommand {
         check(src, com.zombietakeover.item.FreezeRayItem.isFrozen(iced) && slow != null && slow.getAmplifier() >= 9
                         && fake.getInventory().countItem(cell) == 9, "freeze_ray_freezes",
                 "slowness=" + slow + ", cells left " + fake.getInventory().countItem(cell));
+        float icedLoss = iced.getMaxHealth() - iced.getHealth();
+        check(src, fanMiddle >= 8f && torchedLoss >= 2f && icedLoss >= 2f, "new_guns_hit_harder",
+                "shotgun centre zombie lost " + fanMiddle + " (want 8+), flamethrower " + torchedLoss + " (want 2+), freeze ray " + icedLoss + " (want 2+)");
         Civilian bitten = spawnStill(level, ModEntities.CIVILIAN.get().create(level), x0 + 13.5, py, z0 + 12.5);
         iced.doHurtTarget(bitten);
         check(src, bitten.getHealth() == bitten.getMaxHealth(), "frozen_zombie_cant_bite",
@@ -350,6 +359,53 @@ public final class SelfTestCommand {
                 com.zombietakeover.registry.ModItems.BROOM.get()))
             if (homes.getOrDefault(it, 0) < 5) junkMissing.append(it).append("=").append(homes.getOrDefault(it, 0)).append(" ");
         check(src, junkMissing.isEmpty(), "junk_in_house_loot", "under 5 in 400 house rolls: " + junkMissing);
+    }
+
+    /**
+     * A wrecker zombie a few steps from a market crate, with nobody nearby: by selftest_ai it should have smashed
+     * the crate, and the market should count one crate fewer.
+     */
+    private static void wreckerSetup(ServerLevel level, MatchManager m) {
+        Lot market = m.layout().lots().stream().filter(l -> l.type() == LotType.MARKET).findFirst().orElseThrow();
+        int[] c = m.layout().crates(market).get(0);
+        wreckCrate = new BlockPos(c[0], CityBuilder.FLOOR_Y, c[1]);
+        wreckLot = market.index();
+        wreckCratesBefore = m.state().cratesLeft(wreckLot);
+        var near = new net.minecraft.world.phys.AABB(wreckCrate).inflate(10);
+        level.getEntitiesOfClass(Mob.class, near, e -> !(e instanceof ZombieFollower)).forEach(Mob::discard);
+        ZombieFollower wrecker = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
+        for (int i = 0; i < 1000 && !wrecker.isWrecker(); i++) wrecker.setUUID(UUID.randomUUID());
+        wrecker.moveTo(c[0] + 0.5, CityBuilder.FLOOR_Y, c[1] - 3.5, 0, 0);
+        wrecker.setInvulnerable(true);
+        level.addFreshEntity(wrecker);
+        arenaWrecker = wrecker.getUUID();
+    }
+
+    /** A zombie player breaks a crate with exactly six punches, and holding the button breaks one about as fast. */
+    private static void crateHitsTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        Lot market = m.layout().lots().stream().filter(l -> l.type() == LotType.MARKET).skip(1).findFirst().orElseThrow();
+        int[] c = m.layout().crates(market).get(0);
+        BlockPos pos = new BlockPos(c[0], CityBuilder.FLOOR_Y, c[1]);
+        int before = m.state().cratesLeft(market.index());
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-00000000c4a7"), "zt_selftest_punch");
+        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
+        m.stats().join(fake.getUUID(), "zt_selftest_punch");
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.ZOMBIE);
+        fake.moveTo(c[0] + 0.5, CityBuilder.FLOOR_Y, c[1] - 1.5, 0, 0);
+        boolean standingAfterFive = true;
+        for (int i = 1; i <= 6; i++) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(
+                    fake, pos, net.minecraft.core.Direction.NORTH,
+                    net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START));
+            if (i == 5) standingAfterFive = level.getBlockState(pos).getBlock() instanceof com.zombietakeover.block.SupplyCrateBlock;
+        }
+        boolean gone = !(level.getBlockState(pos).getBlock() instanceof com.zombietakeover.block.SupplyCrateBlock);
+        int after = m.state().cratesLeft(market.index());
+        check(src, standingAfterFive && gone && after == before - 1, "crate_breaks_in_six_hits",
+                "standing after 5 punches=" + standingAfterFive + ", gone after 6=" + gone + ", market crates " + before + " -> " + after);
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
+        float hardness = com.zombietakeover.registry.ModBlocks.AMMO_CRATE.get().defaultBlockState().getDestroySpeed(level, pos);
+        check(src, hardness <= 1.0f, "crate_breaks_quickly_by_holding", "crate hardness " + hardness + " (want 1.0 or less)");
     }
 
     /** Fighters get the configured health, others 16; a hurt civilian with no zombie near slowly recovers. */
@@ -480,7 +536,7 @@ public final class SelfTestCommand {
         var gun = spawnStill(level, ModEntities.ANTIDOTE_TURRET.get().create(level), x0 + 0.5, py, z0 + 1.5);
         ZombieFollower darted = spawnStill(level, ModEntities.ZOMBIE_FOLLOWER.get().create(level), x0 + 7.5, py, z0 + 1.5);
         arenaDarted = darted.getUUID();
-        curesBeforeDart = m.stats().cures();
+        curesBeforeDart = m.stats().cures(); // the dart zombie below, plus the zombie player cured by a dart
         gun.fireAt(darted);
         gun.discard();
 
@@ -490,9 +546,8 @@ public final class SelfTestCommand {
         m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.ZOMBIE);
         fake.removeAllEffects();
         AntidoteDart.hitZombie(level, gun, fake);
-        boolean slowed = fake.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
-        check(src, m.stats().team(fake.getUUID()) == com.zombietakeover.match.Team.ZOMBIE && slowed, "dart_spares_player_team",
-                "team=" + m.stats().team(fake.getUUID()) + " slowed=" + slowed);
+        check(src, m.stats().team(fake.getUUID()) == com.zombietakeover.match.Team.HUMAN, "dart_cures_player",
+                "a zombie player hit by an antidote dart is on team " + m.stats().team(fake.getUUID()));
         m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
     }
 
@@ -814,6 +869,8 @@ public final class SelfTestCommand {
         toughnessTest(src, level);
         gunTest(src, level, m);
         arsenalTest(src, level, m);
+        wreckerSetup(level, m);
+        crateHitsTest(src, level, m);
         herdTest(src, level);
         antidoteTest(src, level, m);
         turretTest(src, level, m);
@@ -861,6 +918,13 @@ public final class SelfTestCommand {
                 "civilian_uses_flamethrower", "zombie near a flamethrower civilian " + (flameTarget instanceof ZombieFollower ft ? ft.getHealth() + "/" + ft.getMaxHealth() : "gone")
                         + "; civilian " + (level.getEntity(arenaFlamer) instanceof Civilian fc ? fc.blockPosition().toShortString() + " weapon=" + fc.weapon()
                         + " target=" + fc.getTarget() + " goals=" + fc.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList() : "gone"));
+        MatchManager wm = MatchManager.get(level);
+        boolean crateGone = wreckCrate != null && !(level.getBlockState(wreckCrate).getBlock() instanceof com.zombietakeover.block.SupplyCrateBlock);
+        int cratesNow = wm == null ? -1 : wm.state().cratesLeft(wreckLot);
+        // Other wreckers may join in, so at least one crate fewer.
+        check(src, crateGone && cratesNow >= 0 && cratesNow <= wreckCratesBefore - 1, "zombie_smashes_crate",
+                "crate at " + (wreckCrate == null ? "?" : wreckCrate.toShortString()) + " gone=" + crateGone + ", market crates " + wreckCratesBefore + " -> " + cratesNow
+                        + "; wrecker " + (level.getEntity(arenaWrecker) instanceof ZombieFollower w ? w.blockPosition().toShortString() + " target=" + w.getTarget() : "gone"));
         var healer = level.getEntity(arenaHealer);
         check(src, healer instanceof Civilian h && h.isAlive() && h.getHealth() > 4f, "civilian_recovers",
                 "hurt civilian at " + (healer instanceof Civilian h ? h.getHealth() : "(gone)") + " health, started at 4");
@@ -899,7 +963,7 @@ public final class SelfTestCommand {
         var dartedNow = level.getEntity(arenaDarted);
         boolean personThere = !level.getEntitiesOfClass(Civilian.class,
                 new net.minecraft.world.phys.AABB(40 + 7.5, CityBuilder.FLOOR_Y + 60, 40 + 1.5, 40 + 7.5, CityBuilder.FLOOR_Y + 60, 40 + 1.5).inflate(1.5)).isEmpty();
-        check(src, tm != null && dartedNow == null && personThere && tm.stats().cures() == curesBeforeDart + 1, "dart_cures_zombie",
+        check(src, tm != null && dartedNow == null && personThere && tm.stats().cures() == curesBeforeDart + 2, "dart_cures_zombie",
                 "zombie still there=" + (dartedNow != null) + " civilian there=" + personThere
                         + " cures " + curesBeforeDart + "->" + (tm == null ? "?" : tm.stats().cures()));
         if (tm != null) smashTurret(src, level, tm);

@@ -20,9 +20,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * Fired by the antidote turret. A zombie mob it hits turns back into a civilian (a cure); a zombie player only takes
- * damage and slowness, since a player gives up their side only by drinking an antidote. Flies straight and passes
- * through people and the turret.
+ * Fired by the antidote turret. A zombie mob it hits turns back into a civilian, and a zombie player it hits is cured
+ * back to the human side (just like drinking an antidote). Flies straight and passes through people and the turret.
  */
 public class AntidoteDart extends ThrowableItemProjectile {
     public static final float PLAYER_DAMAGE = 4f;
@@ -78,7 +77,12 @@ public class AntidoteDart extends ThrowableItemProjectile {
             }
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, hit.getX(), hit.getY() + 1, hit.getZ(), 12, 0.3, 0.5, 0.3, 0.05);
             level.playSound(null, hit.getX(), hit.getY(), hit.getZ(), SoundEvents.ZOMBIE_VILLAGER_CURE, SoundSource.HOSTILE, 0.7f, 1.2f);
+        } else if (hit instanceof net.minecraft.server.level.ServerPlayer sp && Sides.isZombie(sp)
+                && MatchManager.get(level) instanceof MatchManager m && m.cure(sp)) {
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, sp.getX(), sp.getY() + 1, sp.getZ(), 12, 0.3, 0.5, 0.3, 0.05);
+            level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ZOMBIE_VILLAGER_CURE, SoundSource.PLAYERS, 0.7f, 1.2f);
         } else if (hit instanceof Player p && Sides.isZombie(p)) {
+            // Outside a running match: just a sting.
             Entity owner = dart instanceof ThrowableItemProjectile t ? t.getOwner() : null;
             p.hurt(level.damageSources().thrown(dart, owner), PLAYER_DAMAGE);
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1));

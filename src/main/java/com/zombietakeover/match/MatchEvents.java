@@ -99,7 +99,14 @@ public final class MatchEvents {
         Player p = event.getEntity();
         if (!protectedFrom(p)) return;
         boolean crate = event.getLevel().getBlockState(event.getPos()).getBlock() instanceof SupplyCrateBlock;
-        if (crate && MatchManager.isZombiePlayer(p)) return;
+        if (crate && MatchManager.isZombiePlayer(p)) {
+            // Each punch counts: a few clicks smash it (holding the button breaks it too).
+            if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && event.getLevel() instanceof ServerLevel sl) {
+                MatchManager m = MatchManager.get(sl);
+                if (m != null && m.hitCrate(event.getPos(), p)) event.setCanceled(true);
+            }
+            return;
+        }
         event.setCanceled(true);
     }
 

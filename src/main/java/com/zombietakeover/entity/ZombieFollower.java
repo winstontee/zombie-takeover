@@ -26,6 +26,11 @@ import org.jetbrains.annotations.Nullable;
 public class ZombieFollower extends PathfinderMob {
     static final double ALERT_RADIUS = 16.0;
     static final double TURRET_SMASH_RANGE = 12.0;
+
+    /** Wreckers go for market and depot crates first and only fight people who get right up close. */
+    public boolean isWrecker() {
+        return Fighters.picked(getUUID(), com.zombietakeover.Config.ZOMBIE_WRECKER_PERCENT.get(), Fighters.WRECKER_SALT);
+    }
     private boolean alerted;
 
     public ZombieFollower(EntityType<? extends ZombieFollower> type, Level level) {
@@ -49,6 +54,7 @@ public class ZombieFollower extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new com.zombietakeover.entity.ai.SmashCrateGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25, false));
         goalSelector.addGoal(4, new HerdGoal(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.9, 0.05f));
