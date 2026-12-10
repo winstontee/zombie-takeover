@@ -6,7 +6,7 @@
 - **Buildings face their street**, in any direction: houses, markets, depots and guard posts are turned to front the nearest sidewalk.
 - **Fewer, more spread-out buildings:** about 45 lots instead of 64, so around 30 houses instead of about 47. Civilian numbers are unchanged; they just share fewer homes.
 - **The ground is deeper:** the street level is 20 blocks higher, leaving room underground for Level 2's sewers and bunker. Make a new Zombie City world; old worlds keep the old city.
-- BALANCE_LINE
+- Balance check on the new city (10 AI-only matches, defaults): zombies won 3 of 10, down from 6 of 10 on the grid. If the humans have it too easy for you, raise `startingZombies`.
 
 ## 0.3.6 — zombies wreck supplies, harder-hitting guns
 - **Zombies smash markets and depots.** About a quarter of the zombie mobs are *wreckers*: they head for the nearest food or ammo crate and smash it. They only turn to fight a person who comes within 4 blocks. Set the share with `zombieWreckerPercent` (25).
