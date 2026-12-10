@@ -10,6 +10,11 @@ import java.util.Random;
  * Pure function of (seed, markets, depots) so world generation and match logic agree.
  */
 public final class CityLayout {
+    /**
+     * First air layer above the ground: the street level. Bedrock -64, stone -63..-40 (room for sewers and a
+     * bunker), dirt -39..-38, grass -37.
+     */
+    public static final int FLOOR_Y = -36;
     public static final int GRID = 8;
     public static final int LOT = 20;
     public static final int ROAD = 6;

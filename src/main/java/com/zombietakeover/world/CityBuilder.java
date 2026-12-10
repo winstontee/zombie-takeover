@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * Returns null to leave the flat-world block (grass, or air above it) alone.
  */
 public final class CityBuilder {
-    /** First air layer above default flat ground (bedrock -64, dirt -63..-62, grass -61). */
-    public static final int FLOOR_Y = -60;
+    /** First air layer above the ground (see the world preset's layers). */
+    public static final int FLOOR_Y = CityLayout.FLOOR_Y;
     public static final int MAX_HEIGHT = 12;
     public static final int WALL_HEIGHT = 8;
 
