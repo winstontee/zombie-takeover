@@ -675,6 +675,26 @@ public final class SelfTestCommand {
             }
         }
         check(src, total > 0 && missing == smashed, "crates_generated", missing + " of " + total + " crates missing, " + smashed + " smashed by zombies");
+        // v0.4 streets: every road, sidewalk, alley and yard column is surfaced to match its tile.
+        int sampled = 0, wrongSurface = 0;
+        String firstWrong = "";
+        for (int sx = -m.layout().half(); sx < m.layout().half(); sx += 7) {
+            for (int sz = -m.layout().half(); sz < m.layout().half(); sz += 5) {
+                com.zombietakeover.city.Tile tile = m.layout().tileAt(sx, sz);
+                if (tile == com.zombietakeover.city.Tile.LOT || (Math.abs(sx) <= 1 && Math.abs(sz) <= 1)) continue;
+                net.minecraft.world.level.block.Block want = switch (tile) {
+                    case ROAD -> Blocks.GRAY_CONCRETE;
+                    case SIDEWALK -> Blocks.SMOOTH_STONE;
+                    case ALLEY -> Blocks.POLISHED_ANDESITE;
+                    default -> Blocks.GRASS_BLOCK;
+                };
+                sampled++;
+                if (!level.getBlockState(new BlockPos(sx, CityBuilder.FLOOR_Y - 1, sz)).is(want)) {
+                    if (wrongSurface++ == 0) firstWrong = " e.g. " + tile + " at " + sx + "," + sz + " is " + level.getBlockState(new BlockPos(sx, CityBuilder.FLOOR_Y - 1, sz));
+                }
+            }
+        }
+        check(src, sampled >= 200 && wrongSurface == 0, "streets_painted", wrongSurface + " of " + sampled + " street columns wrongly surfaced" + firstWrong);
         // v0.3 houses: furniture, stairs, chests, residents.
         List<BlockPos> containers = Furnisher.chestPositions(m.layout());
         // Civilians (and zombie players) empty chests from the moment the match begins, so only check each container
@@ -705,7 +725,8 @@ public final class SelfTestCommand {
             if (l.type() != LotType.HOUSE) continue;
             int[] c = HousePlan.roofLadder();
             for (int dy = 0; dy <= HousePlan.roof(l); dy++) {
-                BlockPos lp = new BlockPos(l.minX() + c[0], CityBuilder.FLOOR_Y + dy, l.minZ() + c[1]);
+                int[] w = l.toWorld(c[0], c[1]);
+                BlockPos lp = new BlockPos(w[0], CityBuilder.FLOOR_Y + dy, w[1]);
                 var st = level.getBlockState(lp);
                 if (!st.is(Blocks.LADDER) || !st.canSurvive(level, lp)) {
                     noLadder++;

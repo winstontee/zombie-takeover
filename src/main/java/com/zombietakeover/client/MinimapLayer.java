@@ -2,6 +2,7 @@ package com.zombietakeover.client;
 
 import com.zombietakeover.city.CityLayout;
 import com.zombietakeover.city.Lot;
+import com.zombietakeover.city.Tile;
 import com.zombietakeover.entity.Civilian;
 import com.zombietakeover.entity.Guard;
 import com.zombietakeover.entity.ZombieFollower;
@@ -13,6 +14,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Top-right schematic map of the whole city, with you, other players and nearby people and zombies. */
 public final class MinimapLayer {
@@ -37,6 +41,7 @@ public final class MinimapLayer {
         g.fill(x0, y0, x0 + SIZE, y0 + SIZE, 0xFF5A5F66);                 // walls
         g.fill(px(x0, -city.half(), min, s), px(y0, -city.half(), min, s),
                 px(x0, city.half(), min, s), px(y0, city.half(), min, s), 0xFF3A3D42); // roads
+        for (int[] run : yardRuns(city, min, s)) g.fill(x0 + run[0], y0 + run[1], x0 + run[2], y0 + run[1] + 1, 0xFF3E5A34);
 
         for (Lot lot : city.lots()) {
             boolean fallen = lot.isSupplySite() && m.fallenLots().contains(lot.index());
@@ -97,6 +102,26 @@ public final class MinimapLayer {
         }
         g.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFF000000);
         g.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFFFFFF55);
+    }
+
+    private static CityLayout runsFor;
+    private static List<int[]> runs = List.of();
+
+    /** Rows of map pixels {x0, y, x1} whose centre column is a yard; worked out once per city. */
+    private static List<int[]> yardRuns(CityLayout city, int min, double s) {
+        if (runsFor == city) return runs;
+        List<int[]> out = new ArrayList<>();
+        for (int py = 0; py < SIZE; py++) {
+            int z = (int) Math.floor(min + (py + 0.5) / s), start = -1;
+            for (int pxi = 0; pxi <= SIZE; pxi++) {
+                boolean yard = pxi < SIZE && city.tileAt((int) Math.floor(min + (pxi + 0.5) / s), z) == Tile.YARD;
+                if (yard && start < 0) start = pxi;
+                if (!yard && start >= 0) { out.add(new int[]{start, py, pxi}); start = -1; }
+            }
+        }
+        runsFor = city;
+        runs = out;
+        return out;
     }
 
     private static int px(int origin, double world, int min, double s) {
