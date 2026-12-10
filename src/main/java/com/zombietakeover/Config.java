@@ -21,7 +21,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue STARTING_GUARDS = B
             .comment("Guards spawned when a match starts.").defineInRange("startingGuards", 20, 0, 500);
     public static final ModConfigSpec.IntValue STARTING_ZOMBIES = B
-            .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 20, 0, 200);
+            .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 30, 0, 200);
     public static final ModConfigSpec.DoubleValue LASER_DAMAGE = B
             .comment("Damage per Laser Gun shot.").defineInRange("laserDamage", 12.0, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue PULSE_DAMAGE = B

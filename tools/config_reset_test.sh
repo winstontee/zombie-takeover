@@ -11,7 +11,7 @@ VER=$(grep -o 'BALANCE_VERSION = [0-9]*' src/main/java/com/zombietakeover/Config
 mkdir -p run-server/config
 printf 'timerMinutes = 20\nwaveSize = 9\nstartingZombies = 5\ncivilianLootChance = 7\n' > "$CFG"
 KEEP_CONFIG=1 tools/run_server.sh --fresh "zombietakeover status" >/dev/null
-[[ "$(val startingZombies)" == 20 ]] || fail "old file: startingZombies=$(val startingZombies), expected the default 20"
+[[ "$(val startingZombies)" == 30 ]] || fail "old file: startingZombies=$(val startingZombies), expected the default 30"
 [[ "$(val civilianLootChance)" == 20 ]] || fail "old file: civilianLootChance=$(val civilianLootChance), expected the default 20"
 [[ "$(val timerMinutes)" == 15 ]] || fail "old file: timerMinutes=$(val timerMinutes), expected the new 15-minute default"
 [[ "$(val waveSize)" == 9 ]] || fail "old file: waveSize=$(val waveSize), a non-balance setting must be kept"

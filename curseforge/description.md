@@ -104,7 +104,7 @@ When an update changes the game's balance, the balance settings in this file (st
 
 ## Balance
 
-Version 0.3.1 starts 20 zombies, makes only about half the civilians willing to fight, and shortens the antidote gun's firing time. In AI-only test matches (no players) zombies won about 7 in 10, mostly by close margins.
+Matches last 15 minutes and start with 30 zombies. About half the civilians are willing to fight, and a quarter of the zombies go after supply crates. In AI-only test matches (no players) zombies won about 6 in 10.
 
 AI-only matches are only a stand-in for real play. If one side wins too often for your group, the settings with the most effect are `turretOnlineSeconds` and `turretCooldownSeconds` (how long the antidote gun fires and rests), `startingZombies` and `civilianFighterPercent`.
 
