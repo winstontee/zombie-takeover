@@ -700,6 +700,9 @@ public class MatchManager extends SavedData {
         return true;
     }
 
+    /** Selftest: forget any hits a crate has taken. */
+    public void resetCrateHitsForTest(BlockPos pos) { crateHits.remove(pos); }
+
     /** Called when a crate in a market or depot is broken. */
     public void onCrateBroken(BlockPos pos) {
         crateHits.remove(pos);

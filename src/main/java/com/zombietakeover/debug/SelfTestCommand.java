@@ -389,6 +389,9 @@ public final class SelfTestCommand {
         Lot market = m.layout().lots().stream().filter(l -> l.type() == LotType.MARKET).skip(1).findFirst().orElseThrow();
         int[] c = m.layout().crates(market).get(0);
         BlockPos pos = new BlockPos(c[0], CityBuilder.FLOOR_Y, c[1]);
+        // Wrecker zombies may already have hit this crate: clear them away and start the count from zero.
+        level.getEntitiesOfClass(ZombieFollower.class, new net.minecraft.world.phys.AABB(pos).inflate(16)).forEach(ZombieFollower::discard);
+        m.resetCrateHitsForTest(pos);
         int before = m.state().cratesLeft(market.index());
         var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-00000000c4a7"), "zt_selftest_punch");
         var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
