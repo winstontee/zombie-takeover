@@ -15,7 +15,7 @@ public final class Config {
             .defineInRange("configVersion", 0, 0, Integer.MAX_VALUE);
 
     public static final ModConfigSpec.IntValue TIMER_MINUTES = B
-            .comment("Match length in minutes.").defineInRange("timerMinutes", 20, 1, 240);
+            .comment("Match length in minutes (the first game).").defineInRange("timerMinutes", 15, 1, 240);
     public static final ModConfigSpec.IntValue STARTING_CIVILIANS = B
             .comment("Civilians spawned when a match starts.").defineInRange("startingCivilians", 120, 0, 1000);
     public static final ModConfigSpec.IntValue STARTING_GUARDS = B
@@ -84,9 +84,9 @@ public final class Config {
 
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
-    /** The settings the balance pass tunes; reset together when BALANCE_VERSION goes up. */
+    /** The settings the balance pass tunes, and the match length; reset together when BALANCE_VERSION goes up. */
     private static java.util.List<ModConfigSpec.ConfigValue<?>> balanceSettings() {
-        return java.util.List.of(STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY, LASER_DAMAGE, PULSE_DAMAGE,
+        return java.util.List.of(TIMER_MINUTES, STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY, LASER_DAMAGE, PULSE_DAMAGE,
                 PLAYER_RIFLE_DAMAGE, ZOMBIE_WRECKER_PERCENT, CRATE_HITS,
                 TURRET_INFECTIONS_TRIGGER, TURRET_WINDOW_SECONDS, TURRET_ONLINE_SECONDS, TURRET_COOLDOWN_SECONDS,
                 TURRET_HEALTH, TURRET_RANGE, GUARD_DAMAGE);

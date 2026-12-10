@@ -6,7 +6,7 @@
 
 1. **Create World → World Type → Zombie City.**
 2. Pick a side: **Zombie** or **Human**. Your choice is final for the match.
-3. The clock starts (20 minutes by default).
+3. The clock starts (15 minutes by default).
 4. **Zombies win** if they outnumber the living when time runs out, or if every human is gone.
 5. **Humans win** if the living are still ahead at the end, or if every zombie is destroyed.
 

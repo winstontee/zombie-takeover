@@ -5,7 +5,8 @@
 - **Crates break in 6 hits** (was about 15 swings). Each punch from a zombie player counts, and holding the button breaks one about as fast. Set it with `crateHits`.
 - **Guns hit harder**, about 1.5 times as hard: laser 12, pulse SMG 3, player rifle 9, guard rifle 3, plasma shotgun 4 per pellet, railgun 21, flamethrower 2 plus the burning, freeze ray 2.
 - **The antidote gun cures zombie players** too: a dart turns you back into a human, just like drinking an antidote.
-- Balance settings reset to the new defaults once more (balance version 3).
+- **Matches last 15 minutes** (were 20).
+- Balance settings and the match length reset to the new defaults once more (balance version 3). Other settings are kept.
 
 ## 0.3.5 — more guns, and junk to throw
 - **Plasma Shotgun**: right-click for a close-range fan of six plasma pellets that can catch a few zombies at once. 2 Energy Cells a shot.
