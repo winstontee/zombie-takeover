@@ -129,6 +129,9 @@ final class Level2SelfTest {
         long nearLeader = people(level).stream().filter(p -> !below(p) && p.distanceTo(leader) < 4).count();
         check(src, moved > 0 && nearLeader == moved, "followers_follow", moved + " moved, " + nearLeader + " now beside the leader on the surface");
         m.stats().setTeam(leader.getUUID(), Team.NONE);
+        // Back down they go, so step 4 can watch the AI release bring them up armed.
+        int[] spawn = u.bunkerSpawn();
+        for (Mob p : people(level)) if (!below(p)) p.moveTo(spawn[0] + 0.5, spawn[1], spawn[2] + 0.5, 0, 0);
 
         var zp = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a2"), "zt_l2_zombie"));
         m.stats().join(zp.getUUID(), "zt_l2_zombie");
