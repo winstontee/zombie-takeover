@@ -7,7 +7,7 @@ public final class Config {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
     /** Bumped whenever the shipped balance changes; older files get their balance settings reset once. */
-    public static final int BALANCE_VERSION = 3;
+    public static final int BALANCE_VERSION = 4;
     public static final ModConfigSpec.IntValue CONFIG_VERSION = B
             .comment("Balance version of this file. Don't edit: when the mod's balance changes, the balance settings",
                     "(starting zombies, zombie speed, civilians arming, antidote gun, guard damage) are reset to the new",
@@ -27,11 +27,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue LEVEL2_MINUTES = B
             .comment("Level 2 length in minutes. If any zombie is left when it runs out, the zombies win.").defineInRange("level2Minutes", 15, 1, 240);
     public static final ModConfigSpec.IntValue STARTING_CIVILIANS = B
-            .comment("Civilians spawned when a match starts.").defineInRange("startingCivilians", 120, 0, 1000);
+            .comment("Civilians spawned when a match starts.").defineInRange("startingCivilians", 90, 0, 1000);
     public static final ModConfigSpec.IntValue STARTING_GUARDS = B
-            .comment("Guards spawned when a match starts.").defineInRange("startingGuards", 20, 0, 500);
+            .comment("Guards spawned when a match starts.").defineInRange("startingGuards", 14, 0, 500);
     public static final ModConfigSpec.IntValue STARTING_ZOMBIES = B
-            .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 30, 0, 200);
+            .comment("Roaming zombies at the city gates when a match starts.").defineInRange("startingZombies", 50, 0, 200);
     public static final ModConfigSpec.DoubleValue LASER_DAMAGE = B
             .comment("Damage per Laser Gun shot.").defineInRange("laserDamage", 12.0, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue PULSE_DAMAGE = B
@@ -78,7 +78,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue WAVE_INTERVAL_SECONDS = B
             .comment("Seconds between reinforcement waves while a food market stands.").defineInRange("waveIntervalSeconds", 60, 10, 3600);
     public static final ModConfigSpec.IntValue WAVE_SIZE = B
-            .comment("Civilians per wave with every market standing (scaled down as markets fall).").defineInRange("waveSize", 4, 0, 100);
+            .comment("Civilians per wave with every market standing (scaled down as markets fall).").defineInRange("waveSize", 2, 0, 100);
     public static final ModConfigSpec.IntValue GUARD_EVERY_N_WAVES = B
             .comment("A guard joins every Nth wave.").defineInRange("guardEveryNWaves", 3, 1, 100);
     public static final ModConfigSpec.DoubleValue GUARD_DAMAGE = B
@@ -96,7 +96,7 @@ public final class Config {
 
     /** The settings the balance pass tunes, and the match length; reset together when BALANCE_VERSION goes up. */
     private static java.util.List<ModConfigSpec.ConfigValue<?>> balanceSettings() {
-        return java.util.List.of(TIMER_MINUTES, STARTING_ZOMBIES, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY, LASER_DAMAGE, PULSE_DAMAGE,
+        return java.util.List.of(TIMER_MINUTES, STARTING_CIVILIANS, STARTING_GUARDS, STARTING_ZOMBIES, WAVE_SIZE, ZOMBIE_SPEED, CIVILIAN_LOOT_CHANCE, CIVILIAN_FIGHTER_PERCENT, FIGHTER_HEALTH, CIVILIAN_RECOVER_SECONDS, ANTIDOTES_PER_CITY, LASER_DAMAGE, PULSE_DAMAGE,
                 PLAYER_RIFLE_DAMAGE, ZOMBIE_WRECKER_PERCENT, CRATE_HITS,
                 TURRET_INFECTIONS_TRIGGER, TURRET_WINDOW_SECONDS, TURRET_ONLINE_SECONDS, TURRET_COOLDOWN_SECONDS,
                 TURRET_HEALTH, TURRET_RANGE, GUARD_DAMAGE);

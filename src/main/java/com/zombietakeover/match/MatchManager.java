@@ -798,7 +798,8 @@ public class MatchManager extends SavedData {
                 state.sitesLeft(LotType.DEPOT), state.sitesTotal(LotType.DEPOT),
                 state.sitesLeft(LotType.MARKET), state.sitesTotal(LotType.MARKET), state.result().ordinal(),
                 stats.team(p.getUUID()).ordinal(), momentum.phase().ordinal(), turretSecondsLeft(), state.level(),
-                level2.changeoverTicksLeft(), fallen, board());
+                level2.changeoverTicksLeft(), state.level() == 2 ? level2.underground().warehouseCentre()[0] : 0,
+                state.level() == 2 ? level2.underground().warehouseCentre()[2] : 0, fallen, board());
     }
 
     public void sync() {

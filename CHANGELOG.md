@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 — A fairer first game, and a way to the warehouse
+- **The first game starts more even.** 90 civilians and 14 guards against 50 zombies (was 120 and 20 against 30), and refugee waves bring 2 people a minute instead of 4. Before, humans usually ended about 100 to 40 ahead, so Level 2 rarely started. In 8 AI-only test games zombies won 7, every one on time with people left, so each went on to Level 2. A human player with guns pulls that back toward the humans.
+- **Your HUD points to the warehouse in Level 2:** "Warehouse: 140 blocks north-east", updated as you move.
+- Starting civilians, starting guards and wave size now count as balance settings, so an older config file gets the new numbers once.
+
 ## 0.4.0 — Level 2: take the city back
 - **Level 2.** If the zombies win because time runs out while people are still alive, the game goes on. "The city has fallen", and the survivors retreat underground.
   - Every human player and up to 20 people go to a **secret bunker** under a house, reached by a trapdoor in its floor.

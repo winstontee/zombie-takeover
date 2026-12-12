@@ -207,6 +207,11 @@ final class Level2SelfTest {
         }
         check(src, filled >= 5 && cells > 0, "warehouse_stocked", filled + " chests with items, " + cells + " energy cells");
 
+        var sync = m.payload(net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level));
+        int[] w = u.warehouseCentre();
+        check(src, sync.warehouseX() == w[0] && sync.warehouseZ() == w[2] && (w[0] != 0 || w[2] != 0), "warehouse_on_hud",
+                "HUD gets " + sync.warehouseX() + "," + sync.warehouseZ() + ", warehouse at " + w[0] + "," + w[2]);
+
         List<Mob> people = people(level);
         long under = people.stream().filter(Level2SelfTest::below).count();
         var lot = u.bunkerLot();

@@ -15,7 +15,7 @@
 
 When the city falls on time, the survivors retreat underground:
 - Every human player and up to 20 of the people still alive gather in a **secret bunker** under a house. A trapdoor in that house's floor is the way in.
-- **Sewers** run under every street, with manholes at the crossings. Across the city is a **warehouse** full of weapons, armour, healing potions and food, with stairs up to the street.
+- **Sewers** run under every street, with manholes at the crossings. Across the city is a **warehouse** full of weapons, armour, healing potions and food, with stairs up to the street. Your HUD shows how far it is and which way.
 - About 40 zombies are left in the city, and they're **starving**: faster, keener-nosed, and slowly weakening unless they infect someone.
 - Survivors follow the nearest human player. With no human players, they arm up and come out on their own after 2 minutes.
 - Zombie players stay zombies and run faster, but a zombie player who dies in Level 2 is out.
@@ -119,13 +119,13 @@ The match clock starts when the first player picks a side.
 
 Market and depot counts apply to newly created worlds.
 
-When an update changes the game's balance, the balance settings in this file (starting zombies, zombie speed, civilians arming, the antidote gun, guard damage) are reset to the new defaults once. Your other settings are kept.
+When an update changes the game's balance, the balance settings in this file (starting people and zombies, wave size, zombie speed, civilians arming, the antidote gun, guard damage) are reset to the new defaults once. Your other settings are kept.
 
 ## Balance
 
-Matches last 15 minutes and start with 30 zombies. About half the civilians are willing to fight, and a quarter of the zombies go after supply crates. In AI-only test matches (no players) zombies won about 6 in 10.
+Matches last 15 minutes and start with 90 civilians and 14 guards against 50 zombies, with 2 refugees a minute while the markets stand. About half the civilians are willing to fight, and a quarter of the zombies go after supply crates. In AI-only test matches (no players) zombies won 7 in 8, each time with people left, so the game went on to Level 2.
 
-AI-only matches are only a stand-in for real play. If one side wins too often for your group, the settings with the most effect are `turretOnlineSeconds` and `turretCooldownSeconds` (how long the antidote gun fires and rests), `startingZombies` and `civilianFighterPercent`.
+AI-only matches are only a stand-in for real play. If one side wins too often for your group, the settings with the most effect are `turretOnlineSeconds` and `turretCooldownSeconds` (how long the antidote gun fires and rests), `startingZombies`, `startingCivilians`, `waveSize` and `civilianFighterPercent`.
 
 ## Requirements
 
