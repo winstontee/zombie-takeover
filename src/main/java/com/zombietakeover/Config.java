@@ -17,15 +17,15 @@ public final class Config {
     public static final ModConfigSpec.IntValue TIMER_MINUTES = B
             .comment("Match length in minutes (the first game).").defineInRange("timerMinutes", 15, 1, 240);
     public static final ModConfigSpec.BooleanValue LEVEL2_ENABLED = B
-            .comment("When the zombies win because time ran out and people are still alive, the survivors retreat underground",
-                    "and Level 2 begins: they must wipe out every zombie before its timer ends.").define("level2Enabled", true);
+            .comment("After the first game, whoever won, Level 2 begins: players come back on the side that lost, the survivors",
+                    "retreat underground, and the comeback side must wipe out the other before its timer ends.").define("level2Enabled", true);
     public static final ModConfigSpec.IntValue LEVEL2_SURVIVORS = B
-            .comment("Most computer-controlled people who make it to the bunker for Level 2 (every human player always does).")
+            .comment("Computer-controlled people in the bunker when Level 2 begins: the best-armed survivors, topped up with people who hid there (every human player goes too).")
             .defineInRange("level2Survivors", 20, 0, 200);
     public static final ModConfigSpec.IntValue LEVEL2_ZOMBIES = B
-            .comment("Zombie mobs left roaming the city when Level 2 begins; the rest are gone.").defineInRange("level2Zombies", 40, 0, 500);
+            .comment("Zombie mobs roaming the city when Level 2 begins: survivors of the first game, topped up with newcomers; the rest are gone.").defineInRange("level2Zombies", 40, 0, 500);
     public static final ModConfigSpec.IntValue LEVEL2_MINUTES = B
-            .comment("Level 2 length in minutes. If any zombie is left when it runs out, the zombies win.").defineInRange("level2Minutes", 15, 1, 240);
+            .comment("Level 2 length in minutes. If it runs out before the comeback side wipes out the other, the first game's winners win again.").defineInRange("level2Minutes", 15, 1, 240);
     public static final ModConfigSpec.IntValue STARTING_CIVILIANS = B
             .comment("Civilians spawned when a match starts.").defineInRange("startingCivilians", 90, 0, 1000);
     public static final ModConfigSpec.IntValue STARTING_GUARDS = B

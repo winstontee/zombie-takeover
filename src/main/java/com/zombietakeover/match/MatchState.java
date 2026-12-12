@@ -25,6 +25,7 @@ public final class MatchState {
     private int level = 1;
     /** The current level ended because its timer ran out (not a wipe-out). */
     private boolean endedOnTime;
+    private Result level1Winner = Result.ZOMBIES;
 
     private MatchState() {}
 
@@ -60,13 +61,24 @@ public final class MatchState {
 
     public boolean endedOnTime() { return endedOnTime; }
 
-    /** Level 1 ended with the zombies ahead when time ran out, and someone is left to retreat underground. */
-    public boolean qualifiesForLevel2(int humans) {
-        return level == 1 && result == Result.ZOMBIES && endedOnTime && humans > 0;
+    /** Every Level 1 ending, whoever won, goes on to Level 2. */
+    public boolean qualifiesForLevel2() {
+        return level == 1 && finished();
     }
 
-    /** The survivors' counter-attack: a fresh timer, and the win and loss rules of Level 2. */
+    /** Who won Level 1; in Level 2 they win again if the other side's comeback runs out of time. */
+    public Result level1Winner() { return level1Winner; }
+
+    /** Players come back in Level 2 on the side that lost Level 1. */
+    public Team level2PlayerTeam() {
+        return level1Winner == Result.HUMANS ? Team.ZOMBIE : Team.HUMAN;
+    }
+
+    public void restoreLevel1Winner(Result r) { level1Winner = r == Result.HUMANS ? Result.HUMANS : Result.ZOMBIES; }
+
+    /** The losing side's comeback: a fresh timer, and the win and loss rules of Level 2. */
     public void startLevel2(int ticks) {
+        level1Winner = result == Result.HUMANS ? Result.HUMANS : Result.ZOMBIES;
         level = 2;
         result = Result.NONE;
         endedOnTime = false;
@@ -90,8 +102,8 @@ public final class MatchState {
         else if (zombies == 0 && countsReliable) result = Result.HUMANS;
         else if (ticksLeft == 0) {
             endedOnTime = true;
-            // Level 2 must be won outright: running out of time leaves the city to the zombies.
-            result = level == 2 || zombies > humans ? Result.ZOMBIES : Result.HUMANS;
+            // Level 2 must be won outright: if the comeback runs out of time, Level 1's winners win again.
+            result = level == 2 ? level1Winner : zombies > humans ? Result.ZOMBIES : Result.HUMANS;
         }
         return result;
     }

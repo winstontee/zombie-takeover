@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 — The comeback, and guns all over the city
+- **Level 2 follows every first game, and you come back on the side that lost.** If the humans win, every player comes back as a zombie (their inventory is left behind) and has to infect every survivor. If the zombies win, every player comes back as a survivor and has to wipe out every zombie. Either way the comeback side has 15 minutes; if time runs out, the first game's winners win again.
+- Level 2 always has a fight: the bunker is topped up to 20 people and the city to 40 zombies, even after a wipe-out.
+- A zombie player who dies in Level 2 is out only when the survivors are making the comeback. Zombies on the attack keep coming back.
+- **More guns and ammo, and not just in guard towers.** About half the house bedrooms hold a gun (Guard Rifle, Pulse SMG, Laser Gun, Plasma Shotgun, Flamethrower, Freeze Ray or crossbow), and every bedroom has Bullets or Energy Cells. Markets sometimes have a gun and always have ammo, and about half the kitchen barrels have ammo. Guard-tower chests now give two weapons and two or three lots of ammo.
+- Computer-controlled civilians find those guns too: in 8 AI-only test games zombies won 5 (was 7 of 8).
+
 ## 0.4.1 — A fairer first game, and a way to the warehouse
 - **The first game starts more even.** 90 civilians and 14 guards against 50 zombies (was 120 and 20 against 30), and refugee waves bring 2 people a minute instead of 4. Before, humans usually ended about 100 to 40 ahead, so Level 2 rarely started. In 8 AI-only test games zombies won 7, every one on time with people left, so each went on to Level 2. A human player with guns pulls that back toward the humans.
 - **Your HUD points to the warehouse in Level 2:** "Warehouse: 140 blocks north-east", updated as you move.

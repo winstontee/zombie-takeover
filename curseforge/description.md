@@ -9,17 +9,17 @@
 3. The clock starts (15 minutes by default).
 4. **Zombies win** if they outnumber the living when time runs out, or if every human is gone.
 5. **Humans win** if the living are still ahead at the end, or if every zombie is destroyed.
-6. If the zombies win on time while people are still alive, the game goes on to **Level 2**.
+6. Whoever wins, the game goes on to **Level 2**, and you come back on the side that lost.
 
-## Level 2: take the city back
+## Level 2: the comeback
 
-When the city falls on time, the survivors retreat underground:
-- Every human player and up to 20 of the people still alive gather in a **secret bunker** under a house. A trapdoor in that house's floor is the way in.
+After the first game, whoever won, everyone comes back on **the side that lost**: if the humans won, you're a zombie now; if the zombies won, you're a survivor.
+- Every human player and 20 people gather in a **secret bunker** under a house. A trapdoor in that house's floor is the way in.
 - **Sewers** run under every street, with manholes at the crossings. Across the city is a **warehouse** full of weapons, armour, healing potions and food, with stairs up to the street. Your HUD shows how far it is and which way.
-- About 40 zombies are left in the city, and they're **starving**: faster, keener-nosed, and slowly weakening unless they infect someone.
+- 40 zombies roam the city, and they're **starving**: faster, keener-nosed, and slowly weakening unless they infect someone.
 - Survivors follow the nearest human player. With no human players, they arm up and come out on their own after 2 minutes.
-- Zombie players stay zombies and run faster, but a zombie player who dies in Level 2 is out.
-- **Humans win by wiping out every zombie within 15 minutes.** If any zombie is left when time runs out, or every human falls, the zombies win.
+- Zombie players run faster. If the survivors are making the comeback, a zombie player who dies is out; if the zombies are, they keep coming back.
+- **The comeback side has 15 minutes to wipe out the other side.** If time runs out, the first game's winners win again.
 - Turn it off with `level2Enabled`.
 
 **Level 2 weapons** (in the warehouse; all use Energy Cells):
@@ -37,7 +37,7 @@ When the city falls on time, the survivors retreat underground:
   - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.
   - **Frying Pan**: hits like a stone sword, with a lot more knockback and a loud clang.
   - **Junk**: baseballs, rocks, overripe tomatoes and coconuts to throw, and a broom that sweeps zombies back. Weak, but better than nothing.
-- **Futuristic guns** turn up, rarely, in guard-tower weapon chests:
+- **Futuristic guns** turn up in house bedrooms, markets and guard-tower weapon chests:
   - **Laser Gun**: right-click for an instant beam with heavy damage.
   - **Pulse SMG**: hold right-click for automatic fire.
   - **Plasma Shotgun**: a close-range fan of plasma.
@@ -74,7 +74,7 @@ After that it cools down for 45 seconds before it can switch on again. **Zombies
 ## Playing as a Human
 
 - You spawn somewhere in the city with a stone sword and some bread, and nobody knows where.
-- **Loot chests and barrels**: houses have kitchen and bedroom loot (food, weapons, armor, potions, pineapples, cats, frying pans), and every guard tower has a weapons chest (iron gear, bows, crossbows, **Guard Rifles** and **Bullets**).
+- **Loot chests and barrels**: houses have kitchen and bedroom loot (food, weapons, armor, potions, pineapples, cats, frying pans). About half the bedrooms hold a gun, and bedrooms, markets and many kitchens hold **Bullets** and **Energy Cells**. Every guard tower has a weapons chest with two weapons (iron gear, bows, crossbows, **Guard Rifles** and the futuristic guns).
 - **Guard Rifle**: right-click to fire. Uses one Bullet per shot.
 - Guards and civilians are on your side; your bullets pass through them.
 - **If a zombie kills you, you turn.** You respawn as a zombie and switch sides.
@@ -123,7 +123,7 @@ When an update changes the game's balance, the balance settings in this file (st
 
 ## Balance
 
-Matches last 15 minutes and start with 90 civilians and 14 guards against 50 zombies, with 2 refugees a minute while the markets stand. About half the civilians are willing to fight, and a quarter of the zombies go after supply crates. In AI-only test matches (no players) zombies won 7 in 8, each time with people left, so the game went on to Level 2.
+Matches last 15 minutes and start with 90 civilians and 14 guards against 50 zombies, with 2 refugees a minute while the markets stand. About half the civilians are willing to fight, and a quarter of the zombies go after supply crates. In AI-only test matches (no players) zombies won 5 in 8.
 
 AI-only matches are only a stand-in for real play. If one side wins too often for your group, the settings with the most effect are `turretOnlineSeconds` and `turretCooldownSeconds` (how long the antidote gun fires and rests), `startingZombies`, `startingCivilians`, `waveSize` and `civilianFighterPercent`.
 

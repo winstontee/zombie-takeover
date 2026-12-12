@@ -33,8 +33,10 @@ import net.minecraft.world.level.GameType;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Level 2: after the city falls on time, the survivors regroup in a bunker under a house, arm up in a warehouse
- * across the city, and have to wipe out every zombie before the timer ends. Owned by the {@link MatchManager}.
+ * Level 2, after every Level 1: the survivors regroup in a bunker under a house and can arm up in a warehouse across
+ * the city, while the zombies roam the streets above. Players come back on the side that lost Level 1, and that side
+ * has to wipe out the other before the timer ends; otherwise Level 1's winners win again. Owned by the
+ * {@link MatchManager}.
  */
 public final class Level2 {
     /** The "city has fallen" screen; the Level 2 clock starts after it. */
@@ -81,31 +83,50 @@ public final class Level2 {
 
     public Set<UUID> out() { return Collections.unmodifiableSet(out); }
 
-    /** The city fell on time with people still alive: the survivors retreat underground. */
+    /** Level 1 is over: everyone switches to the side that lost, and the survivors retreat underground. */
     void begin() {
         ServerLevel level = match.level();
-        int humanPlayers = 0;
-        for (ServerPlayer p : level.players()) if (MatchManager.isHumanPlayer(p)) humanPlayers++;
-        int npcs = level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive).size()
-                + level.getEntities(ModEntities.GUARD.get(), Mob::isAlive).size();
-        survivors = humanPlayers + Math.min(npcs, Config.LEVEL2_SURVIVORS.get());
         match.state().startLevel2(Config.LEVEL2_MINUTES.get() * 60 * 20);
+        Team comeback = match.state().level2PlayerTeam();
+        out.clear();
+        int humanPlayers = 0;
+        for (ServerPlayer p : level.players()) {
+            Team team = match.stats().team(p.getUUID());
+            if (team == Team.NONE) continue;
+            if (team != comeback) switchSides(p, comeback);
+            if (comeback == Team.HUMAN) humanPlayers++;
+        }
+        survivors = humanPlayers + Config.LEVEL2_SURVIVORS.get();
         changeover = CHANGEOVER_TICKS;
         built = false;
         moved = false;
         job = null;
         for (AntidoteTurret t : level.getEntities(ModEntities.ANTIDOTE_TURRET.get(), Mob::isAlive)) t.discard();
 
-        Component title = Component.translatable("title.zombietakeover.city_fallen").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
-        Component sub = Component.translatable("title.zombietakeover.retreat");
+        boolean humansBack = comeback == Team.HUMAN;
+        Component title = Component.translatable(humansBack ? "title.zombietakeover.city_fallen" : "title.zombietakeover.zombies_regroup")
+                .withStyle(humansBack ? ChatFormatting.DARK_RED : ChatFormatting.DARK_GREEN, ChatFormatting.BOLD);
+        Component sub = Component.translatable(humansBack ? "title.zombietakeover.retreat" : "title.zombietakeover.hunt");
         for (ServerPlayer p : level.players()) {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(10, CHANGEOVER_TICKS - 30, 20));
             p.connection.send(new ClientboundSetTitleTextPacket(title));
             p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
         }
-        match.broadcastMessage(Component.translatable("message.zombietakeover.level2", Config.LEVEL2_MINUTES.get()).withStyle(ChatFormatting.GOLD));
-        LOG.info("LEVEL2 START survivors={} humanPlayers={} zombies={}", survivors, humanPlayers, match.zombies());
+        match.broadcastMessage(Component.translatable(humansBack ? "message.zombietakeover.level2" : "message.zombietakeover.level2_zombies",
+                Config.LEVEL2_MINUTES.get()).withStyle(ChatFormatting.GOLD));
+        LOG.info("LEVEL2 START level1Winner={} players={} survivors={} humanPlayers={} zombies={}",
+                match.state().level1Winner(), comeback, survivors, humanPlayers, match.zombies());
         match.setDirty();
+    }
+
+    /** A player changes sides for Level 2: zombies carry nothing, people start with the usual kit. */
+    public void switchSides(ServerPlayer p, Team to) {
+        match.stats().setTeam(p.getUUID(), to);
+        if (to == Team.ZOMBIE) p.getInventory().clearContent();
+        match.preparePlayer(p, to, false);
+        if (to == Team.HUMAN) match.giveStarterKit(p);
+        p.sendSystemMessage(Component.translatable(to == Team.ZOMBIE ? "message.zombietakeover.now_zombie" : "message.zombietakeover.now_human")
+                .withStyle(to == Team.ZOMBIE ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA));
     }
 
     /** One tick of the change-over: carve a slice of the underground, then move everyone. */
@@ -140,7 +161,15 @@ public final class Level2 {
         Random rng = new Random(level.getRandom().nextLong());
         List<BlockPos> beds = bunkerSpots();
         int slot = 0;
+        List<int[]> streets = spreadSpots(Math.max(1, level.players().size()), rng);
+        int street = 0;
         for (ServerPlayer p : level.players()) {
+            if (MatchManager.isZombiePlayer(p)) {
+                int[] s = streets.get(street++ % streets.size());
+                p.teleportTo(level, s[0] + 0.5, com.zombietakeover.world.CityBuilder.FLOOR_Y, s[1] + 0.5, p.getYRot(), 0);
+                p.setHealth(p.getMaxHealth());
+                continue;
+            }
             if (!MatchManager.isHumanPlayer(p)) continue;
             BlockPos at = beds.get(slot++ % beds.size());
             p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0);
@@ -165,12 +194,17 @@ public final class Level2 {
             m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360f, 0);
             m.setHealth(m.getMaxHealth());
         }
+        // Whoever won Level 1, there are always people hiding in the bunker.
+        for (int i = keep; i < Config.LEVEL2_SURVIVORS.get(); i++) {
+            BlockPos at = beds.get(slot++ % beds.size());
+            match.spawnCivilian(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        }
 
         // About forty zombies stay, spread across the city; the rest wander off.
         List<ZombieFollower> zombies = new ArrayList<>(level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive));
         Collections.shuffle(zombies, rng);
         int keepZ = Math.min(zombies.size(), Config.LEVEL2_ZOMBIES.get());
-        List<int[]> spots = spreadSpots(keepZ, rng);
+        List<int[]> spots = spreadSpots(Math.max(keepZ, Config.LEVEL2_ZOMBIES.get()), rng);
         for (int i = 0; i < zombies.size(); i++) {
             ZombieFollower z = zombies.get(i);
             if (i >= keepZ) { z.discard(); continue; }
@@ -179,8 +213,17 @@ public final class Level2 {
             z.setTarget(null);
             z.moveTo(s[0] + 0.5, com.zombietakeover.world.CityBuilder.FLOOR_Y, s[1] + 0.5, rng.nextFloat() * 360f, 0);
         }
+        // ...and always a full pack of zombies, even after the humans cured or killed them all.
+        for (int i = keepZ; i < Config.LEVEL2_ZOMBIES.get(); i++) {
+            int[] s = spots.get(i % spots.size());
+            ZombieFollower z = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
+            if (z == null) continue;
+            z.moveTo(s[0] + 0.5, com.zombietakeover.world.CityBuilder.FLOOR_Y, s[1] + 0.5, rng.nextFloat() * 360f, 0);
+            level.addFreshEntity(z);
+        }
         match.recount();
-        LOG.info("LEVEL2 MOVED people={} zombies={} humans={}", keep, keepZ, match.humans());
+        LOG.info("LEVEL2 MOVED people={} zombies={} humans={}", Math.max(keep, Config.LEVEL2_SURVIVORS.get()),
+                Math.max(keepZ, Config.LEVEL2_ZOMBIES.get()), match.humans());
     }
 
     /** Guards first, then armed civilians, then fighters, then everyone else. */
@@ -368,7 +411,7 @@ public final class Level2 {
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
-    /** A zombie player died in Level 2: they're out for the rest of the game. */
+    /** A zombie player died while the survivors make their comeback: they're out for the rest of the game. */
     void markOut(ServerPlayer p) {
         out.add(p.getUUID());
         match.setDirty();

@@ -2,7 +2,7 @@
 # End-to-end check on a real dedicated server:
 #  1. fresh Zombie City world -> /zombietakeover selftest, wait, selftest_ai, status
 #  2. restart the same world -> status must show the match persisted and population not re-spawned
-#  3. Level 2: change-over, restart in the middle, win by wiping the zombies out
+#  3. Level 2: change-over, restart in the middle, win by wiping the zombies out; then Level 2 after a human win
 #  4. a normal world -> no match
 #  5. an older config file gets its balance settings reset once (tools/config_reset_test.sh)
 set -u
@@ -41,6 +41,15 @@ grep -q "SELFTEST_L2 STEP 4 ok" run-server/smoke-5.log || fail "level 2 checks a
 grep -q "GAME OVER level=2 result=HUMANS" run-server/smoke-5.log || fail "wiping out the zombies did not win level 2"
 grep -q "SELFTEST FAIL" run-server/smoke-4.log run-server/smoke-5.log && fail "a level 2 check failed"
 echo "level 2: ok"
+
+# Level 2 after a human win: players come back as zombies, both sides topped up, time-out goes to the humans.
+tools/run_server.sh --fresh "zombietakeover selftest_level2 6" "sleep:8" "zombietakeover selftest_level2 7" "sleep:16" "zombietakeover selftest_level2 8" "sleep:3" "zombietakeover selftest_level2 9" >/dev/null
+cp $LOG run-server/smoke-6.log
+grep -E "SELFTEST (PASS|FAIL)" run-server/smoke-6.log | sed 's/.*\]: //'
+grep -q "SELFTEST FAIL" run-server/smoke-6.log && fail "a level 2 after-human-win check failed"
+grep -q "SELFTEST_L2 STEP 9 ok" run-server/smoke-6.log || fail "level 2 after a human win did not finish"
+grep -q "GAME OVER level=2 result=HUMANS" run-server/smoke-6.log || fail "the zombies' comeback running out of time did not go to the humans"
+echo "level 2 after a human win: ok"
 
 tools/run_server.sh --fresh --level-type minecraft:normal "zombietakeover status" >/dev/null
 cp $LOG run-server/smoke-3.log

@@ -38,7 +38,8 @@ public final class HudLayer {
         add(lines, colors, Component.translatable("hud.zombietakeover.zombies", m.zombies()), zombiesAhead ? 0x7CDB4A : 0x88AA88);
         add(lines, colors, Component.translatable("hud.zombietakeover.people", m.humans()), zombiesAhead ? 0x88AABB : 0x5BC8F5);
         if (m.level() == 2) {
-            add(lines, colors, Component.translatable(m.changeoverTicks() > 0 ? "hud.zombietakeover.level2_wait" : "hud.zombietakeover.level2_goal",
+            add(lines, colors, Component.translatable(m.changeoverTicks() > 0 ? "hud.zombietakeover.level2_wait"
+                    : team == Team.ZOMBIE ? "hud.zombietakeover.level2_goal_zombie" : "hud.zombietakeover.level2_goal",
                     (m.changeoverTicks() + 19) / 20), 0xFFAA00);
             if (m.changeoverTicks() == 0 && team != Team.ZOMBIE && mc.player != null) {
                 double dx = m.warehouseX() + 0.5 - mc.player.getX(), dz = m.warehouseZ() + 0.5 - mc.player.getZ();

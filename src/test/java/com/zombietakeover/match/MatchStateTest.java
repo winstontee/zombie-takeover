@@ -147,20 +147,54 @@ class MatchStateTest {
     // ---- Level 2 ----
 
     @Test
-    void level2OnlyAfterZombieWinOnTime() {
+    void level2FollowsEveryLevel1Ending() {
         MatchState timer = started(1);
         assertEquals(ZOMBIES, timer.tick(10, 5));
-        assertTrue(timer.endedOnTime());
-        assertTrue(timer.qualifiesForLevel2(5));
-        assertFalse(timer.qualifiesForLevel2(0), "nobody left to go underground");
+        assertTrue(timer.qualifiesForLevel2());
 
         MatchState wipe = started(1000);
         assertEquals(ZOMBIES, wipe.tick(10, 0));
-        assertFalse(wipe.qualifiesForLevel2(0));
+        assertTrue(wipe.qualifiesForLevel2(), "a wipe-out still goes on to Level 2");
 
         MatchState humans = started(1);
         assertEquals(HUMANS, humans.tick(3, 5));
-        assertFalse(humans.qualifiesForLevel2(5));
+        assertTrue(humans.qualifiesForLevel2(), "a human win goes on to Level 2 too");
+
+        MatchState running = started(1000);
+        running.tick(3, 5);
+        assertFalse(running.qualifiesForLevel2(), "not while Level 1 is still running");
+    }
+
+    @Test
+    void playersComeBackOnTheSideThatLost() {
+        MatchState z = started(1);
+        z.tick(10, 5);
+        z.startLevel2(300);
+        assertEquals(ZOMBIES, z.level1Winner());
+        assertEquals(Team.HUMAN, z.level2PlayerTeam());
+
+        MatchState h = started(1);
+        h.tick(3, 5);
+        h.startLevel2(300);
+        assertEquals(HUMANS, h.level1Winner());
+        assertEquals(Team.ZOMBIE, h.level2PlayerTeam());
+    }
+
+    @Test
+    void level2TimerOutGoesToTheLevel1Winner() {
+        MatchState s = started(1);
+        s.tick(3, 5);
+        s.startLevel2(2);
+        assertEquals(NONE, s.tick(50, 10));
+        assertEquals(HUMANS, s.tick(50, 10), "the zombies' comeback failed: the humans hold on");
+    }
+
+    @Test
+    void level1WinnerPersists() {
+        MatchState s = MatchState.create(layout, 100);
+        s.restore(true, 50, 100, NONE, java.util.Map.of(), 2, false);
+        s.restoreLevel1Winner(HUMANS);
+        assertEquals(Team.ZOMBIE, s.level2PlayerTeam());
     }
 
     @Test
@@ -172,7 +206,7 @@ class MatchStateTest {
         assertEquals(NONE, s.result());
         assertFalse(s.finished());
         assertEquals(300, s.ticksLeft());
-        assertFalse(s.qualifiesForLevel2(5), "there is no level 3");
+        assertFalse(s.qualifiesForLevel2(), "there is no level 3");
     }
 
     @Test
@@ -182,7 +216,7 @@ class MatchStateTest {
         s.startLevel2(2);
         assertEquals(NONE, s.tick(10, 50));
         assertEquals(ZOMBIES, s.tick(10, 50));
-        assertFalse(s.qualifiesForLevel2(50));
+        assertFalse(s.qualifiesForLevel2());
     }
 
     @Test

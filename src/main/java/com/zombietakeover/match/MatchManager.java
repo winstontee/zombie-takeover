@@ -163,9 +163,12 @@ public class MatchManager extends SavedData {
 
     public Level2 level2() { return level2; }
 
-    /** Selftest: Level 1's clock runs out with the zombies ahead, which starts Level 2 when people are left. */
-    public void forceTimeUpForTest() {
-        state.restore(true, 0, state.totalTicks(), MatchState.Result.ZOMBIES, new HashMap<>(state.cratesLeftView()), 1, true);
+    /** Selftest: Level 1's clock runs out with the zombies ahead, which starts Level 2. */
+    public void forceTimeUpForTest() { forceTimeUpForTest(MatchState.Result.ZOMBIES); }
+
+    /** Selftest: Level 1's clock runs out with {@code winner} ahead, which starts Level 2. */
+    public void forceTimeUpForTest(MatchState.Result winner) {
+        state.restore(true, 0, state.totalTicks(), winner, new HashMap<>(state.cratesLeftView()), 1, true);
         announcedEnd = false;
         end();
     }
@@ -474,7 +477,7 @@ public class MatchManager extends SavedData {
                 .withStyle(found > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
     }
 
-    private void giveStarterKit(ServerPlayer p) {
+    void giveStarterKit(ServerPlayer p) {
         p.getInventory().add(new ItemStack(Items.STONE_SWORD));
         p.getInventory().add(new ItemStack(Items.BREAD, 3));
     }
@@ -584,7 +587,7 @@ public class MatchManager extends SavedData {
 
     private void spawnCivilian(double x, double z) { spawnCivilian(x, CityBuilder.FLOOR_Y, z); }
 
-    private void spawnCivilian(double x, double y, double z) {
+    void spawnCivilian(double x, double y, double z) {
         Civilian c = ModEntities.CIVILIAN.get().create(level);
         if (c == null) return;
         c.setVariant(level.getRandom().nextInt(Civilian.VARIANTS));
@@ -646,7 +649,8 @@ public class MatchManager extends SavedData {
             recordInfection();
             broadcast(Component.translatable("message.zombietakeover.player_infected", p.getDisplayName()).withStyle(ChatFormatting.DARK_GREEN));
         } else if (team == Team.ZOMBIE) {
-            if (state.level() == 2) level2.markOut(p);
+            // Out for good only when the survivors are making the comeback; zombies on the attack keep coming back.
+            if (state.level() == 2 && state.level2PlayerTeam() == Team.HUMAN) level2.markOut(p);
             int others = followerCount();
             for (ServerPlayer o : level.players()) if (o != p && isZombiePlayer(o)) others++;
             if (state.onZombiePlayerDeath(others) != MatchState.Result.NONE) end();
@@ -751,7 +755,7 @@ public class MatchManager extends SavedData {
             LOG.info("MATCH END result={} ticks={} zombies={} humans={} infections={} cures={} turret={} turretOnline={}",
                     state.result(), state.elapsedTicks(), zombies, humans, stats.infections(), stats.cures(),
                     momentum.phase() == Momentum.Phase.DESTROYED ? "DESTROYED@" + turretDestroyedAt : momentum.phase().name(), turretActivations);
-            if (Config.LEVEL2_ENABLED.get() && state.qualifiesForLevel2(humans)) {
+            if (Config.LEVEL2_ENABLED.get() && state.qualifiesForLevel2()) {
                 level2.begin();
                 sync();
                 return;
@@ -824,6 +828,7 @@ public class MatchManager extends SavedData {
         tag.putString("Result", state.result().name());
         tag.putInt("Level", state.level());
         tag.putBoolean("EndedOnTime", state.endedOnTime());
+        tag.putString("Level1Winner", state.level1Winner().name());
         level2.save(tag);
         tag.putBoolean("Populated", populated);
         tag.putInt("WaveTimer", waveTimer);
@@ -867,6 +872,8 @@ public class MatchManager extends SavedData {
         int total = tag.contains("TotalTicks") ? tag.getInt("TotalTicks") : tag.getInt("TicksLeft");
         m.state.restore(tag.getBoolean("Started"), tag.getInt("TicksLeft"), total, result, crates,
                 tag.contains("Level") ? tag.getInt("Level") : 1, tag.getBoolean("EndedOnTime"));
+        // Saves from before 0.4.2 only reached Level 2 after a zombie win.
+        m.state.restoreLevel1Winner("HUMANS".equals(tag.getString("Level1Winner")) ? MatchState.Result.HUMANS : MatchState.Result.ZOMBIES);
         m.level2.load(tag);
         m.populated = tag.getBoolean("Populated");
         m.waveTimer = tag.getInt("WaveTimer");

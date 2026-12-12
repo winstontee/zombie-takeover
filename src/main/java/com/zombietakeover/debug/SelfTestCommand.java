@@ -63,7 +63,7 @@ public final class SelfTestCommand {
                 .then(Commands.literal("sim").executes(c -> sim(c.getSource())))
                 .then(Commands.literal("start").executes(c -> start(c.getSource())))
                 .then(Commands.literal("build_underground").executes(c -> buildUnderground(c.getSource())))
-                .then(Commands.literal("selftest_level2").then(Commands.argument("step", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 5))
+                .then(Commands.literal("selftest_level2").then(Commands.argument("step", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 9))
                         .executes(c -> Level2SelfTest.run(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "step"))))));
     }
 
