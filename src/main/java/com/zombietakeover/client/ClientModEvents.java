@@ -71,5 +71,6 @@ public final class ClientModEvents {
     public static void hud(RegisterGuiLayersEvent event) {
         event.registerAboveAll(ZombieTakeover.id("match_hud"), HudLayer::render);
         event.registerAboveAll(ZombieTakeover.id("minimap"), MinimapLayer::render);
+        event.registerAboveAll(ZombieTakeover.id("ammo"), AmmoLayer::render);
     }
 }

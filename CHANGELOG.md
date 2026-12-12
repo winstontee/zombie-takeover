@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.4 — Ammo count by your gun
+- **Ammo count next to the hotbar** while you hold a weapon: "Bullets 24" for the Guard Rifle, "Cells 40" for every energy gun, "Arrows 12" for bows and crossbows. It counts everything in your inventory, turns yellow at 8 or fewer and red at 0.
+
 ## 0.4.3 — Level 2 shows you where to go
 - **Zombies are pointed at the nearest survivor:** "Nearest survivor: 80 blocks north-west, underground", updated every second.
 - **Survivors are pointed at the warehouse**, as before.
