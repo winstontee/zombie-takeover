@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5 — Map key
+- **A colour key under the map.** In the first game it shows ammo depots, food markets, guard towers, houses, the antidote gun, you, zombies, people and guards. In Level 2 it shows your target, the way down or up, you, zombies, people and guards.
+- The Level 2 "way down/up" dot on the map is now cyan, so it can't be mistaken for a person.
+
 ## 0.4.4 — Ammo count by your gun
 - **Ammo count next to the hotbar** while you hold a weapon: "Bullets 24" for the Guard Rifle, "Cells 40" for every energy gun, "Arrows 12" for bows and crossbows. It counts everything in your inventory, turns yellow at 8 or fewer and red at 0.
 
