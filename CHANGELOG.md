@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 — Level 2 shows you where to go
+- **Zombies are pointed at the nearest survivor:** "Nearest survivor: 80 blocks north-west, underground", updated every second.
+- **Survivors are pointed at the warehouse**, as before.
+- **The way down (or up):** when your target is on the other level, a second line shows the nearest manhole, hatch or stairs: "Way down: 25 blocks east".
+- **On the map:** a blinking magenta dot marks your target and a white dot the nearest way down.
+
 ## 0.4.2 — The comeback, and guns all over the city
 - **Level 2 follows every first game, and you come back on the side that lost.** If the humans win, every player comes back as a zombie (their inventory is left behind) and has to infect every survivor. If the zombies win, every player comes back as a survivor and has to wipe out every zombie. Either way the comeback side has 15 minutes; if time runs out, the first game's winners win again.
 - Level 2 always has a fight: the bunker is topped up to 20 people and the city to 40 zombies, even after a wipe-out.

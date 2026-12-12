@@ -88,6 +88,16 @@ public final class MinimapLayer {
             if (!teammate && p.distanceToSqr(mc.player) > ENEMY_RADIUS * ENEMY_RADIUS) continue;
             dot(g, x0, y0, min, s, p.getX(), p.getZ(), 2, 0xFF000000 | Board.teamColor(t.ordinal()));
         }
+        // Level 2: where to go (magenta, blinking) and the nearest way up or down (white).
+        if (m.goalKind() != com.zombietakeover.match.Level2Guide.NONE) {
+            if (m.wayDown()) {
+                dot(g, x0, y0, min, s, m.downX() + 0.5, m.downZ() + 0.5, 4, 0xFF000000);
+                dot(g, x0, y0, min, s, m.downX() + 0.5, m.downZ() + 0.5, 2, 0xFFFFFFFF);
+            }
+            boolean blink = (mc.level.getGameTime() / 10) % 2 == 0;
+            dot(g, x0, y0, min, s, m.goalX() + 0.5, m.goalZ() + 0.5, 5, 0xFF000000);
+            dot(g, x0, y0, min, s, m.goalX() + 0.5, m.goalZ() + 0.5, 3, blink ? 0xFFFF55FF : 0xFFAA00AA);
+        }
         // You: a dot with a heading tick.
         double yaw = Math.toRadians(mc.player.getYRot());
         int cx = px(x0, mc.player.getX(), min, s), cy = px(y0, mc.player.getZ(), min, s);

@@ -217,8 +217,8 @@ final class Level2SelfTest {
 
         var sync = m.payload(net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level));
         int[] w = u.warehouseCentre();
-        check(src, sync.warehouseX() == w[0] && sync.warehouseZ() == w[2] && (w[0] != 0 || w[2] != 0), "warehouse_on_hud",
-                "HUD gets " + sync.warehouseX() + "," + sync.warehouseZ() + ", warehouse at " + w[0] + "," + w[2]);
+        check(src, sync.goalKind() == com.zombietakeover.match.Level2Guide.WAREHOUSE && sync.goalX() == w[0] && sync.goalZ() == w[2],
+                "warehouse_on_hud", "HUD gets kind " + sync.goalKind() + " at " + sync.goalX() + "," + sync.goalZ() + ", warehouse at " + w[0] + "," + w[2]);
 
         List<Mob> people = people(level);
         long under = people.stream().filter(Level2SelfTest::below).count();
@@ -325,9 +325,16 @@ final class Level2SelfTest {
         long under = people.stream().filter(Level2SelfTest::below).count();
         check(src, people.size() == Config.LEVEL2_SURVIVORS.get() && under == people.size(), "survivors_in_bunker_after_human_win",
                 people.size() + " people, " + under + " underground");
-        // The zombie player who dies while the zombies make the comeback is not out.
+        // A zombie on the street is pointed at the nearest survivor (in the bunker) and the nearest way down.
         var p = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(SWITCHER, "zt_l2_switcher"));
         p.moveTo(0.5, CityBuilder.FLOOR_Y, 0.5, 0, 0);
+        var sync = m.payload(p);
+        Mob nearest = people.stream().min(java.util.Comparator.comparingDouble(q -> Math.hypot(q.getX() - 0.5, q.getZ() - 0.5))).orElse(null);
+        check(src, nearest != null && sync.goalKind() == com.zombietakeover.match.Level2Guide.SURVIVOR
+                        && sync.goalX() == (int) Math.floor(nearest.getX()) && sync.goalZ() == (int) Math.floor(nearest.getZ()) && sync.goalUnder() && sync.wayDown(),
+                "zombie_pointed_at_survivor", "kind " + sync.goalKind() + " at " + sync.goalX() + "," + sync.goalZ() + " under=" + sync.goalUnder() + " wayDown=" + sync.wayDown()
+                        + ", nearest person at " + (nearest == null ? "none" : nearest.blockPosition().toShortString()));
+        // The zombie player who dies while the zombies make the comeback is not out.
         m.onPlayerDied(p, level.damageSources().generic());
         check(src, !m.level2().isOut(SWITCHER) && !m.state().finished(), "attacking_zombie_not_out",
                 "out=" + m.level2().isOut(SWITCHER) + " result=" + m.state().result());

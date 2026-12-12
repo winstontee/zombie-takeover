@@ -326,7 +326,20 @@ public final class Level2 {
     }
 
     static boolean underground(double y) {
-        return y < com.zombietakeover.world.CityBuilder.FLOOR_Y - 3;
+        return Level2Guide.underground(y);
+    }
+
+    /** Where {@code p}'s HUD and map point: the warehouse for survivors, the nearest survivor for zombies. */
+    public Level2Guide.Guide guideFor(ServerPlayer p) {
+        ServerLevel level = match.level();
+        List<double[]> people = new ArrayList<>();
+        boolean zombie = MatchManager.isZombiePlayer(p);
+        if (zombie) {
+            for (Mob m : level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive)) people.add(new double[]{m.getX(), m.getY(), m.getZ()});
+            for (Mob m : level.getEntities(ModEntities.GUARD.get(), Mob::isAlive)) people.add(new double[]{m.getX(), m.getY(), m.getZ()});
+            for (ServerPlayer o : level.players()) if (MatchManager.isHumanPlayer(o)) people.add(new double[]{o.getX(), o.getY(), o.getZ()});
+        }
+        return Level2Guide.forPlayer(zombie, p.getX(), p.getY(), p.getZ(), underground().warehouseCentre(), people, underground().exits());
     }
 
     /** Followers can't climb the ladders: when their leader goes up or down, they're brought along. */

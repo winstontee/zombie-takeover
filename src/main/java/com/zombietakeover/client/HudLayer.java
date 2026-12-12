@@ -41,12 +41,24 @@ public final class HudLayer {
             add(lines, colors, Component.translatable(m.changeoverTicks() > 0 ? "hud.zombietakeover.level2_wait"
                     : team == Team.ZOMBIE ? "hud.zombietakeover.level2_goal_zombie" : "hud.zombietakeover.level2_goal",
                     (m.changeoverTicks() + 19) / 20), 0xFFAA00);
-            if (m.changeoverTicks() == 0 && team != Team.ZOMBIE && mc.player != null) {
-                double dx = m.warehouseX() + 0.5 - mc.player.getX(), dz = m.warehouseZ() + 0.5 - mc.player.getZ();
+            if (m.goalKind() != com.zombietakeover.match.Level2Guide.NONE && mc.player != null) {
+                boolean survivor = m.goalKind() == com.zombietakeover.match.Level2Guide.SURVIVOR;
+                double dx = m.goalX() + 0.5 - mc.player.getX(), dz = m.goalZ() + 0.5 - mc.player.getZ();
                 int dist = com.zombietakeover.match.Compass.distance(dx, dz);
-                add(lines, colors, dist <= 16 ? Component.translatable("hud.zombietakeover.warehouse_here")
-                        : Component.translatable("hud.zombietakeover.warehouse", dist,
-                        Component.translatable("direction.zombietakeover." + com.zombietakeover.match.Compass.direction(dx, dz))), 0x55FF55);
+                String key = survivor ? "hud.zombietakeover.nearest_survivor" : "hud.zombietakeover.warehouse";
+                Component where = dist <= (survivor ? 4 : 16) ? Component.translatable("hud.zombietakeover.here")
+                        : Component.translatable(m.goalUnder() ? "hud.zombietakeover.way_under" : "hud.zombietakeover.way",
+                        dist, Component.translatable("direction.zombietakeover." + com.zombietakeover.match.Compass.direction(dx, dz)));
+                add(lines, colors, Component.translatable(key, where), survivor ? 0xFF55FF : 0x55FF55);
+                if (m.wayDown()) {
+                    double ex = m.downX() + 0.5 - mc.player.getX(), ez = m.downZ() + 0.5 - mc.player.getZ();
+                    boolean below = com.zombietakeover.match.Level2Guide.underground(mc.player.getY());
+                    int ed = com.zombietakeover.match.Compass.distance(ex, ez);
+                    add(lines, colors, Component.translatable(below ? "hud.zombietakeover.way_up" : "hud.zombietakeover.way_down",
+                            ed <= 2 ? Component.translatable("hud.zombietakeover.here")
+                                    : Component.translatable("hud.zombietakeover.way", ed,
+                                    Component.translatable("direction.zombietakeover." + com.zombietakeover.match.Compass.direction(ex, ez)))), 0xFFFFFF);
+                }
             }
         } else {
         add(lines, colors, Component.translatable("hud.zombietakeover.depots", m.depotsLeft(), m.depotsTotal()), 0xFFFF55);

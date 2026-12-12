@@ -15,7 +15,8 @@
 
 After the first game, whoever won, everyone comes back on **the side that lost**: if the humans won, you're a zombie now; if the zombies won, you're a survivor.
 - Every human player and 20 people gather in a **secret bunker** under a house. A trapdoor in that house's floor is the way in.
-- **Sewers** run under every street, with manholes at the crossings. Across the city is a **warehouse** full of weapons, armour, healing potions and food, with stairs up to the street. Your HUD shows how far it is and which way.
+- **Sewers** run under every street, with manholes at the crossings. Across the city is a **warehouse** full of weapons, armour, healing potions and food, with stairs up to the street. Your HUD and map show how far it is and which way, and the nearest manhole to get down.
+- Zombie players are shown the nearest survivor on the HUD and map, and the nearest manhole when that survivor is underground.
 - 40 zombies roam the city, and they're **starving**: faster, keener-nosed, and slowly weakening unless they infect someone.
 - Survivors follow the nearest human player. With no human players, they arm up and come out on their own after 2 minutes.
 - Zombie players run faster. If the survivors are making the comeback, a zombie player who dies is out; if the zombies are, they keep coming back.

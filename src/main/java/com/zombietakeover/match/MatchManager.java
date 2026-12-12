@@ -798,12 +798,12 @@ public class MatchManager extends SavedData {
     public MatchSyncPayload payload(ServerPlayer p) {
         List<Integer> fallen = new ArrayList<>();
         for (Lot lot : layout.lots()) if (lot.isSupplySite() && state.hasFallen(lot.index())) fallen.add(lot.index());
+        Level2Guide.Guide g = state.level() == 2 && !state.finished() && !level2.changingOver() ? level2.guideFor(p) : Level2Guide.Guide.EMPTY;
         return new MatchSyncPayload(state.started(), state.ticksLeft(), zombies, humans,
                 state.sitesLeft(LotType.DEPOT), state.sitesTotal(LotType.DEPOT),
                 state.sitesLeft(LotType.MARKET), state.sitesTotal(LotType.MARKET), state.result().ordinal(),
                 stats.team(p.getUUID()).ordinal(), momentum.phase().ordinal(), turretSecondsLeft(), state.level(),
-                level2.changeoverTicksLeft(), state.level() == 2 ? level2.underground().warehouseCentre()[0] : 0,
-                state.level() == 2 ? level2.underground().warehouseCentre()[2] : 0, fallen, board());
+                level2.changeoverTicksLeft(), g.kind(), g.x(), g.z(), g.under(), g.hasWayDown(), g.downX(), g.downZ(), fallen, board());
     }
 
     public void sync() {
