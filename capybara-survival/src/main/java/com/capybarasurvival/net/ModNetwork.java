@@ -19,6 +19,7 @@ public final class ModNetwork {
             CapybaraPlayer.clientWetlands = p.wetlands();
             if (changed) ClientRunData.onWetlandsChanged.run();
         }));
+        reg.playToClient(AlarmPayload.TYPE, AlarmPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientRunData.onAlarm.accept(p)));
         reg.playToClient(RunEndPayload.TYPE, RunEndPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             ClientRunData.ended = p;
             ClientRunData.onRunEnd.accept(p);

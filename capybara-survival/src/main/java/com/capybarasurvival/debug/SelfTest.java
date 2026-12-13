@@ -29,7 +29,7 @@ public final class SelfTest {
     private static final List<Pending> PENDING = new ArrayList<>();
     private static CommandSourceStack src;
     private static int failures, checks;
-    private static long now, lastDue;
+    private static long now;
     private static int fakeCounter;
 
     private SelfTest() {}
@@ -39,7 +39,7 @@ public final class SelfTest {
         failures = 0;
         checks = 0;
         PENDING.clear();
-        lastDue = now;
+        finishing = false;
     }
 
     public static void check(boolean ok, String name, String detail) {
@@ -59,7 +59,6 @@ public final class SelfTest {
                 check(false, "exception", e.toString());
             }
         }));
-        lastDue = Math.max(lastDue, due);
     }
 
     public static void laterCheck(int ticks, String name, BooleanSupplier ok, String detail) {
@@ -67,15 +66,20 @@ public final class SelfTest {
     }
 
     /** Call once every check has been scheduled. */
-    static void finish() {
-        PENDING.add(new Pending(lastDue + 1, () -> CapybaraCommand.say(src,
-                "SELFTEST DONE " + (failures == 0 ? "ok" : "failed") + " checks=" + checks + " failures=" + failures)));
-    }
+    static void finish() { finishing = true; }
+
+    private static boolean finishing;
 
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
         now++;
-        if (PENDING.isEmpty()) return;
+        if (PENDING.isEmpty()) {
+            if (finishing) {
+                finishing = false;
+                CapybaraCommand.say(src, "SELFTEST DONE " + (failures == 0 ? "ok" : "failed") + " checks=" + checks + " failures=" + failures);
+            }
+            return;
+        }
         List<Pending> due = new ArrayList<>();
         PENDING.removeIf(p -> {
             if (p.due() <= now) {

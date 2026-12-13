@@ -11,6 +11,7 @@ public final class ClientRunData {
     /** Hooks the client installs at setup. */
     public static Runnable onWetlandsChanged = () -> {};
     public static Consumer<RunEndPayload> onRunEnd = p -> {};
+    public static Consumer<AlarmPayload> onAlarm = p -> {};
 
     private ClientRunData() {}
 

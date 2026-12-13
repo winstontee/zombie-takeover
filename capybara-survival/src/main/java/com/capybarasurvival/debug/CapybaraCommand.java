@@ -59,8 +59,14 @@ public final class CapybaraCommand {
         BlockPos spawn = level.getSharedSpawnPos();
         BlockPos sky = new BlockPos(spawn.getX(), 230, spawn.getZ());
         level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.FORCED, new net.minecraft.world.level.ChunkPos(sky), 4, new net.minecraft.world.level.ChunkPos(sky));
-        PlayerChecks.run(level, sky);
-        RunChecks.run(level, sky.offset(12, 0, 0));
+        try {
+            PlayerChecks.run(level, sky);
+            RunChecks.run(level, sky.offset(12, 0, 0));
+            HerdChecks.run(level, sky.offset(24, 0, 0));
+        } catch (RuntimeException e) {
+            LOG.error("selftest crashed", e);
+            SelfTest.check(false, "crash", e.toString());
+        }
         SelfTest.finish();
         return 1;
     }
