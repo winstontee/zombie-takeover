@@ -46,6 +46,15 @@ final class RunChecks {
             SelfTest.check(runs.current(p.getUUID()).grazed == 0 && runs.day(p) == 1, "newrun_resets",
                     "grazed " + runs.current(p.getUUID()).grazed + " day " + runs.day(p));
             SelfTest.check(runs.best(p.getUUID()) == 2, "best_survives_new_run", "best " + runs.best(p.getUUID()));
+            runs.current(p.getUUID()).grazed = 7;
+            int ran;
+            try {
+                ran = level.getServer().getCommands().getDispatcher().execute("capybara newrun",
+                        p.createCommandSourceStack().withPermission(2).withSuppressedOutput());
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                ran = -1;
+            }
+            SelfTest.check(ran == 1 && runs.current(p.getUUID()).grazed == 0, "newrun_command", "ran " + ran + " grazed " + runs.current(p.getUUID()).grazed);
             level.setDayTime(now);
         });
 

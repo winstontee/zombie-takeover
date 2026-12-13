@@ -29,7 +29,8 @@ public final class CapybaraCommand {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
         d.register(Commands.literal("capybara")
                 .then(Commands.literal("status").executes(c -> status(c.getSource())))
-                .then(Commands.literal("selftest").requires(s -> s.hasPermission(2)).executes(c -> selftest(c.getSource()))));
+                .then(Commands.literal("selftest").requires(s -> s.hasPermission(2)).executes(c -> selftest(c.getSource())))
+                .then(Commands.literal("newrun").requires(s -> s.hasPermission(2)).executes(c -> newRun(c.getSource()))));
     }
 
     static void say(CommandSourceStack src, String line) {
@@ -49,13 +50,25 @@ public final class CapybaraCommand {
         return 1;
     }
 
+    /** Starts the caller's run over without dying (no stats screen, best kept). For testing. */
+    private static int newRun(CommandSourceStack src) {
+        if (!(src.getEntity() instanceof ServerPlayer p) || !Wetlands.isCapybara(p)) {
+            src.sendFailure(Component.literal("Only a capybara in the Capybara Wetlands can start a new run."));
+            return 0;
+        }
+        RunManager.get(p.serverLevel()).newRun(p);
+        say(src, "NEWRUN " + p.getGameProfile().getName());
+        return 1;
+    }
+
     private static int selftest(CommandSourceStack src) {
         ServerLevel level = src.getServer().overworld();
         SelfTest.begin(src);
         if (!Wetlands.isWetlands(level)) {
-            SelfTest.check(false, "wetlands", "not a Capybara Wetlands world");
+            SelfTest.check(true, "not_wetlands", "");
+            NormalWorldChecks.run(level, level.getSharedSpawnPos());
             SelfTest.finish();
-            return 0;
+            return 1;
         }
         BlockPos spawn = level.getSharedSpawnPos();
         BlockPos sky = new BlockPos(spawn.getX(), 230, spawn.getZ());
