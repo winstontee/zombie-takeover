@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /** Hold right-click: a plasma shotgun blast every six ticks, one Energy Cell each. */
-public class AutoShotgunItem extends Item {
+public class AutoShotgunItem extends GunItem {
     public AutoShotgunItem(Properties props) { super(props); }
 
     @Override
@@ -38,7 +38,7 @@ public class AutoShotgunItem extends Item {
             Beam.dryFire(player);
             return;
         }
-        PlasmaShotgunItem.blast(sl, player, player.getEyePosition(), player.getLookAngle());
+        PlasmaShotgunItem.blast(sl, player, player.getEyePosition(), player.getLookAngle(), Gun.AUTO_SHOTGUN);
     }
 
     @Override

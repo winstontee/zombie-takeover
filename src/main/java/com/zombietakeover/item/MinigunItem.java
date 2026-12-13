@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /** Hold right-click: the barrels spin up for a second, then a bullet every other tick. One cell per four shots. */
-public class MinigunItem extends Item {
+public class MinigunItem extends GunItem {
     public static final double RANGE = 32;
     public static final int COLOR = 0xFFD040;
 
@@ -65,7 +65,7 @@ public class MinigunItem extends Item {
             hits.get(0).invulnerableTime = 0;
             Beam.hurt(level, shooter, hits.get(0), GunMath.MINIGUN_DAMAGE);
         }
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.15f, 2.0f);
+        GunFx.shot(level, shooter, Gun.MINIGUN);
     }
 
     @Override

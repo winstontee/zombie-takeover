@@ -34,6 +34,7 @@ public final class ClientModEvents {
             if (mc.screen == null && mc.player != null) mc.setScreen(new TeamSelectScreen()); // never interrupt another screen
         };
         ClientMatchData.onMatchEnd = p -> Minecraft.getInstance().setScreen(new MatchStatsScreen(p));
+        ClientMatchData.onGunShot = ClientGunFx::onShot;
     }
 
     @SubscribeEvent
@@ -59,6 +60,16 @@ public final class ClientModEvents {
     public static void playerRenderers(EntityRenderersEvent.AddLayers event) {
         wide = new ZombiePlayerRenderer(event.getContext(), false);
         slim = new ZombiePlayerRenderer(event.getContext(), true);
+    }
+
+    @SubscribeEvent
+    public static void itemExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(GunClientExtensions.INSTANCE, com.zombietakeover.registry.ModItems.RIFLE.get(),
+                com.zombietakeover.registry.ModItems.LASER_GUN.get(), com.zombietakeover.registry.ModItems.PULSE_SMG.get(),
+                com.zombietakeover.registry.ModItems.PLASMA_SHOTGUN.get(), com.zombietakeover.registry.ModItems.RAILGUN.get(),
+                com.zombietakeover.registry.ModItems.FLAMETHROWER.get(), com.zombietakeover.registry.ModItems.FREEZE_RAY.get(),
+                com.zombietakeover.registry.ModItems.MINIGUN.get(), com.zombietakeover.registry.ModItems.ROCKET_LAUNCHER.get(),
+                com.zombietakeover.registry.ModItems.TESLA_GUN.get(), com.zombietakeover.registry.ModItems.AUTO_SHOTGUN.get());
     }
 
     @SubscribeEvent

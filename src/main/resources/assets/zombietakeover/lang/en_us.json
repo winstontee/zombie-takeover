@@ -154,5 +154,16 @@
   "item.zombietakeover.tesla_gun.tooltip": "Lightning that jumps from zombie to zombie, up to five. 2 Energy Cells a shot.",
   "item.zombietakeover.auto_shotgun": "Auto Shotgun",
   "item.zombietakeover.auto_shotgun.tooltip": "Hold right-click for a plasma blast every few ticks. One Energy Cell a blast.",
-  "entity.zombietakeover.rocket": "Rocket"
+  "entity.zombietakeover.rocket": "Rocket",
+  "subtitles.zombietakeover.gun.rifle": "Rifle fires",
+  "subtitles.zombietakeover.gun.pulse_smg": "Pulse SMG fires",
+  "subtitles.zombietakeover.gun.laser_gun": "Laser zaps",
+  "subtitles.zombietakeover.gun.plasma_shotgun": "Plasma shotgun blasts",
+  "subtitles.zombietakeover.gun.railgun": "Railgun cracks",
+  "subtitles.zombietakeover.gun.flamethrower": "Flamethrower roars",
+  "subtitles.zombietakeover.gun.freeze_ray": "Freeze ray chimes",
+  "subtitles.zombietakeover.gun.minigun": "Minigun fires",
+  "subtitles.zombietakeover.gun.rocket_launcher": "Rocket launches",
+  "subtitles.zombietakeover.gun.tesla_gun": "Tesla gun crackles",
+  "subtitles.zombietakeover.gun.auto_shotgun": "Auto shotgun fires"
 }

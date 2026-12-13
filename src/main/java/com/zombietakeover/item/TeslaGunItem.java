@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Lightning to the first zombie in line, then jumping to the nearest zombie within six blocks, five in all. */
-public class TeslaGunItem extends Item {
+public class TeslaGunItem extends GunItem {
     public static final double RANGE = 24;
     public static final int COOLDOWN_TICKS = 20;
     public static final int COLOR = 0x96DCFF;
@@ -42,7 +42,7 @@ public class TeslaGunItem extends Item {
 
     /** Fires the bolt; returns every zombie it hit, in order. */
     public static List<LivingEntity> zap(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 aim) {
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.5f, 1.6f);
+        GunFx.shot(level, shooter, Gun.TESLA);
         List<LivingEntity> first = Beam.trace(level, shooter, from, aim, RANGE, COLOR, false);
         if (first.isEmpty()) return List.of();
         LivingEntity start = first.get(0);

@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /** Fully automatic: hold right-click to fire a light pulse every few ticks, one Energy Cell each. */
-public class PulseSmgItem extends Item {
+public class PulseSmgItem extends GunItem {
     public static final double RANGE = 32;
     public static final int FIRE_INTERVAL = 3;
     public static final int COLOR = 0x40E0FF;
@@ -50,7 +50,7 @@ public class PulseSmgItem extends Item {
         Vec3 dir = player.getLookAngle().add(sl.random.triangle(0, 0.03), sl.random.triangle(0, 0.03), sl.random.triangle(0, 0.03));
         Beam.fire(sl, player, player.getEyePosition(), dir, RANGE, Config.PULSE_DAMAGE.get().floatValue(), COLOR);
         if (!player.getAbilities().instabuild) cells.shrink(1);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.7f, 2.0f);
+        GunFx.shot(level, player, Gun.SMG);
     }
 
     @Override

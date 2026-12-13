@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /** A short-range blast of six plasma pellets in a fan: two Energy Cells a shot. */
-public class PlasmaShotgunItem extends Item {
+public class PlasmaShotgunItem extends GunItem {
     public static final double RANGE = 14;
     public static final int CELLS = 2;
     public static final int COOLDOWN_TICKS = 25;
@@ -47,6 +47,11 @@ public class PlasmaShotgunItem extends Item {
 
     /** Fires the fan; a zombie caught by several pellets takes their damage together. */
     public static void blast(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 aim) {
+        blast(level, shooter, from, aim, Gun.PLASMA_SHOTGUN);
+    }
+
+    /** {@code gun} only picks the sound and flash: the auto shotgun fires the same spread. */
+    public static void blast(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 aim, Gun gun) {
         Map<LivingEntity, Float> damage = new HashMap<>();
         Vec3 unit = aim.normalize();
         for (int i = 0; i < YAW.length; i++) {
@@ -54,7 +59,7 @@ public class PlasmaShotgunItem extends Item {
             for (LivingEntity hit : Beam.trace(level, shooter, from, dir, RANGE, COLOR, false)) damage.merge(hit, PELLET_DAMAGE, Float::sum);
         }
         damage.forEach((target, d) -> Beam.hurt(level, shooter, target, d));
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.0f, 0.6f);
+        GunFx.shot(level, shooter, gun);
     }
 
     @Override

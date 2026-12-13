@@ -26,7 +26,7 @@ import java.util.List;
  * Hold to spray fire in a short cone: zombies in it catch alight. Burns an Energy Cell every few ticks. Only mobs
  * burn: the flames never set blocks on fire.
  */
-public class FlamethrowerItem extends Item {
+public class FlamethrowerItem extends GunItem {
     public static final double RANGE = 6;
     /** cos of the cone's half-angle (25 degrees). */
     private static final double CONE = Math.cos(Math.toRadians(25));
@@ -79,7 +79,7 @@ public class FlamethrowerItem extends Item {
             Vec3 p = from.add(unit.scale(d)).add(level.random.triangle(0, 0.08 * d), level.random.triangle(0, 0.08 * d) - 0.2, level.random.triangle(0, 0.08 * d));
             level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0, 0, 0, 0.01);
         }
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.3f, 1.4f);
+        GunFx.shot(level, shooter, Gun.FLAMETHROWER);
     }
 
     @Override

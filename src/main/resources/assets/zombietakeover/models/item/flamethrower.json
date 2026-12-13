@@ -1,1 +1,14 @@
-{ "parent": "minecraft:item/handheld", "textures": { "layer0": "zombietakeover:item/flamethrower" } }
+{
+ "loader": "neoforge:separate_transforms",
+ "base": {
+  "parent": "zombietakeover:item/flamethrower_3d"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "zombietakeover:item/flamethrower"
+   }
+  }
+ }
+}

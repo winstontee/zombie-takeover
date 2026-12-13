@@ -15,7 +15,7 @@ public final class ModNetwork {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        var reg = event.registrar("2");
+        var reg = event.registrar("3");
         reg.playToClient(MatchSyncPayload.TYPE, MatchSyncPayload.CODEC, (p, ctx) -> ClientMatchData.latest = p);
         reg.playToClient(CityMapPayload.TYPE, CityMapPayload.CODEC,
                 (p, ctx) -> ClientMatchData.layout = CityLayout.generate(p.seed(), p.markets(), p.depots()));
@@ -25,6 +25,8 @@ public final class ModNetwork {
             ClientMatchData.ended = p;
             ctx.enqueueWork(() -> ClientMatchData.onMatchEnd.accept(p));
         });
+        reg.playToClient(GunShotPayload.TYPE, GunShotPayload.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> ClientMatchData.onGunShot.accept(p)));
         reg.playToServer(ChooseTeamPayload.TYPE, ChooseTeamPayload.CODEC, (p, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             MatchManager m = MatchManager.get(sp.level());

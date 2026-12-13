@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /** A heavy energy beam: right-click, one Energy Cell per shot, about one shot a second. */
-public class LaserGunItem extends Item {
+public class LaserGunItem extends GunItem {
     public static final double RANGE = 48;
     public static final int COOLDOWN_TICKS = 20;
     public static final int COLOR = 0xFF3030;
@@ -35,7 +35,7 @@ public class LaserGunItem extends Item {
             Beam.fire(sl, player, player.getEyePosition(), player.getLookAngle(), RANGE, Config.LASER_DAMAGE.get().floatValue(), COLOR);
             if (!player.getAbilities().instabuild) cells.shrink(1);
         }
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.8f, 2.0f);
+        GunFx.shot(level, player, Gun.LASER);
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         return InteractionResultHolder.sidedSuccess(gun, level.isClientSide);
     }

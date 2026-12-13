@@ -1,0 +1,90 @@
+{
+  "gun.rifle": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/rifle"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.rifle"
+  },
+  "gun.minigun": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/minigun"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.minigun"
+  },
+  "gun.auto_shotgun": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/auto_shotgun"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.auto_shotgun"
+  },
+  "gun.plasma_shotgun": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/plasma_shotgun"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.plasma_shotgun"
+  },
+  "gun.pulse_smg": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/pulse_smg"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.pulse_smg"
+  },
+  "gun.laser_gun": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/laser_gun"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.laser_gun"
+  },
+  "gun.railgun": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/railgun"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.railgun"
+  },
+  "gun.flamethrower": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/flamethrower"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.flamethrower"
+  },
+  "gun.freeze_ray": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/freeze_ray"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.freeze_ray"
+  },
+  "gun.rocket_launcher": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/rocket_launcher"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.rocket_launcher"
+  },
+  "gun.tesla_gun": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/tesla_gun"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.tesla_gun"
+  }
+}

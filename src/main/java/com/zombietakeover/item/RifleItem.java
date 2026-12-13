@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /** The guards' rifle. Human players can fire it too: right-click, one Bullet per shot. */
-public class RifleItem extends Item {
+public class RifleItem extends GunItem {
     static final int COOLDOWN_TICKS = 12;
 
     public RifleItem(Properties props) {
@@ -38,7 +38,7 @@ public class RifleItem extends Item {
             level.addFreshEntity(bullet);
             if (!player.getAbilities().instabuild) ammo.shrink(1);
         }
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.3f, 2.0f);
+        GunFx.shot(level, player, Gun.RIFLE);
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         return InteractionResultHolder.sidedSuccess(rifle, level.isClientSide);
     }

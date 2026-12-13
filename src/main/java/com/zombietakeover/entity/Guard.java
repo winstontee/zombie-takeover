@@ -78,7 +78,7 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
         double dz = target.getZ() - getZ();
         bullet.shoot(dx, dy, dz, 2.6f, 4.0f);
         level().addFreshEntity(bullet);
-        level().playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.25f, 2.0f);
+        com.zombietakeover.item.GunFx.shot(level(), this, com.zombietakeover.item.Gun.RIFLE);
     }
 
     @Override

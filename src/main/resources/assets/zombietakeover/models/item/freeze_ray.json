@@ -1,1 +1,14 @@
-{ "parent": "minecraft:item/handheld", "textures": { "layer0": "zombietakeover:item/freeze_ray" } }
+{
+ "loader": "neoforge:separate_transforms",
+ "base": {
+  "parent": "zombietakeover:item/freeze_ray_3d"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "zombietakeover:item/freeze_ray"
+   }
+  }
+ }
+}

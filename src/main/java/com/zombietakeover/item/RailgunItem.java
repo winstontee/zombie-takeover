@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /** Hold to charge for a second, let go to fire a slug that goes through every zombie in a line. Four cells. */
-public class RailgunItem extends Item {
+public class RailgunItem extends GunItem {
     public static final double RANGE = 64;
     public static final int CELLS = 4;
     public static final int CHARGE_TICKS = 20;
@@ -62,7 +62,7 @@ public class RailgunItem extends Item {
     /** The slug: every enemy on the line up to the first wall. */
     public static void pierce(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 dir) {
         for (LivingEntity hit : Beam.trace(level, shooter, from, dir, RANGE, COLOR, true)) Beam.hurt(level, shooter, hit, DAMAGE);
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.5f, 2.0f);
+        GunFx.shot(level, shooter, Gun.RAILGUN);
     }
 
     @Override

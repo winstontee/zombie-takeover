@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.6 — Guns that look and feel like guns
+- **3D guns.** Every gun is now a solid 3D model (stock, grip, magazine, scope, glowing energy parts) in your hands, in other people's hands and on the ground. The hotbar keeps the flat icons.
+- **Held two-handed and aimed.** You, other players, guards and civilians hold guns up at the shoulder with both hands, pointing forward, instead of like a sword. Firing no longer swings the gun.
+- **Recoil.** In first person your gun kicks back and up a little with each shot, then settles.
+- **Muzzle flash.** Every shot flashes at the barrel in the gun's own colour, with a spark of flame for bullet guns and the flamethrower, and a wisp of smoke.
+- **New sounds.** Each gun has its own firing sound, made for this mod: a sharp rifle crack, a rattling minigun, a heavy shotgun boom, laser and pulse zaps, a railgun crack and ring, a crackling tesla gun and more. Guards and civilians use the same sounds.
+- Reloading and aiming down the sights are not in this update: guns still fire and use ammo as before.
+
 ## 0.4.5 — Map key
 - **A colour key under the map.** In the first game it shows ammo depots, food markets, guard towers, houses, the antidote gun, you, zombies, people and guards. In Level 2 it shows your target, the way down or up, you, zombies, people and guards.
 - The Level 2 "way down/up" dot on the map is now cyan, so it can't be mistaken for a person.

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /** Fires a rocket that bursts on the first zombie or wall it meets: three Energy Cells a shot. */
-public class RocketLauncherItem extends Item {
+public class RocketLauncherItem extends GunItem {
     public static final int COOLDOWN_TICKS = 30;
     public static final float SPEED = 1.8f;
 
@@ -42,7 +42,7 @@ public class RocketLauncherItem extends Item {
         Rocket r = new Rocket(level, shooter);
         r.shoot(aim.x, aim.y, aim.z, SPEED, 0.5f);
         level.addFreshEntity(r);
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0f, 0.7f);
+        GunFx.shot(level, shooter, Gun.ROCKET_LAUNCHER);
         return r;
     }
 

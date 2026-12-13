@@ -280,7 +280,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
                 Bullet bullet = new Bullet(level(), this, Config.GUARD_DAMAGE.get().floatValue());
                 bullet.shoot(dx, target.getY(0.5) - bullet.getY(), dz, 2.6f, 6.0f);
                 level().addFreshEntity(bullet);
-                level().playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.25f, 2.0f);
+                com.zombietakeover.item.GunFx.shot(level(), this, com.zombietakeover.item.Gun.RIFLE);
                 if (--ammo <= 0) outOfAmmo();
             }
             case BOW -> {
@@ -296,7 +296,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
                 com.zombietakeover.item.Beam.fire((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
                         target.getBoundingBox().getCenter().subtract(getEyePosition()), com.zombietakeover.item.LaserGunItem.RANGE,
                         Config.LASER_DAMAGE.get().floatValue(), com.zombietakeover.item.LaserGunItem.COLOR);
-                level().playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 0.6f, 2.0f);
+                com.zombietakeover.item.GunFx.shot(level(), this, com.zombietakeover.item.Gun.LASER);
                 if (--ammo <= 0) outOfAmmo();
             }
             case SMG -> {
@@ -307,7 +307,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
                     com.zombietakeover.item.Beam.fire((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(), dir,
                             com.zombietakeover.item.PulseSmgItem.RANGE, Config.PULSE_DAMAGE.get().floatValue(), com.zombietakeover.item.PulseSmgItem.COLOR);
                 }
-                level().playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.NEUTRAL, 0.7f, 2.0f);
+                com.zombietakeover.item.GunFx.shot(level(), this, com.zombietakeover.item.Gun.SMG);
                 if (ammo <= 0) outOfAmmo();
             }
             case MINIGUN -> {
@@ -330,7 +330,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
             }
             case AUTO_SHOTGUN -> {
                 com.zombietakeover.item.PlasmaShotgunItem.blast((net.minecraft.server.level.ServerLevel) level(), this, getEyePosition(),
-                        target.getBoundingBox().getCenter().subtract(getEyePosition()));
+                        target.getBoundingBox().getCenter().subtract(getEyePosition()), com.zombietakeover.item.Gun.AUTO_SHOTGUN);
                 if (--ammo <= 0) outOfAmmo();
             }
             case SHOTGUN -> {

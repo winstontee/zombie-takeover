@@ -38,6 +38,7 @@ After the first game, whoever won, everyone comes back on **the side that lost**
   - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.
   - **Frying Pan**: hits like a stone sword, with a lot more knockback and a loud clang.
   - **Junk**: baseballs, rocks, overripe tomatoes and coconuts to throw, and a broom that sweeps zombies back. Weak, but better than nothing.
+- **Guns look and feel like guns:** solid 3D models held two-handed at the shoulder by you and by every guard and civilian, recoil in first person, a muzzle flash in the gun's colour, and a firing sound of its own for every gun.
 - While you hold a weapon, your ammo count shows just right of the hotbar. A colour key under the map explains what each colour is.
 - **Futuristic guns** turn up in house bedrooms, markets and guard-tower weapon chests:
   - **Laser Gun**: right-click for an instant beam with heavy damage.
