@@ -49,6 +49,7 @@ public final class ClientGameEvents {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
+        if (com.zombietakeover.client.dev.ShotDirector.enabled()) com.zombietakeover.client.dev.ShotDirector.onTick(event);
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
         while (ClientModEvents.LEADERBOARD.consumeClick()) {
