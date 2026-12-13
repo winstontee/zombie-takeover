@@ -45,6 +45,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
     public enum Weapon { NONE, MELEE, RIFLE, BOW, PINEAPPLE, LASER, SMG, SHOTGUN, RAILGUN, FLAME, FREEZE, JUNK, MINIGUN, ROCKET, TESLA, AUTO_SHOTGUN }
 
     private int ammo;
+    private final com.zombietakeover.item.NpcMagazine magazine = new com.zombietakeover.item.NpcMagazine();
     private int lootChance = -1;
     private final Set<Long> searched = new HashSet<>();
 
@@ -226,6 +227,32 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
 
     private boolean scared() { return !armed() || getHealth() < getMaxHealth() / 3; }
 
+    private static com.zombietakeover.item.Gun gunFor(Weapon w) {
+        return switch (w) {
+            case RIFLE -> com.zombietakeover.item.Gun.RIFLE;
+            case LASER -> com.zombietakeover.item.Gun.LASER;
+            case SMG -> com.zombietakeover.item.Gun.SMG;
+            case SHOTGUN -> com.zombietakeover.item.Gun.PLASMA_SHOTGUN;
+            case RAILGUN -> com.zombietakeover.item.Gun.RAILGUN;
+            case FLAME -> com.zombietakeover.item.Gun.FLAMETHROWER;
+            case FREEZE -> com.zombietakeover.item.Gun.FREEZE_RAY;
+            case MINIGUN -> com.zombietakeover.item.Gun.MINIGUN;
+            case ROCKET -> com.zombietakeover.item.Gun.ROCKET_LAUNCHER;
+            case TESLA -> com.zombietakeover.item.Gun.TESLA;
+            case AUTO_SHOTGUN -> com.zombietakeover.item.Gun.AUTO_SHOTGUN;
+            default -> null;
+        };
+    }
+
+    /** False while this person is reloading; plays the reload sound when they start. */
+    private boolean magazineReady(com.zombietakeover.item.Gun gun) {
+        var r = magazine.attempt(gun, tickCount);
+        if (r == com.zombietakeover.item.NpcMagazine.Result.STARTED_RELOAD) {
+            level().playSound(null, getX(), getY(), getZ(), com.zombietakeover.registry.ModSounds.reload(), SoundSource.NEUTRAL, 0.7f, 1.0f);
+        }
+        return r == com.zombietakeover.item.NpcMagazine.Result.FIRE;
+    }
+
     private void outOfAmmo() {
         ItemStack backup = getOffhandItem();
         setItemSlot(EquipmentSlot.MAINHAND, kindOf(backup) == Weapon.MELEE ? backup : ItemStack.EMPTY);
@@ -274,6 +301,8 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
         Weapon w = weapon();
+        com.zombietakeover.item.Gun gun = gunFor(w);
+        if (gun != null && !magazineReady(gun)) return;
         double dx = target.getX() - getX(), dz = target.getZ() - getZ();
         switch (w) {
             case RIFLE -> {
@@ -378,6 +407,7 @@ public class Civilian extends PathfinderMob implements RangedAttackMob {
             }
             default -> { }
         }
+        if (gun != null) magazine.spent();
     }
 
     // ------------------------------------------------------------------ saving

@@ -38,6 +38,8 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
                 .add(Attributes.FOLLOW_RANGE, 20.0);
     }
 
+    private final com.zombietakeover.item.NpcMagazine magazine = new com.zombietakeover.item.NpcMagazine();
+
     private double ammo() {
         MatchManager m = MatchManager.get(level());
         return m == null ? 1.0 : m.state().ammoFraction();
@@ -67,6 +69,12 @@ public class Guard extends PathfinderMob implements RangedAttackMob {
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
         if (target instanceof Player p && MatchManager.shielded(p)) return;
+        var r = magazine.attempt(com.zombietakeover.item.Gun.RIFLE, tickCount);
+        if (r == com.zombietakeover.item.NpcMagazine.Result.STARTED_RELOAD) {
+            level().playSound(null, getX(), getY(), getZ(), com.zombietakeover.registry.ModSounds.reload(), SoundSource.HOSTILE, 0.7f, 1.0f);
+        }
+        if (r != com.zombietakeover.item.NpcMagazine.Result.FIRE) return;
+        magazine.spent();
         // Fewer depots standing means more jammed and empty magazines.
         if (random.nextDouble() > ammo()) {
             level().playSound(null, getX(), getY(), getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.HOSTILE, 0.6f, 1.4f);

@@ -24,10 +24,10 @@ After the first game, whoever won, everyone comes back on **the side that lost**
 - Turn it off with `level2Enabled`.
 
 **Level 2 weapons** (in the warehouse; all use Energy Cells):
-- **Minigun**: hold right-click. It spins up for a second, then fires a stream of bullets, one cell per four shots. You walk slowly while firing.
+- **Minigun**: hold left-click. It spins up for a second, then fires a stream of bullets, one cell per four shots. You walk slowly while firing.
 - **Rocket Launcher**: a rocket that bursts on the first zombie or wall it meets, blasting zombies nearby. It leaves people and buildings unharmed. 3 cells a shot.
 - **Tesla Gun**: lightning that jumps from zombie to zombie, up to five. 2 cells a shot.
-- **Auto Shotgun**: hold right-click for a plasma blast every few ticks, one cell each.
+- **Auto Shotgun**: hold left-click for a plasma blast every few ticks, one cell each.
 
 ## The city
 
@@ -38,11 +38,12 @@ After the first game, whoever won, everyone comes back on **the side that lost**
   - **Sack of Feral Cat**: open it and a very angry cat goes for the nearest enemy for 30 seconds.
   - **Frying Pan**: hits like a stone sword, with a lot more knockback and a loud clang.
   - **Junk**: baseballs, rocks, overripe tomatoes and coconuts to throw, and a broom that sweeps zombies back. Weak, but better than nothing.
+- **Gun controls:** left-click fires (hold for automatic guns), hold right-click to aim down the sights, R reloads. Every gun has a magazine, and guards and civilians stop to reload too.
 - **Guns look and feel like guns:** solid 3D models held two-handed at the shoulder by you and by every guard and civilian, recoil in first person, a muzzle flash in the gun's colour, and a firing sound of its own for every gun.
-- While you hold a weapon, your ammo count shows just right of the hotbar. A colour key under the map explains what each colour is.
+- While you hold a weapon, your ammo shows just right of the hotbar: shots in the gun, magazine size and spare ammo. A colour key under the map explains what each colour is.
 - **Futuristic guns** turn up in house bedrooms, markets and guard-tower weapon chests:
-  - **Laser Gun**: right-click for an instant beam with heavy damage.
-  - **Pulse SMG**: hold right-click for automatic fire.
+  - **Laser Gun**: left-click for an instant beam with heavy damage.
+  - **Pulse SMG**: hold left-click for automatic fire.
   - **Plasma Shotgun**: a close-range fan of plasma.
   - **Railgun**: hold to charge, then fire a slug through every zombie in a line.
   - **Flamethrower**: hold to set zombies a few blocks ahead on fire.
@@ -78,7 +79,7 @@ After that it cools down for 45 seconds before it can switch on again. **Zombies
 
 - You spawn somewhere in the city with a stone sword and some bread, and nobody knows where.
 - **Loot chests and barrels**: houses have kitchen and bedroom loot (food, weapons, armor, potions, pineapples, cats, frying pans). About half the bedrooms hold a gun, and bedrooms, markets and many kitchens hold **Bullets** and **Energy Cells**. Every guard tower has a weapons chest with two weapons (iron gear, bows, crossbows, **Guard Rifles** and the futuristic guns).
-- **Guard Rifle**: right-click to fire. Uses one Bullet per shot.
+- **Guard Rifle**: left-click to fire, 10 shots a magazine. Uses one Bullet per shot.
 - Guards and civilians are on your side; your bullets pass through them.
 - **If a zombie kills you, you turn.** You respawn as a zombie and switch sides.
 

@@ -36,4 +36,12 @@ class GunStatsTest {
             assertEquals(g == Gun.RIFLE ? BULLETS : CELLS, s.ammo(), g.name());
         }
     }
+
+    @Test
+    void npcAttacksPerMag() {
+        assertEquals(10, GunStats.of(Gun.SMG).npcAttacksPerMag());
+        assertEquals(25, GunStats.of(Gun.MINIGUN).npcAttacksPerMag());
+        assertEquals(10, GunStats.of(Gun.RIFLE).npcAttacksPerMag());
+        assertEquals(1, GunStats.of(Gun.ROCKET_LAUNCHER).npcAttacksPerMag());
+    }
 }

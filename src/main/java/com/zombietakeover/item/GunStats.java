@@ -36,4 +36,7 @@ public record GunStats(FireMode mode, int mag, AmmoType ammo, int ammoPerShot, i
     }
 
     public static GunStats of(Gun gun) { return ALL.get(gun); }
+
+    /** Attacks a guard or civilian gets from one magazine (an SMG attack is a burst of 3). */
+    public int npcAttacksPerMag() { return Math.max(1, mag / npcShotsPerAttack); }
 }
