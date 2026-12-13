@@ -10,11 +10,12 @@ cd "$(dirname "$0")/.."
 LOG=run-server/console.log
 fail() { echo "SMOKE FAIL: $*"; exit 1; }
 
-tools/run_server.sh --fresh "zombietakeover selftest" "sleep:8" "zombietakeover selftest" "sleep:20" "zombietakeover selftest_ai" "zombietakeover status" >/dev/null
+tools/run_server.sh --fresh "zombietakeover selftest" "sleep:8" "zombietakeover selftest" "sleep:20" "zombietakeover selftest_ai" "zombietakeover status" "zombietakeover selftest_guns" >/dev/null
 cp $LOG run-server/smoke-1.log
 grep -E "SELFTEST (PASS|FAIL)|STATUS" run-server/smoke-1.log | sed 's/.*\]: //'
 grep -q "SELFTEST DONE ok" run-server/smoke-1.log || fail "selftest reported failures"
 grep -q "SELFTEST FAIL" run-server/smoke-1.log && fail "a selftest check failed"
+grep -q "SELFTEST_GUNS ok" run-server/smoke-1.log || fail "gun trigger/magazine/reload checks failed"
 grep -q "SELFTEST_AI DONE" run-server/smoke-1.log || fail "selftest_ai did not run"
 H1=$(grep -o 'STATUS city=true.*' run-server/smoke-1.log | tail -1 | grep -o 'humans=[0-9]*' | cut -d= -f2)
 

@@ -60,6 +60,7 @@ public final class SelfTestCommand {
                 .then(Commands.literal("selftest").executes(c -> selftest(c.getSource())))
                 .then(Commands.literal("selftest_ai").executes(c -> selftestAi(c.getSource())))
                 .then(Commands.literal("status").executes(c -> status(c.getSource())))
+                .then(Commands.literal("selftest_guns").executes(c -> GunSelfTest.run(c.getSource())))
                 .then(Commands.literal("sim").executes(c -> sim(c.getSource())))
                 .then(Commands.literal("start").executes(c -> start(c.getSource())))
                 .then(Commands.literal("build_underground").executes(c -> buildUnderground(c.getSource())))
@@ -103,11 +104,12 @@ public final class SelfTestCommand {
         fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, shot.getBoundingBox().getCenter());
         fake.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.LASER_GUN.get()));
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 5));
-        fake.getItemInHand(hand).use(level, fake, hand);
-        int cellsLeft = fake.getInventory().countItem(cell);
-        check(src, shot.getHealth() < shot.getMaxHealth() && bystander.getHealth() == bystander.getMaxHealth() && cellsLeft == 4,
+        GunDrive.begin(fake);
+        GunDrive.click(fake);
+        int cellsLeft = GunDrive.mag(fake);
+        check(src, shot.getHealth() < shot.getMaxHealth() && bystander.getHealth() == bystander.getMaxHealth() && cellsLeft == 11,
                 "laser_hits_zombie_through_people", "zombie " + shot.getHealth() + "/" + shot.getMaxHealth() + ", person "
-                        + bystander.getHealth() + "/" + bystander.getMaxHealth() + ", cells left " + cellsLeft);
+                        + bystander.getHealth() + "/" + bystander.getMaxHealth() + ", shots left " + cellsLeft);
         check(src, shot.getMaxHealth() - shot.getHealth() >= 12f, "laser_hits_harder",
                 "one laser shot took " + (shot.getMaxHealth() - shot.getHealth()) + " health (want at least 12)");
         bystander.discard();
@@ -120,13 +122,12 @@ public final class SelfTestCommand {
         var smg = new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.PULSE_SMG.get());
         fake.setItemInHand(hand, smg);
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 30));
-        smg.use(level, fake, hand);
-        int duration = smg.getUseDuration(fake);
-        for (int t = 0; t < 20; t++) smg.getItem().onUseTick(level, fake, smg, duration - t);
-        fake.stopUsingItem();
-        int fired = 30 - fake.getInventory().countItem(cell);
+        GunDrive.begin(fake);
+        GunDrive.hold(fake, 20);
+        GunDrive.release(fake);
+        int fired = 30 - GunDrive.mag(fake);
         check(src, fired >= 5 && sprayed.getHealth() < sprayed.getMaxHealth(), "smg_fires_while_held",
-                fired + " cells used in 20 ticks, zombie " + sprayed.getHealth() + "/" + sprayed.getMaxHealth());
+                fired + " shots in 20 ticks, zombie " + sprayed.getHealth() + "/" + sprayed.getMaxHealth());
         sprayed.discard();
         fake.getInventory().clearContent();
         m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
@@ -206,10 +207,11 @@ public final class SelfTestCommand {
         fake.lookAt(eyes, fan.get(1).getBoundingBox().getCenter());
         fake.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.PLASMA_SHOTGUN.get()));
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
-        fake.getItemInHand(hand).use(level, fake, hand);
+        GunDrive.begin(fake);
+        GunDrive.click(fake);
         long fanHit = fan.stream().filter(hurt).count();
-        int fanCells = 10 - fake.getInventory().countItem(cell);
-        check(src, fanHit == 3 && fanCells == 2, "shotgun_spreads", fanHit + " of 3 zombies hit, " + fanCells + " cells used");
+        int fanShots = 6 - GunDrive.mag(fake);
+        check(src, fanHit == 3 && fanShots == 1, "shotgun_spreads", fanHit + " of 3 zombies hit, " + fanShots + " shots used");
         float fanMiddle = fan.get(1).getMaxHealth() - fan.get(1).getHealth();
         fan.forEach(ZombieFollower::discard);
 
@@ -224,18 +226,16 @@ public final class SelfTestCommand {
         var rail = new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.RAILGUN.get());
         fake.setItemInHand(hand, rail);
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
-        int railDuration = rail.getUseDuration(fake);
-        rail.use(level, fake, hand);
-        rail.releaseUsing(level, fake, railDuration - 5);
-        fake.stopUsingItem();
-        boolean tapIdle = line.stream().noneMatch(hurt) && fake.getInventory().countItem(cell) == 10;
-        rail.use(level, fake, hand);
-        rail.releaseUsing(level, fake, railDuration - 25);
-        fake.stopUsingItem();
+        GunDrive.begin(fake);
+        GunDrive.hold(fake, 5);
+        GunDrive.release(fake);
+        boolean tapIdle = line.stream().noneMatch(hurt) && GunDrive.mag(fake) == 4;
+        GunDrive.hold(fake, 25);
+        GunDrive.release(fake);
         long railHit = line.stream().filter(hurt).count();
-        int railCells = 10 - fake.getInventory().countItem(cell);
-        check(src, tapIdle && railHit == 3 && railCells == 4, "railgun_pierces_line",
-                "tap did nothing=" + tapIdle + ", charged shot hit " + railHit + " of 3, " + railCells + " cells used");
+        int railShots = 4 - GunDrive.mag(fake);
+        check(src, tapIdle && railHit == 3 && railShots == 1, "railgun_pierces_line",
+                "tap did nothing=" + tapIdle + ", charged shot hit " + railHit + " of 3, " + railShots + " shots used");
         line.forEach(ZombieFollower::discard);
 
         // Flamethrower: held for half a second, it sets a zombie four blocks off alight.
@@ -246,13 +246,12 @@ public final class SelfTestCommand {
         var flamer = new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FLAMETHROWER.get());
         fake.setItemInHand(hand, flamer);
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
-        flamer.use(level, fake, hand);
-        int flameDuration = flamer.getUseDuration(fake);
-        for (int t = 0; t < 10; t++) flamer.getItem().onUseTick(level, fake, flamer, flameDuration - t);
-        fake.stopUsingItem();
-        int flameCells = 10 - fake.getInventory().countItem(cell);
-        check(src, torched.isOnFire() && flameCells >= 1 && flameCells <= 5, "flamethrower_ignites",
-                "zombie on fire=" + torched.isOnFire() + ", " + flameCells + " cells used in 10 ticks");
+        GunDrive.begin(fake);
+        GunDrive.hold(fake, 10);
+        GunDrive.release(fake);
+        int flameShots = 50 - GunDrive.mag(fake);
+        check(src, torched.isOnFire() && flameShots == 5, "flamethrower_ignites",
+                "zombie on fire=" + torched.isOnFire() + ", " + flameShots + " sprays in 10 ticks");
         float torchedLoss = torched.getMaxHealth() - torched.getHealth();
         torched.discard();
 
@@ -263,11 +262,12 @@ public final class SelfTestCommand {
         fake.lookAt(eyes, iced.getBoundingBox().getCenter());
         fake.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.zombietakeover.registry.ModItems.FREEZE_RAY.get()));
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
-        fake.getItemInHand(hand).use(level, fake, hand);
+        GunDrive.begin(fake);
+        GunDrive.click(fake);
         var slow = iced.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
         check(src, com.zombietakeover.item.FreezeRayItem.isFrozen(iced) && slow != null && slow.getAmplifier() >= 9
-                        && fake.getInventory().countItem(cell) == 9, "freeze_ray_freezes",
-                "slowness=" + slow + ", cells left " + fake.getInventory().countItem(cell));
+                        && GunDrive.mag(fake) == 7, "freeze_ray_freezes",
+                "slowness=" + slow + ", shots left " + GunDrive.mag(fake));
         float icedLoss = iced.getMaxHealth() - iced.getHealth();
         check(src, fanMiddle >= 8f && torchedLoss >= 2f && icedLoss >= 2f, "new_guns_hit_harder",
                 "shotgun centre zombie lost " + fanMiddle + " (want 8+), flamethrower " + torchedLoss + " (want 2+), freeze ray " + icedLoss + " (want 2+)");

@@ -15,7 +15,7 @@ public final class ModNetwork {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        var reg = event.registrar("3");
+        var reg = event.registrar("4");
         reg.playToClient(MatchSyncPayload.TYPE, MatchSyncPayload.CODEC, (p, ctx) -> ClientMatchData.latest = p);
         reg.playToClient(CityMapPayload.TYPE, CityMapPayload.CODEC,
                 (p, ctx) -> ClientMatchData.layout = CityLayout.generate(p.seed(), p.markets(), p.depots()));
@@ -27,6 +27,17 @@ public final class ModNetwork {
         });
         reg.playToClient(GunShotPayload.TYPE, GunShotPayload.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> ClientMatchData.onGunShot.accept(p)));
+        reg.playToClient(ReloadStartedPayload.TYPE, ReloadStartedPayload.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> ClientMatchData.onReload.accept(p)));
+        reg.playToServer(TriggerPayload.TYPE, TriggerPayload.CODEC, (p, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer sp) com.zombietakeover.item.GunController.setTrigger(sp, p.down());
+        });
+        reg.playToServer(AimPayload.TYPE, AimPayload.CODEC, (p, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer sp) com.zombietakeover.item.GunController.setAim(sp, p.aiming());
+        });
+        reg.playToServer(ReloadPayload.TYPE, ReloadPayload.CODEC, (p, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer sp) com.zombietakeover.item.GunController.requestReload(sp);
+        });
         reg.playToServer(ChooseTeamPayload.TYPE, ChooseTeamPayload.CODEC, (p, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             MatchManager m = MatchManager.get(sp.level());

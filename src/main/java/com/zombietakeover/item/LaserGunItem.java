@@ -24,20 +24,12 @@ public class LaserGunItem extends GunItem {
     public LaserGunItem(Properties props) { super(props); }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack gun = player.getItemInHand(hand);
-        ItemStack cells = Beam.findCells(player);
-        if (cells.isEmpty() && !player.getAbilities().instabuild) {
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.6f, 1.8f);
-            return InteractionResultHolder.fail(gun);
-        }
-        if (level instanceof ServerLevel sl) {
-            Beam.fire(sl, player, player.getEyePosition(), player.getLookAngle(), RANGE, Config.LASER_DAMAGE.get().floatValue(), COLOR);
-            if (!player.getAbilities().instabuild) cells.shrink(1);
-        }
+    public Gun gun() { return Gun.LASER; }
+
+    @Override
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        Beam.fire(level, player, player.getEyePosition(), player.getLookAngle(), RANGE, Config.LASER_DAMAGE.get().floatValue(), COLOR);
         GunFx.shot(level, player, Gun.LASER);
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        return InteractionResultHolder.sidedSuccess(gun, level.isClientSide);
     }
 
     @Override

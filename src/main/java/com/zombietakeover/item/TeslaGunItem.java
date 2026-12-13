@@ -27,17 +27,11 @@ public class TeslaGunItem extends GunItem {
     public TeslaGunItem(Properties props) { super(props); }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack gun = player.getItemInHand(hand);
-        if (level instanceof ServerLevel sl) {
-            if (!Beam.spendCells(player, GunMath.TESLA_CELLS)) {
-                Beam.dryFire(player);
-                return InteractionResultHolder.fail(gun);
-            }
-            zap(sl, player, player.getEyePosition(), player.getLookAngle());
-        }
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        return InteractionResultHolder.sidedSuccess(gun, level.isClientSide);
+    public Gun gun() { return Gun.TESLA; }
+
+    @Override
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        zap(level, player, player.getEyePosition(), player.getLookAngle());
     }
 
     /** Fires the bolt; returns every zombie it hit, in order. */

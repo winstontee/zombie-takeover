@@ -32,17 +32,11 @@ public class PlasmaShotgunItem extends GunItem {
     public PlasmaShotgunItem(Properties props) { super(props); }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack gun = player.getItemInHand(hand);
-        if (level instanceof ServerLevel sl) {
-            if (!Beam.spendCells(player, CELLS)) {
-                Beam.dryFire(player);
-                return InteractionResultHolder.fail(gun);
-            }
-            blast(sl, player, player.getEyePosition(), player.getLookAngle());
-        }
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        return InteractionResultHolder.sidedSuccess(gun, level.isClientSide);
+    public Gun gun() { return Gun.PLASMA_SHOTGUN; }
+
+    @Override
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        blast(level, player, player.getEyePosition(), player.getLookAngle());
     }
 
     /** Fires the fan; a zombie caught by several pellets takes their damage together. */

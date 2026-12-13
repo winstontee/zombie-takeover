@@ -37,26 +37,11 @@ public class FlamethrowerItem extends GunItem {
     public FlamethrowerItem(Properties props) { super(props); }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack gun = player.getItemInHand(hand);
-        if (Beam.findCells(player).isEmpty() && !player.getAbilities().instabuild) {
-            Beam.dryFire(player);
-            return InteractionResultHolder.fail(gun);
-        }
-        player.startUsingItem(hand);
-        return InteractionResultHolder.consume(gun);
-    }
+    public Gun gun() { return Gun.FLAMETHROWER; }
 
     @Override
-    public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
-        if (!(level instanceof ServerLevel sl) || !(user instanceof Player player)) return;
-        int held = getUseDuration(stack, user) - remaining;
-        if (held % TICKS_PER_CELL == 0 && !Beam.spendCells(player, 1)) {
-            player.stopUsingItem();
-            Beam.dryFire(player);
-            return;
-        }
-        if (held % 2 == 0) spray(sl, player, player.getEyePosition(), player.getLookAngle());
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        spray(level, player, player.getEyePosition(), player.getLookAngle());
     }
 
     /** One puff of flame along {@code aim}. */
@@ -81,12 +66,6 @@ public class FlamethrowerItem extends GunItem {
         }
         GunFx.shot(level, shooter, Gun.FLAMETHROWER);
     }
-
-    @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) { return 72000; }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {

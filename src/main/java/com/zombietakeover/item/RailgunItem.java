@@ -29,34 +29,16 @@ public class RailgunItem extends GunItem {
     public RailgunItem(Properties props) { super(props); }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack gun = player.getItemInHand(hand);
-        var cell = com.zombietakeover.registry.ModItems.ENERGY_CELL.get();
-        if (!player.getAbilities().instabuild && player.getInventory().countItem(cell) < CELLS) {
-            Beam.dryFire(player);
-            return InteractionResultHolder.fail(gun);
-        }
-        player.startUsingItem(hand);
-        return InteractionResultHolder.consume(gun);
+    public Gun gun() { return Gun.RAILGUN; }
+
+    @Override
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        pierce(level, player, player.getEyePosition(), player.getLookAngle());
     }
 
     @Override
-    public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
-        if (!level.isClientSide && getUseDuration(stack, user) - remaining == CHARGE_TICKS) {
-            level.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.7f, 1.8f);
-        }
-    }
-
-    @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
-        if (!(level instanceof ServerLevel sl) || !(user instanceof Player player)) return;
-        if (getUseDuration(stack, user) - remaining < CHARGE_TICKS) return;
-        if (!Beam.spendCells(player, CELLS)) {
-            Beam.dryFire(player);
-            return;
-        }
-        pierce(sl, player, player.getEyePosition(), player.getLookAngle());
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+    public void onCharged(ServerLevel level, Player player) {
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.7f, 1.8f);
     }
 
     /** The slug: every enemy on the line up to the first wall. */
@@ -64,12 +46,6 @@ public class RailgunItem extends GunItem {
         for (LivingEntity hit : Beam.trace(level, shooter, from, dir, RANGE, COLOR, true)) Beam.hurt(level, shooter, hit, DAMAGE);
         GunFx.shot(level, shooter, Gun.RAILGUN);
     }
-
-    @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) { return 72000; }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {

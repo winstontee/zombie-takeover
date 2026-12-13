@@ -27,37 +27,15 @@ public class PulseSmgItem extends GunItem {
     public PulseSmgItem(Properties props) { super(props); }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack gun = player.getItemInHand(hand);
-        if (Beam.findCells(player).isEmpty() && !player.getAbilities().instabuild) {
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.6f, 1.8f);
-            return InteractionResultHolder.fail(gun);
-        }
-        player.startUsingItem(hand);
-        return InteractionResultHolder.consume(gun);
-    }
+    public Gun gun() { return Gun.SMG; }
 
     @Override
-    public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
-        if (!(level instanceof ServerLevel sl) || !(user instanceof Player player)) return;
-        if ((getUseDuration(stack, user) - remaining) % FIRE_INTERVAL != 0) return;
-        ItemStack cells = Beam.findCells(player);
-        if (cells.isEmpty() && !player.getAbilities().instabuild) {
-            player.stopUsingItem();
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.6f, 1.8f);
-            return;
-        }
-        Vec3 dir = player.getLookAngle().add(sl.random.triangle(0, 0.03), sl.random.triangle(0, 0.03), sl.random.triangle(0, 0.03));
-        Beam.fire(sl, player, player.getEyePosition(), dir, RANGE, Config.PULSE_DAMAGE.get().floatValue(), COLOR);
-        if (!player.getAbilities().instabuild) cells.shrink(1);
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        double spread = Ads.spread(0.03f, aiming);
+        Vec3 dir = player.getLookAngle().add(level.random.triangle(0, spread), level.random.triangle(0, spread), level.random.triangle(0, spread));
+        Beam.fire(level, player, player.getEyePosition(), dir, RANGE, Config.PULSE_DAMAGE.get().floatValue(), COLOR);
         GunFx.shot(level, player, Gun.SMG);
     }
-
-    @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) { return 72000; }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {

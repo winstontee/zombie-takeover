@@ -1,5 +1,6 @@
 package com.zombietakeover.item;
 
+import net.minecraft.server.level.ServerLevel;
 import com.zombietakeover.Config;
 import com.zombietakeover.entity.Bullet;
 import com.zombietakeover.registry.ModItems;
@@ -25,30 +26,14 @@ public class RifleItem extends GunItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack rifle = player.getItemInHand(hand);
-        ItemStack ammo = findAmmo(player);
-        if (ammo.isEmpty() && !player.getAbilities().instabuild) {
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.6f, 1.4f);
-            return InteractionResultHolder.fail(rifle);
-        }
-        if (!level.isClientSide) {
-            Bullet bullet = new Bullet(level, player, Config.PLAYER_RIFLE_DAMAGE.get().floatValue());
-            bullet.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 3.2f, 0.4f);
-            level.addFreshEntity(bullet);
-            if (!player.getAbilities().instabuild) ammo.shrink(1);
-        }
-        GunFx.shot(level, player, Gun.RIFLE);
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        return InteractionResultHolder.sidedSuccess(rifle, level.isClientSide);
-    }
+    public Gun gun() { return Gun.RIFLE; }
 
-    private static ItemStack findAmmo(Player player) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.is(ModItems.BULLET.get())) return s;
-        }
-        return ItemStack.EMPTY;
+    @Override
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        Bullet bullet = new Bullet(level, player, Config.PLAYER_RIFLE_DAMAGE.get().floatValue());
+        bullet.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 3.2f, Ads.spread(0.4f, aiming));
+        level.addFreshEntity(bullet);
+        GunFx.shot(level, player, Gun.RIFLE);
     }
 
     @Override

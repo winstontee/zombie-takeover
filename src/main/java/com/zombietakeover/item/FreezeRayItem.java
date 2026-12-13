@@ -31,17 +31,11 @@ public class FreezeRayItem extends GunItem {
     public FreezeRayItem(Properties props) { super(props); }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack gun = player.getItemInHand(hand);
-        if (level instanceof ServerLevel sl) {
-            if (!Beam.spendCells(player, 1)) {
-                Beam.dryFire(player);
-                return InteractionResultHolder.fail(gun);
-            }
-            zap(sl, player, player.getEyePosition(), player.getLookAngle());
-        }
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        return InteractionResultHolder.sidedSuccess(gun, level.isClientSide);
+    public Gun gun() { return Gun.FREEZE_RAY; }
+
+    @Override
+    public void fire(ServerLevel level, Player player, ItemStack stack, boolean aiming) {
+        zap(level, player, player.getEyePosition(), player.getLookAngle());
     }
 
     /** Fires the ray; returns the enemy frozen, if any. */

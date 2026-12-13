@@ -95,14 +95,13 @@ final class Level2SelfTest {
         var minigun = new net.minecraft.world.item.ItemStack(ModItems.MINIGUN.get());
         fake.setItemInHand(hand, minigun);
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
-        minigun.use(level, fake, hand);
-        int dur = minigun.getUseDuration(fake);
-        for (int t = 0; t < 20; t++) minigun.getItem().onUseTick(level, fake, minigun, dur - t);
+        GunDrive.begin(fake);
+        GunDrive.hold(fake, 20);
         boolean quietSpinUp = a.getHealth() == a.getMaxHealth();
-        for (int t = 20; t < 30; t++) minigun.getItem().onUseTick(level, fake, minigun, dur - t);
-        fake.stopUsingItem();
-        int used = 10 - fake.getInventory().countItem(cell);
-        if (!(quietSpinUp && a.getMaxHealth() - a.getHealth() >= 12 && used == 2)) { ok = false; why.append(" minigun spinUpQuiet=" + quietSpinUp + " zombie=" + a.getHealth() + " cells=" + used); }
+        GunDrive.hold(fake, 10);
+        GunDrive.release(fake);
+        int used = 100 - GunDrive.mag(fake);
+        if (!(quietSpinUp && a.getMaxHealth() - a.getHealth() >= 12 && used == 5)) { ok = false; why.append(" minigun spinUpQuiet=" + quietSpinUp + " zombie=" + a.getHealth() + " shots=" + used); }
         a.discard();
 
         // Auto shotgun: held 13 ticks = blasts at 0, 6 and 12, a cell each.
@@ -112,12 +111,11 @@ final class Level2SelfTest {
         fake.setItemInHand(hand, auto);
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
         fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
-        auto.use(level, fake, hand);
-        dur = auto.getUseDuration(fake);
-        for (int t = 0; t < 13; t++) auto.getItem().onUseTick(level, fake, auto, dur - t);
-        fake.stopUsingItem();
-        used = 10 - fake.getInventory().countItem(cell);
-        if (!(b.isDeadOrDying() || b.getHealth() < b.getMaxHealth()) || used != 3) { ok = false; why.append(" autoShotgun zombie=" + b.getHealth() + " cells=" + used); }
+        GunDrive.begin(fake);
+        GunDrive.hold(fake, 13);
+        GunDrive.release(fake);
+        used = 12 - GunDrive.mag(fake);
+        if (!(b.isDeadOrDying() || b.getHealth() < b.getMaxHealth()) || used != 3) { ok = false; why.append(" autoShotgun zombie=" + b.getHealth() + " shots=" + used); }
         b.discard();
 
         // Tesla: three zombies 4 apart in a row all get zapped, for 2 cells.
@@ -128,11 +126,12 @@ final class Level2SelfTest {
         var tesla = new net.minecraft.world.item.ItemStack(ModItems.TESLA_GUN.get());
         fake.setItemInHand(hand, tesla);
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
-        tesla.use(level, fake, hand);
-        used = 10 - fake.getInventory().countItem(cell);
+        GunDrive.begin(fake);
+        GunDrive.click(fake);
+        used = 5 - GunDrive.mag(fake);
         int zapped = 0;
         for (ZombieFollower z : row) if (z.getHealth() < z.getMaxHealth()) zapped++;
-        if (zapped != 3 || used != 2) { ok = false; why.append(" tesla zapped=" + zapped + " cells=" + used); }
+        if (zapped != 3 || used != 1) { ok = false; why.append(" tesla zapped=" + zapped + " shots=" + used); }
         for (ZombieFollower z : row) z.discard();
 
         // Rocket: 3 cells to fire; the blast hurts the zombie, not the person beside it, and breaks no blocks.
@@ -141,8 +140,9 @@ final class Level2SelfTest {
         fake.setItemInHand(hand, launcher);
         fake.getInventory().add(new net.minecraft.world.item.ItemStack(cell, 10));
         fake.moveTo(x0 + 0.5, py, z0 + 9.5, -90f, 0f);
-        launcher.use(level, fake, hand);
-        used = 10 - fake.getInventory().countItem(cell);
+        GunDrive.begin(fake);
+        GunDrive.click(fake);
+        used = 1 - GunDrive.mag(fake);
         level.getEntities(com.zombietakeover.registry.ModEntities.ROCKET.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
         ZombieFollower c = still(level, x0 + 10.5, py, z0 + 9.5);
         Civilian bystander = ModEntities.CIVILIAN.get().create(level);
@@ -152,9 +152,9 @@ final class Level2SelfTest {
         var at = new net.minecraft.world.phys.Vec3(x0 + 11.5, py, z0 + 9.5);
         com.zombietakeover.entity.Rocket.explode(level, null, fake, at);
         boolean glassIntact = level.getBlockState(new BlockPos(x0 + 11, py - 1, z0 + 9)).is(Blocks.GLASS);
-        if (used != 3 || c.getHealth() >= c.getMaxHealth() || bystander.getHealth() < bystander.getMaxHealth() || !glassIntact) {
+        if (used != 1 || c.getHealth() >= c.getMaxHealth() || bystander.getHealth() < bystander.getMaxHealth() || !glassIntact) {
             ok = false;
-            why.append(" rocket cells=" + used + " zombie=" + c.getHealth() + " person=" + bystander.getHealth() + " glass=" + glassIntact);
+            why.append(" rocket shots=" + used + " zombie=" + c.getHealth() + " person=" + bystander.getHealth() + " glass=" + glassIntact);
         }
         c.discard();
         bystander.discard();
