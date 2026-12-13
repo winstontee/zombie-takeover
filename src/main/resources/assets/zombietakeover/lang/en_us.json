@@ -166,5 +166,7 @@
   "subtitles.zombietakeover.gun.rocket_launcher": "Rocket launches",
   "subtitles.zombietakeover.gun.tesla_gun": "Tesla gun crackles",
   "subtitles.zombietakeover.gun.auto_shotgun": "Auto shotgun fires",
-  "subtitles.zombietakeover.gun.reload": "Gun reloads"
+  "subtitles.zombietakeover.gun.reload": "Gun reloads",
+  "key.zombietakeover.reload": "Reload gun",
+  "hud.zombietakeover.reloading": "Reloading…"
 }

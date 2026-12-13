@@ -21,6 +21,7 @@ public final class ClientModEvents {
     private static final String CATEGORY = "key.categories.zombietakeover";
     public static final KeyMapping LEADERBOARD = new KeyMapping("key.zombietakeover.leaderboard", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
     public static final KeyMapping CHOOSE_SIDE = new KeyMapping("key.zombietakeover.choose_side", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+    public static final KeyMapping RELOAD = new KeyMapping("key.zombietakeover.reload", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
     static ZombiePlayerRenderer wide;
     static ZombiePlayerRenderer slim;
@@ -35,6 +36,7 @@ public final class ClientModEvents {
         };
         ClientMatchData.onMatchEnd = p -> Minecraft.getInstance().setScreen(new MatchStatsScreen(p));
         ClientMatchData.onGunShot = ClientGunFx::onShot;
+        ClientMatchData.onReload = ClientGun::onReload;
     }
 
     @SubscribeEvent
@@ -76,6 +78,7 @@ public final class ClientModEvents {
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(LEADERBOARD);
         event.register(CHOOSE_SIDE);
+        event.register(RELOAD);
     }
 
     @SubscribeEvent

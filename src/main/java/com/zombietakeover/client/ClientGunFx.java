@@ -43,8 +43,9 @@ public final class ClientGunFx {
         Vec3 right = new Vec3(-look.z, 0, look.x).normalize();
         if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
         boolean leftHanded = shooter instanceof Player pl && pl.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
-        double side = (firstPerson ? 0.48 : 0.32) * (leftHanded ? -1 : 1);
-        double down = firstPerson ? 0.30 : 0.18;
+        float ads = firstPerson ? ClientGun.ads(1f) : 0f;
+        double side = (firstPerson ? 0.48 * (1 - ads) : 0.32) * (leftHanded ? -1 : 1);
+        double down = firstPerson ? 0.30 - 0.12 * ads : 0.18;
         double ahead = firstPerson ? 1.5 : 1.2;
         Vec3 at = shooter.getEyePosition().add(look.scale(ahead)).add(right.scale(side)).add(0, -down, 0);
         int rgb = gun.flashRgb();

@@ -17,7 +17,7 @@ import java.util.Deque;
  * Dev only, never active in normal play: with {@code -Dzombietakeover.shots=<script>} the client plays a script of
  * scenes in a singleplayer world and saves screenshots, so the look of things can be checked without a person at the
  * screen. Script lines: {@code cmd <command>} (run by the integrated server), {@code camera first|back|front},
- * {@code gui on|off}, {@code use on|off} (hold right-click), {@code wait <ticks>}, {@code shot <name>}, {@code quit}.
+ * {@code gui on|off}, {@code use on|off} (hold right-click), {@code attack on|off} (hold left-click), {@code reload} (press R), {@code wait <ticks>}, {@code shot <name>}, {@code quit}.
  */
 public final class ShotDirector {
     private static final Logger LOG = LogUtils.getLogger();
@@ -62,6 +62,8 @@ public final class ShotDirector {
                 });
                 case "gui" -> mc.options.hideGui = arg.equals("off");
                 case "use" -> mc.options.keyUse.setDown(arg.equals("on"));
+                case "attack" -> mc.options.keyAttack.setDown(arg.equals("on"));
+                case "reload" -> net.minecraft.client.KeyMapping.click(com.zombietakeover.client.ClientModEvents.RELOAD.getKey());
                 case "wait" -> waitTicks = Integer.parseInt(arg);
                 case "shot" -> {
                     Screenshot.grab(mc.gameDirectory, arg + ".png", mc.getMainRenderTarget(), msg -> {});
