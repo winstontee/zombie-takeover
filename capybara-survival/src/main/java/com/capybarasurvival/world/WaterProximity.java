@@ -13,15 +13,24 @@ public final class WaterProximity {
     public static @Nullable BlockPos nearestWater(Level level, BlockPos pos, int radius, int step) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int r = 0; r <= radius; r += step) {
+            BlockPos best = null;
+            int bestSq = Integer.MAX_VALUE;
             for (int dx = -r; dx <= r; dx += step) {
                 for (int dz = -r; dz <= r; dz += step) {
                     if (Math.abs(dx) != r && Math.abs(dz) != r) continue; // ring only
+                    int sq = dx * dx + dz * dz;
+                    if (sq >= bestSq) continue;
                     for (int dy = -3; dy <= 1; dy++) {
                         m.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
-                        if (level.isLoaded(m) && level.getFluidState(m).is(FluidTags.WATER)) return m.immutable();
+                        if (level.isLoaded(m) && level.getFluidState(m).is(FluidTags.WATER)) {
+                            best = m.immutable();
+                            bestSq = sq;
+                            break;
+                        }
                     }
                 }
             }
+            if (best != null) return best; // the closest in the first ring with any water
         }
         return null;
     }

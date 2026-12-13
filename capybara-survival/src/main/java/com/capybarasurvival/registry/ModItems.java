@@ -17,6 +17,14 @@ public final class ModItems {
 
     public static final DeferredItem<DeferredSpawnEggItem> CAPYBARA_EGG = ITEMS.register("capybara_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.WILD_CAPYBARA, 0x8B5A2B, 0x5C3A1E, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> JAGUAR_EGG = ITEMS.register("jaguar_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.JAGUAR, 0xD9A441, 0x1E1A14, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> PUMA_EGG = ITEMS.register("puma_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.PUMA, 0xC19A6B, 0xEDE0C8, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> CAIMAN_EGG = ITEMS.register("caiman_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.CAIMAN, 0x4F5A2E, 0x2B2F1A, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> ANACONDA_EGG = ITEMS.register("anaconda_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.ANACONDA, 0x4B6B2A, 0x101208, new Item.Properties()));
 
     @SubscribeEvent
     public static void tabs(BuildCreativeModeTabContentsEvent event) {

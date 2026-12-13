@@ -64,6 +64,7 @@ public final class CapybaraCommand {
             RunChecks.run(level, sky.offset(12, 0, 0));
             HerdChecks.run(level, sky.offset(24, 0, 0));
             CatChecks.run(level, sky);
+            WaterChecks.run(level, sky);
         } catch (RuntimeException e) {
             LOG.error("selftest crashed", e);
             SelfTest.check(false, "crash", e.toString());

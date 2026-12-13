@@ -2,6 +2,8 @@ package com.capybarasurvival.net;
 
 import com.capybarasurvival.CapybaraSurvival;
 import com.capybarasurvival.player.CapybaraPlayer;
+import com.capybarasurvival.player.Grab;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -18,6 +20,9 @@ public final class ModNetwork {
             ClientRunData.latest = p;
             CapybaraPlayer.clientWetlands = p.wetlands();
             if (changed) ClientRunData.onWetlandsChanged.run();
+        }));
+        reg.playToServer(BreakFreePayload.TYPE, BreakFreePayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) Grab.press(sp);
         }));
         reg.playToClient(AlarmPayload.TYPE, AlarmPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientRunData.onAlarm.accept(p)));
         reg.playToClient(RunEndPayload.TYPE, RunEndPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {

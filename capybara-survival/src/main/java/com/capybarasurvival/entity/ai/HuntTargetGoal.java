@@ -23,11 +23,22 @@ public class HuntTargetGoal extends Goal {
     private final ToDoubleFunction<Predator> range;
     private final BiPredicate<Predator, LivingEntity> allowed;
     private final int giveUpTicks;
+    private final boolean needsSight;
     private static final int SCAN_EVERY = 5;
     private long lastSeen;
     private int scanCooldown;
 
     public HuntTargetGoal(Predator mob, ToDoubleFunction<Predator> range, BiPredicate<Predator, LivingEntity> allowed, int giveUpTicks) {
+        this(mob, range, allowed, giveUpTicks, true);
+    }
+
+    /**
+     * @param needsSight false for the water ambushers: lying low in the water they can't see over the bank, but at
+     *                   their few blocks of reach they feel prey moving at the edge.
+     */
+    public HuntTargetGoal(Predator mob, ToDoubleFunction<Predator> range, BiPredicate<Predator, LivingEntity> allowed, int giveUpTicks,
+                          boolean needsSight) {
+        this.needsSight = needsSight;
         this.mob = mob;
         this.range = range;
         this.allowed = allowed;
@@ -44,7 +55,7 @@ public class HuntTargetGoal extends Goal {
         if (r <= 0) return false;
         List<LivingEntity> seen = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(r),
                 e -> Predator.isPrey(e) && mob.distanceToSqr(e) <= r * r && !mob.isIgnoring(e)
-                        && mob.hasLineOfSight(e) && allowed.test(mob, e));
+                        && (!needsSight || mob.hasLineOfSight(e)) && allowed.test(mob, e));
         seen.sort((a, b) -> Double.compare(mob.distanceToSqr(a), mob.distanceToSqr(b)));
         LivingEntity pick = HuntRules.mostIsolated(seen, HuntTargetGoal::neighbours).orElse(null);
         if (pick == null) return false;
@@ -67,7 +78,7 @@ public class HuntTargetGoal extends Goal {
         LivingEntity t = mob.getTarget();
         if (t == null || !t.isAlive() || mob.isIgnoring(t) || !Predator.isPrey(t)) return false;
         long now = mob.level().getGameTime();
-        if (mob.getSensing().hasLineOfSight(t)) lastSeen = now;
+        if (!needsSight || mob.getSensing().hasLineOfSight(t)) lastSeen = now;
         return now - lastSeen < giveUpTicks;
     }
 

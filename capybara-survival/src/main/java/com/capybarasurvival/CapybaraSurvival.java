@@ -26,6 +26,7 @@ public final class CapybaraSurvival {
         ModEntities.ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
         Respawn.ensureHerd = HerdSpawner::ensureHerdSoon;
+        RunEvents.grabState = com.capybarasurvival.player.Grab::state;
         RunEvents.predatorCause = s -> s.getEntity() instanceof Predator p ? Optional.of(DeathCause.of(p.kind())) : Optional.empty();
     }
 

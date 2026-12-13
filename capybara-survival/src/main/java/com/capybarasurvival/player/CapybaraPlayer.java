@@ -49,6 +49,8 @@ public final class CapybaraPlayer {
         p.refreshDimensions();
     }
 
+    public static boolean isGrabbed(ServerPlayer p) { return Grab.isGrabbed(p); }
+
     public static boolean isApplied(ServerPlayer p) {
         AttributeInstance inst = p.getAttribute(Attributes.OXYGEN_BONUS);
         return inst != null && inst.getModifier(MODIFIER) != null;
