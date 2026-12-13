@@ -23,7 +23,9 @@ public final class GunInputEvents {
     public static void click(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || ClientGun.held(mc.player) == null) return;
-        if (event.isAttack() || event.isUseItem()) {
+        boolean atBlock = mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK;
+        if ((event.isAttack() && com.zombietakeover.item.GunControls.cancelsAttack(atBlock))
+                || (event.isUseItem() && com.zombietakeover.item.GunControls.cancelsUse(atBlock))) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.4.7 — Reload and aim down the sights
-- **New controls with a gun in hand:** **left-click fires** (hold it for the SMG, minigun, flamethrower and auto shotgun; hold to charge the railgun and let go to fire), **hold right-click to aim**, **R reloads**. Left-click with a gun never breaks blocks or punches.
+- **New controls with a gun in hand:** **left-click fires** (hold it for the SMG, minigun, flamethrower and auto shotgun; hold to charge the railgun and let go to fire), **hold right-click to aim**, **R reloads**. Left-click with a gun never breaks blocks or punches. Right-clicking a chest, door or button with a gun in hand still opens it.
 - **Magazines.** Every gun holds a set number of shots: Guard Rifle 10, Laser 12, Pulse SMG 30, Plasma Shotgun 6, Railgun 4, Flamethrower 50 sprays, Freeze Ray 8, Minigun 100, Rocket Launcher 1, Tesla Gun 5, Auto Shotgun 12. Each shot costs the same ammo as before, but it comes out of the magazine; R refills it from your Bullets or Energy Cells over 2 to 4 seconds. Clicking an empty gun clicks dry and starts reloading by itself. Switching item cancels the reload. Guns found in chests start full.
 - **Aim down the sights.** The view zooms in (the rifle and railgun, which have scopes, zoom further and turn more slowly), the gun comes to the middle of the screen, the crosshair goes away, shots spread less, the kick is smaller and you walk 30 % slower.
 - **Reloading shows:** the gun dips down while you reload, with a reload sound.
