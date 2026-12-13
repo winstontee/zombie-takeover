@@ -6,6 +6,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.logging.LogUtils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +26,8 @@ public final class CapybaraCommand {
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
         d.register(Commands.literal("capybara")
-                .then(Commands.literal("status").executes(c -> status(c.getSource()))));
+                .then(Commands.literal("status").executes(c -> status(c.getSource())))
+                .then(Commands.literal("selftest").requires(s -> s.hasPermission(2)).executes(c -> selftest(c.getSource()))));
     }
 
     static void say(CommandSourceStack src, String line) {
@@ -38,6 +40,22 @@ public final class CapybaraCommand {
         var players = src.getServer().getPlayerList().getPlayers();
         say(src, "STATUS wetlands=" + Wetlands.isWetlands(ow) + " players=" + players.size());
         for (ServerPlayer p : players) say(src, playerLine(p));
+        return 1;
+    }
+
+    private static int selftest(CommandSourceStack src) {
+        ServerLevel level = src.getServer().overworld();
+        SelfTest.begin(src);
+        if (!Wetlands.isWetlands(level)) {
+            SelfTest.check(false, "wetlands", "not a Capybara Wetlands world");
+            SelfTest.finish();
+            return 0;
+        }
+        BlockPos spawn = level.getSharedSpawnPos();
+        BlockPos sky = new BlockPos(spawn.getX(), 230, spawn.getZ());
+        level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.FORCED, new net.minecraft.world.level.ChunkPos(sky), 4, new net.minecraft.world.level.ChunkPos(sky));
+        PlayerChecks.run(level, sky);
+        SelfTest.finish();
         return 1;
     }
 
