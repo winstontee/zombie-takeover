@@ -64,7 +64,8 @@ final class PlayerChecks {
         boolean added = level.addFreshEntity(z);
         SelfTest.check(!added && level.getEntity(z.getUUID()) == null, "no_monsters", "a zombie joined the Wetlands");
 
-        // Logging back in re-applies everything.
+        // Logging back in re-applies everything. (Give them a run first: it's a returning player, not a new one.)
+        com.capybarasurvival.run.RunManager.get(level).newRun(p);
         CapybaraPlayer.strip(p);
         p.setGameMode(GameType.SURVIVAL);
         p.refreshDimensions();

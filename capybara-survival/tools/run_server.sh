@@ -14,6 +14,7 @@ echo "eula=true" > run-server/eula.txt
 [[ $FRESH == 1 ]] && rm -rf run-server/world && [[ -z "${KEEP_CONFIG:-}" ]] && rm -f run-server/config/capybarasurvival-common.toml
 cat > run-server/server.properties <<P
 level-type=$LEVEL
+level-seed=${SEED:-capybara}
 online-mode=false
 view-distance=8
 simulation-distance=8

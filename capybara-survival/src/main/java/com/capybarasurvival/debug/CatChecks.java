@@ -54,9 +54,11 @@ final class CatChecks {
             cleanup.add(far);
             SelfTest.later(30, () -> {
                 SelfTest.check(dayJaguar.getTarget() == null, "jaguar_day_ignores_10", "targets " + dayJaguar.getTarget());
-                WildCapybara near = SelfTest.spawn(level, ModEntities.WILD_CAPYBARA.get(), a.offset(25, 0, 20), true);
+                // Placed where the jaguar is now (it strolls), 4 blocks off.
+                BlockPos at = dayJaguar.blockPosition();
+                WildCapybara near = SelfTest.spawn(level, ModEntities.WILD_CAPYBARA.get(), new BlockPos(at.getX() + 4, a.getY(), at.getZ()), true);
                 cleanup.add(near);
-                SelfTest.laterCheck(30, "jaguar_day_range_6", () -> dayJaguar.getTarget() == near, () -> "targets " + dayJaguar.getTarget() + " dist " + dayJaguar.distanceTo(near) + " time " + level.getDayTime() + " los " + dayJaguar.hasLineOfSight(near));
+                SelfTest.laterCheck(12, "jaguar_day_range_6", () -> dayJaguar.getTarget() == near, () -> "targets " + dayJaguar.getTarget() + " dist " + dayJaguar.distanceTo(near) + " time " + level.getDayTime() + " los " + dayJaguar.hasLineOfSight(near));
             });
 
             // Arena 2 (puma): a capybara 3 blocks from the pool is safe from a puma.

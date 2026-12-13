@@ -35,9 +35,13 @@ public final class WaterProximity {
         return null;
     }
 
-    /** Horizontal distance to the nearest water within {@code maxRadius}, or {@code maxRadius + 1} if none. */
+    /**
+     * Horizontal distance to the nearest water within {@code maxRadius}, or {@code maxRadius + 1} if none. Every block
+     * is checked out to 16; past that every second one (a 1-wide stream could be missed there, at most 1 block off).
+     */
     public static double blocksFromWater(Level level, BlockPos pos, int maxRadius) {
-        BlockPos w = nearestWater(level, pos, maxRadius, 2);
+        BlockPos w = nearestWater(level, pos, Math.min(maxRadius, 16), 1);
+        if (w == null && maxRadius > 16) w = nearestWater(level, pos, maxRadius, 2);
         if (w == null) return maxRadius + 1;
         double dx = w.getX() - pos.getX(), dz = w.getZ() - pos.getZ();
         return Math.sqrt(dx * dx + dz * dz);

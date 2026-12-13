@@ -2,6 +2,7 @@ package com.capybarasurvival.debug;
 
 import com.capybarasurvival.CapybaraSurvival;
 import com.capybarasurvival.run.RunManager;
+import com.capybarasurvival.spawn.PredatorSpawner;
 import com.capybarasurvival.world.Wetlands;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.logging.LogUtils;
@@ -65,6 +66,7 @@ public final class CapybaraCommand {
             HerdChecks.run(level, sky.offset(24, 0, 0));
             CatChecks.run(level, sky);
             WaterChecks.run(level, sky);
+            SpawnChecks.run(level, 400);
         } catch (RuntimeException e) {
             LOG.error("selftest crashed", e);
             SelfTest.check(false, "crash", e.toString());
@@ -76,6 +78,7 @@ public final class CapybaraCommand {
     static String playerLine(ServerPlayer p) {
         return "PLAYER " + p.getGameProfile().getName() + " capybara=" + Wetlands.isCapybara(p)
                 + " width=" + p.getBbWidth()
-                + (Wetlands.isCapybara(p) ? " day=" + RunManager.get(p.serverLevel()).day(p) + " best=" + RunManager.get(p.serverLevel()).best(p.getUUID()) : "");
+                + (Wetlands.isCapybara(p) ? " day=" + RunManager.get(p.serverLevel()).day(p) + " best=" + RunManager.get(p.serverLevel()).best(p.getUUID())
+                + " predators=" + PredatorSpawner.countByKind(PredatorSpawner.predatorsNear(p.serverLevel(), p.blockPosition())) : "");
     }
 }
