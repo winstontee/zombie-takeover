@@ -1,6 +1,7 @@
 package com.capybarasurvival.debug;
 
 import com.capybarasurvival.CapybaraSurvival;
+import com.capybarasurvival.run.RunManager;
 import com.capybarasurvival.world.Wetlands;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.logging.LogUtils;
@@ -39,6 +40,10 @@ public final class CapybaraCommand {
         ServerLevel ow = src.getServer().overworld();
         var players = src.getServer().getPlayerList().getPlayers();
         say(src, "STATUS wetlands=" + Wetlands.isWetlands(ow) + " players=" + players.size());
+        if (Wetlands.isWetlands(ow)) {
+            RunManager runs = RunManager.get(ow);
+            say(src, "RUNS saved=" + runs.savedRuns() + " best_total=" + runs.bestTotal());
+        }
         for (ServerPlayer p : players) say(src, playerLine(p));
         return 1;
     }
@@ -55,12 +60,14 @@ public final class CapybaraCommand {
         BlockPos sky = new BlockPos(spawn.getX(), 230, spawn.getZ());
         level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.FORCED, new net.minecraft.world.level.ChunkPos(sky), 4, new net.minecraft.world.level.ChunkPos(sky));
         PlayerChecks.run(level, sky);
+        RunChecks.run(level, sky.offset(12, 0, 0));
         SelfTest.finish();
         return 1;
     }
 
     static String playerLine(ServerPlayer p) {
         return "PLAYER " + p.getGameProfile().getName() + " capybara=" + Wetlands.isCapybara(p)
-                + " width=" + p.getBbWidth();
+                + " width=" + p.getBbWidth()
+                + (Wetlands.isCapybara(p) ? " day=" + RunManager.get(p.serverLevel()).day(p) + " best=" + RunManager.get(p.serverLevel()).best(p.getUUID()) : "");
     }
 }

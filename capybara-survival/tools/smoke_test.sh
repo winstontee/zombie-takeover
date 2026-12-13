@@ -12,6 +12,14 @@ tools/run_server.sh --fresh "sleep:5" "capybara selftest" "waitfor:SELFTEST DONE
 cp $LOG run-server/smoke-1.log
 grep -E "SELFTEST (PASS|FAIL|DONE)|STATUS" run-server/smoke-1.log | sed 's/.*\]: //'
 grep -q "SELFTEST DONE ok" run-server/smoke-1.log || fail "selftest reported failures"
+R1=$(grep -o 'RUNS .*' run-server/smoke-1.log | tail -1)
+
+tools/run_server.sh "sleep:3" "capybara status" >/dev/null
+cp $LOG run-server/smoke-2.log
+R2=$(grep -o 'RUNS .*' run-server/smoke-2.log | tail -1)
+echo "runs before restart: $R1 / after: $R2"
+[[ -n "$R1" && "$R1" == "$R2" ]] || fail "runs did not persist across restart"
+echo "$R2" | grep -q "best_total=0" && fail "no best run was saved"
 
 tools/run_server.sh --fresh --level-type minecraft:normal "capybara status" >/dev/null
 cp $LOG run-server/smoke-3.log
