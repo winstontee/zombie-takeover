@@ -1,6 +1,8 @@
 package com.capybarasurvival.registry;
 
 import com.capybarasurvival.CapybaraSurvival;
+import com.capybarasurvival.entity.Jaguar;
+import com.capybarasurvival.entity.Puma;
 import com.capybarasurvival.entity.WildCapybara;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -19,9 +21,18 @@ public final class ModEntities {
             () -> EntityType.Builder.of(WildCapybara::new, MobCategory.CREATURE).sized(0.9f, 0.9f).eyeHeight(0.7f)
                     .clientTrackingRange(10).build("capybara"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Jaguar>> JAGUAR = ENTITIES.register("jaguar",
+            () -> EntityType.Builder.of(Jaguar::new, MobCategory.CREATURE).sized(1.0f, 0.95f).eyeHeight(0.8f)
+                    .clientTrackingRange(10).build("jaguar"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Puma>> PUMA = ENTITIES.register("puma",
+            () -> EntityType.Builder.of(Puma::new, MobCategory.CREATURE).sized(0.9f, 0.9f).eyeHeight(0.75f)
+                    .clientTrackingRange(10).build("puma"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(WILD_CAPYBARA.get(), WildCapybara.createAttributes().build());
+        event.put(JAGUAR.get(), Jaguar.createAttributes().build());
+        event.put(PUMA.get(), Puma.createAttributes().build());
     }
 
     private ModEntities() {}

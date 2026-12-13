@@ -61,8 +61,12 @@ public final class SelfTest {
         }));
     }
 
-    public static void laterCheck(int ticks, String name, BooleanSupplier ok, String detail) {
-        later(ticks, () -> check(ok.getAsBoolean(), name, detail));
+    /** {@code detail} is worked out when the check runs, so a failure shows the state at that moment. */
+    public static void laterCheck(int ticks, String name, BooleanSupplier ok, java.util.function.Supplier<String> detail) {
+        later(ticks, () -> {
+            boolean pass = ok.getAsBoolean();
+            check(pass, name, pass ? "" : detail.get());
+        });
     }
 
     /** Call once every check has been scheduled. */
@@ -97,6 +101,41 @@ public final class SelfTest {
         ServerPlayer p = FakePlayerFactory.get(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
         p.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         return p;
+    }
+
+    /**
+     * A test arena: a {@code size}×{@code size} floor at {@code origin} with open sky, its chunks forced loaded.
+     * Spawn mobs into it a few ticks later, once the forced chunks are entity-ticking.
+     */
+    public static void arena(ServerLevel level, BlockPos origin, int size, BlockState floor) {
+        forceLoad(level, origin, size);
+        platform(level, origin, size, 6, floor);
+    }
+
+    /**
+     * Force-loads (as /forceload does) the chunks under a square. Besides keeping them loaded, a level with forced
+     * chunks keeps ticking entities when no player is online, which a dedicated test server never has.
+     */
+    public static void forceLoad(ServerLevel level, BlockPos origin, int size) {
+        for (int cx = (origin.getX() - 16) >> 4; cx <= (origin.getX() + size + 16) >> 4; cx++) {
+            for (int cz = (origin.getZ() - 16) >> 4; cz <= (origin.getZ() + size + 16) >> 4; cz++) level.setChunkForced(cx, cz, true);
+        }
+    }
+
+    /** Sets the time of day ({@code 0..23999}) without changing which day it is. */
+    public static void timeOfDay(ServerLevel level, long t) {
+        level.setDayTime(Math.floorDiv(level.getDayTime(), 24000L) * 24000L + t);
+    }
+
+    /** Spawns {@code type} standing at {@code pos}; {@code frozen} turns its AI off. */
+    public static <T extends net.minecraft.world.entity.Mob> T spawn(ServerLevel level, net.minecraft.world.entity.EntityType<T> type, BlockPos pos, boolean frozen) {
+        T mob = type.create(level);
+        if (mob == null) throw new IllegalStateException("could not create " + type);
+        mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+        mob.setNoAi(frozen);
+        mob.setPersistenceRequired();
+        level.addFreshEntity(mob);
+        return mob;
     }
 
     /** A flat {@code size}×{@code size} floor of {@code floor} at {@code origin}, with {@code air} blocks of air above. */

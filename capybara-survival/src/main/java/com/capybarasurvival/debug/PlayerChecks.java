@@ -39,7 +39,7 @@ final class PlayerChecks {
         p.getFoodData().setFoodLevel(10);
         GrazeTracker.start(p, melon);
         SelfTest.check(p.getFoodData().getFoodLevel() == 10, "graze_takes_time", "ate instantly");
-        SelfTest.laterCheck(25, "graze_melon", () -> p.getFoodData().getFoodLevel() == 14 && level.getBlockState(melon).isAir(),
+        SelfTest.laterCheck(25, "graze_melon", () -> p.getFoodData().getFoodLevel() == 14 && level.getBlockState(melon).isAir(), () ->
                 "food " + p.getFoodData().getFoodLevel() + " block " + level.getBlockState(melon));
 
         // Grass block turns to dirt.
@@ -48,7 +48,7 @@ final class PlayerChecks {
         ServerPlayer p2 = SelfTest.fakePlayer(level, base.offset(4, 1, 3));
         CapybaraPlayer.apply(p2);
         GrazeTracker.start(p2, grass);
-        SelfTest.laterCheck(25, "graze_grass_to_dirt", () -> level.getBlockState(grass).is(Blocks.DIRT), "block " + level.getBlockState(grass));
+        SelfTest.laterCheck(25, "graze_grass_to_dirt", () -> level.getBlockState(grass).is(Blocks.DIRT), () -> "block " + level.getBlockState(grass));
 
         // No item pickup.
         ItemEntity apple = new ItemEntity(level, p.getX(), p.getY(), p.getZ(), new ItemStack(Items.APPLE));

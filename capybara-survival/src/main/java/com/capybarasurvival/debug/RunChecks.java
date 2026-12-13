@@ -32,7 +32,7 @@ final class RunChecks {
         BlockPos melon = base.offset(1, 1, 0);
         level.setBlockAndUpdate(melon, Blocks.MELON.defaultBlockState());
         GrazeTracker.start(p, melon);
-        SelfTest.laterCheck(25, "run_counts_grazing", () -> runs.current(p.getUUID()).grazed == 1,
+        SelfTest.laterCheck(25, "run_counts_grazing", () -> runs.current(p.getUUID()).grazed == 1, () ->
                 "grazed " + runs.current(p.getUUID()).grazed);
 
         SelfTest.later(30, () -> {

@@ -20,7 +20,7 @@ final class HerdChecks {
         int n = HerdSpawner.spawnHerd(level, base.offset(6, 1, 6), level.getRandom());
         int seen = around(level, base.offset(6, 1, 6), 8);
         SelfTest.check(n >= 4 && n <= 8 && seen == n, "herd_spawns_4_to_8", "spawned " + n + " found " + seen);
-        SelfTest.laterCheck(40, "herd_stays_on_platform", () -> around(level, base.offset(6, 1, 6), 10) == n,
+        SelfTest.laterCheck(40, "herd_stays_on_platform", () -> around(level, base.offset(6, 1, 6), 10) == n, () ->
                 "found " + around(level, base.offset(6, 1, 6), 10) + " of " + n);
 
         BlockPos spot = Respawn.findSpot(level, base, 64, level.getRandom());
@@ -28,8 +28,13 @@ final class HerdChecks {
         SelfTest.later(40, () -> {
             int before = around(level, spot, 16);
             SelfTest.check(before >= 3, "respawn_has_herd", "capybaras near respawn " + before);
+            int wide = around(level, spot, 48);
             Respawn.ensureHerd.accept(level, spot);
-            SelfTest.laterCheck(40, "no_double_herd", () -> around(level, spot, 16) == before, before + " -> " + around(level, spot, 16));
+            // Counted wide: capybaras wander, and what matters is that no second herd appeared.
+            SelfTest.laterCheck(40, "no_double_herd", () -> around(level, spot, 48) <= wide, () -> before + " -> " + around(level, spot, 16) + " at "
+                    + level.getEntitiesOfClass(WildCapybara.class, new AABB(spot).inflate(48)).stream()
+                    .map(c -> c.blockPosition().subtract(spot).toShortString() + (c.isAlive() ? "" : " dead") + (c.isFleeing() ? " fleeing" : ""))
+                    .toList() + " spot " + spot);
         });
     }
 }
