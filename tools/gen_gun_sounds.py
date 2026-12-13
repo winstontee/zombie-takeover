@@ -70,6 +70,17 @@ def gunshot(sec, crack_tau, thump_hz, thump_tau, tail_tau, bright):
     return mix(sec, crack * 0.9, body * 0.8, thump * 0.9, tail)
 
 
+def click(at, f, tau, gain):
+    n = int(RATE * at)
+    sec = 0.12
+    c = (bandpass(noise(sec), f) * 1.5 + tone(sec, f * 0.5) * 0.4) * env(sec, tau, attack=0.0005) * gain
+    return np.concatenate([np.zeros(n), c])
+
+
+def bandpass(x, f):
+    return lowpass(highpass(x, f * 0.6), f * 1.6)
+
+
 SOUNDS = {
     'rifle': lambda: gunshot(0.7, 0.012, 85, 0.09, 0.25, 1.0),
     'minigun': lambda: gunshot(0.18, 0.006, 120, 0.03, 0.05, 1.3),
@@ -93,6 +104,12 @@ SOUNDS = {
                                           np.tanh(6 * tone(sec, 60)) * env(sec, 0.15) * 0.35,
                                           highpass(noise(sec), 2000) * (rng.uniform(0, 1, int(RATE * sec)) > 0.985) * 3.0 * env(sec, 0.2),
                                           sweep(sec, 3000, 900) * env(sec, 0.06) * 0.3))(0.5),
+    'reload': lambda: mix(1.0,
+                          click(0.0, 2600, 0.012, 0.7),            # magazine out
+                          click(0.45, 1500, 0.02, 1.0),            # magazine in
+                          click(0.47, 4200, 0.006, 0.5),
+                          click(0.78, 2000, 0.015, 0.8),           # rack
+                          click(0.86, 3200, 0.01, 0.8)),
 }
 
 

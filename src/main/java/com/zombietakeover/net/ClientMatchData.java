@@ -18,6 +18,7 @@ public final class ClientMatchData {
     public static Runnable onTeamChoice = () -> {};
     public static Consumer<MatchEndPayload> onMatchEnd = p -> {};
     public static Consumer<GunShotPayload> onGunShot = p -> {};
+    public static Consumer<ReloadStartedPayload> onReload = p -> {};
 
     private ClientMatchData() {}
 

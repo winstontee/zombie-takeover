@@ -86,5 +86,13 @@
       }
     ],
     "subtitle": "subtitles.zombietakeover.gun.tesla_gun"
+  },
+  "gun.reload": {
+    "sounds": [
+      {
+        "name": "zombietakeover:gun/reload"
+      }
+    ],
+    "subtitle": "subtitles.zombietakeover.gun.reload"
   }
 }

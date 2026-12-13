@@ -31,6 +31,13 @@ class GunTest {
     }
 
     @Test
+    void reloadSoundOnDisk() throws Exception {
+        String json = Files.readString(Path.of("src/main/resources/assets/zombietakeover/sounds.json"));
+        assertTrue(json.contains("\"gun.reload\""));
+        assertTrue(Files.exists(Path.of("src/main/resources/assets/zombietakeover/sounds/gun/reload.ogg")));
+    }
+
+    @Test
     void everyGunIsHeldAsAGun() {
         for (Gun g : Gun.values()) assertTrue(GunPose.isGun("zombietakeover:" + g.itemId()), g.name());
     }

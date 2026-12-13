@@ -22,6 +22,7 @@ public final class ZombieTakeover {
         ModEntities.ENTITIES.register(modBus);
         ModWorldgen.GENERATORS.register(modBus);
         com.zombietakeover.registry.ModSounds.SOUNDS.register(modBus);
+        com.zombietakeover.registry.ModComponents.COMPONENTS.register(modBus);
     }
 
     public static ResourceLocation id(String path) {

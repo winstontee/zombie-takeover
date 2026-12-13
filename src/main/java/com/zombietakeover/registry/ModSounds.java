@@ -21,7 +21,12 @@ public final class ModSounds {
         }
     }
 
+    private static final DeferredHolder<SoundEvent, SoundEvent> RELOAD =
+            SOUNDS.register("gun.reload", () -> SoundEvent.createVariableRangeEvent(ZombieTakeover.id("gun.reload")));
+
     private ModSounds() {}
+
+    public static SoundEvent reload() { return RELOAD.get(); }
 
     public static SoundEvent shot(Gun gun) { return SHOTS.get(gun).get(); }
 }
