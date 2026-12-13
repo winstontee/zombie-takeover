@@ -26,8 +26,10 @@ public final class CapybaraPlayer {
 
     /** Whether this player has the capybara body, on either side. */
     public static boolean hasCapybaraBody(Player p) {
-        if (p.level() == null) return false;
-        if (p instanceof ServerPlayer sp && sp.gameMode == null) return false; // still being constructed
+        // The size event fires inside Entity's constructor, before Player's fields exist; a client player there
+        // can't even answer isCreative() (no connection yet). Size is refreshed once the player is built.
+        if (p.level() == null || p.getAbilities() == null) return false;
+        if (p instanceof ServerPlayer sp && sp.gameMode == null) return false;
         if (p.isCreative() || p.isSpectator()) return false;
         return p.level().isClientSide ? clientWetlands : Wetlands.isWetlands(p.level());
     }

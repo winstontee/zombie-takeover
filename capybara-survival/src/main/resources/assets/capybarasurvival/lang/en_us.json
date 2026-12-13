@@ -1,0 +1,42 @@
+{
+  "generator.capybarasurvival.wetlands": "Capybara Wetlands",
+
+  "entity.capybarasurvival.capybara": "Capybara",
+  "entity.capybarasurvival.jaguar": "Jaguar",
+  "entity.capybarasurvival.puma": "Puma",
+  "entity.capybarasurvival.caiman": "Caiman",
+  "entity.capybarasurvival.anaconda": "Green Anaconda",
+
+  "item.capybarasurvival.capybara_spawn_egg": "Capybara Spawn Egg",
+  "item.capybarasurvival.jaguar_spawn_egg": "Jaguar Spawn Egg",
+  "item.capybarasurvival.puma_spawn_egg": "Puma Spawn Egg",
+  "item.capybarasurvival.caiman_spawn_egg": "Caiman Spawn Egg",
+  "item.capybarasurvival.anaconda_spawn_egg": "Green Anaconda Spawn Egg",
+
+  "hud.capybarasurvival.day": "Day %s",
+  "hud.capybarasurvival.best": "Best: %s days",
+  "hud.capybarasurvival.best_one": "Best: %s day",
+  "hud.capybarasurvival.alarm": "⚠ %s! %s",
+  "hud.capybarasurvival.break_free": "Mash JUMP to break free!",
+
+  "screen.capybarasurvival.stats.title": "Your run is over",
+  "screen.capybarasurvival.stats.day": "You survived %s day",
+  "screen.capybarasurvival.stats.days": "You survived %s days",
+  "screen.capybarasurvival.stats.new_best": "New best!",
+  "screen.capybarasurvival.stats.again": "Play again",
+
+  "stats.capybarasurvival.killed_by": "Killed by",
+  "stats.capybarasurvival.grazed": "Plants grazed",
+  "stats.capybarasurvival.swum": "Blocks swum",
+  "stats.capybarasurvival.alarms": "Alarm barks heard",
+  "stats.capybarasurvival.escapes": "Close escapes",
+
+  "death.capybarasurvival.jaguar": "a jaguar",
+  "death.capybarasurvival.puma": "a puma",
+  "death.capybarasurvival.caiman": "a caiman",
+  "death.capybarasurvival.anaconda": "a green anaconda",
+  "death.capybarasurvival.drowning": "drowning",
+  "death.capybarasurvival.starving": "starvation",
+  "death.capybarasurvival.falling": "a fall",
+  "death.capybarasurvival.other": "bad luck"
+}

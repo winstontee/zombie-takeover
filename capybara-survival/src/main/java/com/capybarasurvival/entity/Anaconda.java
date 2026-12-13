@@ -49,6 +49,23 @@ public class Anaconda extends Predator {
 
     public boolean isHolding() { return Grab.holder(this); }
 
+    /** Client only: body yaw over the last {@link #TRAIL} ticks, newest first, so the drawn body follows the head. */
+    public static final int TRAIL = 32;
+    public final float[] yawTrail = new float[TRAIL];
+    private boolean trailStarted;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        if (!trailStarted) {
+            java.util.Arrays.fill(yawTrail, yBodyRot);
+            trailStarted = true;
+        }
+        System.arraycopy(yawTrail, 0, yawTrail, 1, TRAIL - 1);
+        yawTrail[0] = yBodyRot;
+    }
+
     /** What a lunge that connects does: grab a capybara player, bite anything else. */
     public void strike(LivingEntity t) {
         if (t instanceof ServerPlayer p && CapybaraPlayer.hasCapybaraBody(p)) Grab.start(p, this);
