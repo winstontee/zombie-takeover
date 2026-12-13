@@ -1,0 +1,11 @@
+.gradle/
+build/
+run/
+run-*/
+.superpowers/
+*.iml
+.idea/
+out/
+run-server/
+run-client/
+curseforge/*.jar
