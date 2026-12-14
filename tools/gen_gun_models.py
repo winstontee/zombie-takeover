@@ -159,8 +159,8 @@ FACES = ['north', 'south', 'east', 'west', 'up', 'down']
 
 # Tuned against screenshots (tools/screenshot.sh); the model's x axis is the barrel.
 DISPLAY = {
-    'thirdperson_righthand': {'rotation': [0, -90, 0], 'translation': [0, 2, 1], 'scale': [0.85, 0.85, 0.85]},
-    'thirdperson_lefthand': {'rotation': [0, 90, 0], 'translation': [0, 2, 1], 'scale': [0.85, 0.85, 0.85]},
+    'thirdperson_righthand': {'rotation': [0, 90, 0], 'translation': [0, 2, 1], 'scale': [0.85, 0.85, 0.85]},
+    'thirdperson_lefthand': {'rotation': [0, -90, 0], 'translation': [0, 2, 1], 'scale': [0.85, 0.85, 0.85]},
     'firstperson_righthand': {'rotation': [0, 90, 0], 'translation': [-1, 4, 1], 'scale': [0.7, 0.7, 0.7]},
     'firstperson_lefthand': {'rotation': [0, -90, 0], 'translation': [1, 4, 1], 'scale': [0.7, 0.7, 0.7]},
     'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.4, 0.4, 0.4]},

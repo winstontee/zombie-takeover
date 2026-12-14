@@ -32,6 +32,22 @@ class GunAssetsTest {
         }
     }
 
+    /** Third person (NPCs, other players, F5) must point the barrel the same way as first person: forward. */
+    @Test
+    void thirdPersonPointsTheBarrelForwardLikeFirstPerson() throws Exception {
+        for (String gun : GUNS) {
+            String model = Files.readString(ASSETS.resolve("models/item/" + gun + "_3d.json"));
+            for (String side : List.of("righthand", "lefthand"))
+                assertEquals(rotation(model, "firstperson_" + side), rotation(model, "thirdperson_" + side), gun + " " + side);
+        }
+    }
+
+    private static String rotation(String model, String key) {
+        var m = java.util.regex.Pattern.compile("\"" + key + "\"\\s*:\\s*\\{\\s*\"rotation\"\\s*:\\s*\\[([^\\]]*)\\]").matcher(model);
+        assertTrue(m.find(), key);
+        return m.group(1).replaceAll("\\s", "");
+    }
+
     @Test
     void everyGunInTheAmmoListHasAModel() {
         for (String gun : GUNS) assertNotEquals(AmmoKind.NONE, AmmoKind.of("zombietakeover:" + gun), gun);

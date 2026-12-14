@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.8 — Guns face the right way
+- **Fixed:** guards, civilians, other players and your own character in third person (F5) held every gun backwards, with the stock forward and the barrel behind the head. The barrel now points where they look. First person was already right.
+- Only the look changed: a 0.4.7 server and 0.4.8 players (or the other way round) still play together.
+
 ## 0.4.7 — Reload and aim down the sights
 - **New controls with a gun in hand:** **left-click fires** (hold it for the SMG, minigun, flamethrower and auto shotgun; hold to charge the railgun and let go to fire), **hold right-click to aim**, **R reloads**. Left-click with a gun never breaks blocks or punches. Right-clicking a chest, door or button with a gun in hand still opens it.
 - **Magazines.** Every gun holds a set number of shots: Guard Rifle 10, Laser 12, Pulse SMG 30, Plasma Shotgun 6, Railgun 4, Flamethrower 50 sprays, Freeze Ray 8, Minigun 100, Rocket Launcher 1, Tesla Gun 5, Auto Shotgun 12. Each shot costs the same ammo as before, but it comes out of the magazine; R refills it from your Bullets or Energy Cells over 2 to 4 seconds. Clicking an empty gun clicks dry and starts reloading by itself. Switching item cancels the reload. Guns found in chests start full.
