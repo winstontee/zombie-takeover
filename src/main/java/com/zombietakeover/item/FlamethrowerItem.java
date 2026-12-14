@@ -23,15 +23,14 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Hold to spray fire in a short cone: zombies in it catch alight. Burns an Energy Cell every few ticks. Only mobs
- * burn: the flames never set blocks on fire.
+ * Hold to spray fire in a short cone: zombies in it catch alight and burn to death in 3 seconds ({@link FlameBurn}).
+ * Only mobs burn: the flames never set blocks on fire.
  */
 public class FlamethrowerItem extends GunItem {
     public static final double RANGE = 6;
     /** cos of the cone's half-angle (25 degrees). */
     private static final double CONE = Math.cos(Math.toRadians(25));
     public static final int TICKS_PER_CELL = 4;
-    public static final int BURN_SECONDS = 5;
     public static final float HIT_DAMAGE = 2f;
 
     public FlamethrowerItem(Properties props) { super(props); }
@@ -56,7 +55,7 @@ public class FlamethrowerItem extends GunItem {
             if (to.length() > RANGE + 0.5 || to.normalize().dot(unit) < CONE) continue;
             var wall = level.clip(new ClipContext(from, l.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
             if (wall.getType() != HitResult.Type.MISS) continue;
-            l.igniteForSeconds(BURN_SECONDS);
+            FlameBurns.light(l, shooter);
             Beam.hurt(level, shooter, l, HIT_DAMAGE);
         }
         for (int i = 0; i < 6; i++) {

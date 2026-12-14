@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.9 — A flamethrower that kills
+- **The flamethrower sets zombies on fire and they burn to death in 3 seconds**, even if you only catch them for a moment. Spraying them non-stop kills them just as fast, and jumping into water puts the fire out. A zombie player (40 health) loses about half their health per lighting.
+- Civilians with flamethrowers use the same fire.
+
 ## 0.4.8 — Guns face the right way
 - **Fixed:** guards, civilians, other players and your own character in third person (F5) held every gun backwards, with the stock forward and the barrel behind the head. The barrel now points where they look. First person was already right.
 - Only the look changed: a 0.4.7 server and 0.4.8 players (or the other way round) still play together.

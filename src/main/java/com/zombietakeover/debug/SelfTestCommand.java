@@ -253,6 +253,9 @@ public final class SelfTestCommand {
         check(src, torched.isOnFire() && flameShots == 5, "flamethrower_ignites",
                 "zombie on fire=" + torched.isOnFire() + ", " + flameShots + " sprays in 10 ticks");
         float torchedLoss = torched.getMaxHealth() - torched.getHealth();
+        // Once lit, it burns to death within 3 seconds.
+        for (int t = 0; t < com.zombietakeover.item.FlameBurn.TICKS; t++) com.zombietakeover.item.FlameBurns.tick();
+        check(src, !torched.isAlive(), "flamethrower_kills_in_3s", "zombie health after 3 s alight=" + torched.getHealth());
         torched.discard();
 
         // Freeze ray: the zombie can't move, and while frozen its bite does nothing.

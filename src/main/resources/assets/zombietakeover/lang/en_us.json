@@ -102,7 +102,7 @@
   "item.zombietakeover.railgun": "Railgun",
   "item.zombietakeover.railgun.tooltip": "Hold left-click to charge, let go to fire through every zombie in a line. 4 shots, 4 Energy Cells each.",
   "item.zombietakeover.flamethrower": "Flamethrower",
-  "item.zombietakeover.flamethrower.tooltip": "Hold left-click to spray fire a few blocks ahead. 50 sprays, 2 per Energy Cell.",
+  "item.zombietakeover.flamethrower.tooltip": "Hold left-click to spray fire a few blocks ahead. Zombies it lights burn to death in 3 seconds. 50 sprays, 2 per Energy Cell.",
   "item.zombietakeover.freeze_ray": "Freeze Ray",
   "item.zombietakeover.freeze_ray.tooltip": "Freezes a zombie solid for 5 seconds: it can't move or bite. Uses 1 Energy Cell.",
   "item.zombietakeover.baseball": "Baseball",

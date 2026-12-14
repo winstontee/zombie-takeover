@@ -46,7 +46,7 @@ After the first game, whoever won, everyone comes back on **the side that lost**
   - **Pulse SMG**: hold left-click for automatic fire.
   - **Plasma Shotgun**: a close-range fan of plasma.
   - **Railgun**: hold to charge, then fire a slug through every zombie in a line.
-  - **Flamethrower**: hold to set zombies a few blocks ahead on fire.
+  - **Flamethrower**: hold to set zombies a few blocks ahead on fire; they burn to death in 3 seconds.
   - **Freeze Ray**: freezes a zombie for 5 seconds, so it can't move or bite.
   - All use **Energy Cells**. Beams pass through people and stop at walls.
 - Every house has a **ladder up to its flat roof**.

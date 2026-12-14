@@ -14,6 +14,11 @@ public final class GunEvents {
     private GunEvents() {}
 
     @SubscribeEvent
+    public static void serverTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        FlameBurns.tick();
+    }
+
+    @SubscribeEvent
     public static void tick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer sp) GunController.tick(sp, sp.serverLevel().getGameTime());
     }
