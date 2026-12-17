@@ -5,15 +5,15 @@
 ## How to play
 
 1. **Create World → World Type → Zombie City.**
-2. Pick a side: **Zombie** or **Human**. Your choice is final for the match.
+2. Pick a side: **Zombie** or **Human**. Your choice holds for the first game. Or pick **Creative (build)** to fly around and build on no side (see *Creative mode* below).
 3. The clock starts (15 minutes by default).
 4. **Zombies win** if they outnumber the living when time runs out, or if every human is gone.
 5. **Humans win** if the living are still ahead at the end, or if every zombie is destroyed.
-6. Whoever wins, the game goes on to **Level 2**, and you come back on the side that lost.
+6. Whoever wins, the game goes on to **Level 2**, and you **pick your side again**.
 
 ## Level 2: the comeback
 
-After the first game, whoever won, everyone comes back on **the side that lost**: if the humans won, you're a zombie now; if the zombies won, you're a survivor.
+After the first game, whoever won, **the side that lost makes a comeback**. Every player gets 20 seconds to pick a side for Level 2: join the comeback or defend. Nobody can be hurt while picking. If you don't pick, you join the side that lost. Closed the screen? Type `/zombietakeover side`.
 - Every human player and 20 people gather in a **secret bunker** under a house. A trapdoor in that house's floor is the way in.
 - **Sewers** run under every street, with manholes at the crossings. Across the city is a **warehouse** full of weapons, armour, healing potions and food, with stairs up to the street. Your HUD and map show how far it is and which way, and the nearest manhole to get down.
 - Zombie players are shown the nearest survivor on the HUD and map, and the nearest manhole when that survivor is underground.
@@ -21,6 +21,7 @@ After the first game, whoever won, everyone comes back on **the side that lost**
 - Survivors follow the nearest human player. With no human players, they arm up and come out on their own after 2 minutes.
 - Zombie players run faster. If the survivors are making the comeback, a zombie player who dies is out; if the zombies are, they keep coming back.
 - **The comeback side has 15 minutes to wipe out the other side.** If time runs out, the first game's winners win again.
+- **The last 15 zombies frenzy** (in both games): once only 15 are left, counting zombie players, every zombie mob is 25 % faster and hunts the nearest human on the streets from anywhere in the city.
 - Turn it off with `level2Enabled`.
 
 **Level 2 weapons** (in the warehouse; all use Energy Cells):
@@ -31,6 +32,7 @@ After the first game, whoever won, everyone comes back on **the side that lost**
 
 ## The city
 
+- **Walled in.** Nobody stays outside the city walls: anyone who gets out is put back on the nearest street inside.
 - Houses are lived in: furnished kitchens and bedrooms, some with a second storey, and residents at home when the match starts.
 - More than 100 chests and barrels hold food, weapons and stranger things.
 - **Weird weapons** turn up in houses:
@@ -82,6 +84,15 @@ After that it cools down for 45 seconds before it can switch on again. **Zombies
 - **Guard Rifle**: left-click to fire, 10 shots a magazine. Uses one Bullet per shot.
 - Guards and civilians are on your side; your bullets pass through them.
 - **If a zombie kills you, you turn.** You respawn as a zombie and switch sides.
+
+## Creative mode
+
+- Pick **Creative (build)** on the pick-a-side screen to fly and build in Creative mode. You're on no side: nobody attacks you and you don't count.
+- Before anyone picks a side the city is empty, so it's a good time to build. The match starts in your edited city when someone picks a side.
+- `/zombietakeover side` opens the pick-a-side screen again to join the match. Your Creative inventory is emptied when you join.
+- `/zombietakeover creative` leaves your side mid-match to build.
+- Your edits stay in that world only; new worlds get the standard city.
+- When the match starts, chests, barrels, beds and smokers are placed at fixed spots in the houses, replacing whatever you built there. Walling off house doors or stairs traps the people inside.
 
 ## Map, leaderboard and stats
 

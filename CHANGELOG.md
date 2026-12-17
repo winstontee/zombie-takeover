@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Pick your side, frenzy, walls and Creative
+- **Pick your side for Level 2.** When the first game ends, every player gets the pick-a-side screen for 20 seconds (the "city has fallen" screen is now 20 seconds, was 10): join the comeback or defend. Anyone who doesn't pick joins the side that lost, as before. Nobody can be hurt while picking. Each player gets the briefing for the side they start on.
+- **The last 15 zombies frenzy.** Once only 15 zombies are left (counting zombie players), every zombie mob is 25 % faster and hunts the nearest human on the streets from anywhere in the city. Everyone is told when it starts. Works in both games.
+- **Nobody stays outside the walls.** Anyone outside the city (players on a side, people, zombies, cats) is put back on the nearest street inside within a second. The server log notes who got out and where.
+- **Creative mode.** A **Creative (build)** button on the pick-a-side screen: fly and build on no side, nobody attacks you and you don't count. Before anyone picks a side the city is empty, so you can build first and play in your edited city. `/zombietakeover side` joins the match (your Creative inventory is emptied), `/zombietakeover creative` leaves your side to build. Edits stay in that world only.
+- Old and new jars don't mix in multiplayer: the server and every player need 0.5.0.
+
 ## 0.4.9 — A flamethrower that kills
 - **The flamethrower sets zombies on fire and they burn to death in 3 seconds**, even if you only catch them for a moment. Spraying them non-stop kills them just as fast, and jumping into water puts the fire out. A zombie player (40 health) loses about half their health per lighting.
 - Civilians with flamethrowers use the same fire.
