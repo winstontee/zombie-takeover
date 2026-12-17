@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — New match in the same world
+- **Play again in the city you built.** When a match ends, the stats screen has a **New match (same world)** button, and `/zombietakeover newmatch` does the same. Anyone can use it once the match is over; operators can also use it mid-match.
+- **What stays:** every block you placed or broke, in Creative or Survival, plus item frames, paintings, armour stands, minecarts and boats. Creative players keep their inventory.
+- **What resets:** all zombies, people, cats, dropped items and projectiles are removed; the ammo and food crates come back; the house chests and barrels are emptied and filled with fresh loot when the match starts; Level 2's bunker, sewers and warehouse are filled back in; scores, sides, the timer and the level go back to the start. Survival players lose their inventory and are healed.
+- Everyone goes back to the pick-a-side screen, and the first pick starts the new match with a fresh population.
+- Old and new jars don't mix in multiplayer: the server and every player need 0.5.1.
+
 ## 0.5.0 — Pick your side, frenzy, walls and Creative
 - **Pick your side for Level 2.** When the first game ends, every player gets the pick-a-side screen for 20 seconds (the "city has fallen" screen is now 20 seconds, was 10): join the comeback or defend. Anyone who doesn't pick joins the side that lost, as before. Nobody can be hurt while picking. Each player gets the briefing for the side they start on.
 - **The last 15 zombies frenzy.** Once only 15 zombies are left (counting zombie players), every zombie mob is 25 % faster and hunts the nearest human on the streets from anywhere in the city. Everyone is told when it starts. Works in both games.

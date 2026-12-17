@@ -92,6 +92,7 @@ After that it cools down for 45 seconds before it can switch on again. **Zombies
 - `/zombietakeover side` opens the pick-a-side screen again to join the match. Your Creative inventory is emptied when you join.
 - `/zombietakeover creative` leaves your side mid-match to build.
 - Your edits stay in that world only; new worlds get the standard city.
+- **Play again in your edited city:** when a match ends, press **New match (same world)** on the stats screen (or type `/zombietakeover newmatch`). Your builds stay; mobs, dropped items, crates, chest loot, scores, sides and Level 2's tunnels reset, and everyone picks a side again. Operators can start a new match at any time.
 - When the match starts, chests, barrels, beds and smokers are placed at fixed spots in the houses, replacing whatever you built there. Walling off house doors or stairs traps the people inside.
 
 ## Map, leaderboard and stats
