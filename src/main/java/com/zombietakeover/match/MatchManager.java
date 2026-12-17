@@ -444,7 +444,7 @@ public class MatchManager extends SavedData {
         Team team = stats.team(p.getUUID());
         if (level2.isOut(p.getUUID())) {
             level2.spectate(p);
-        } else if (team == Team.NONE && !state.finished()) {
+        } else if (team == Team.NONE && !state.finished() && !p.isCreative()) {
             holdForPick(p);
         } else if (team == Team.ZOMBIE) {
             applyZombieStats(p);
@@ -471,7 +471,7 @@ public class MatchManager extends SavedData {
     private void remindUnpicked() {
         if (state.finished()) return;
         for (ServerPlayer p : level.players()) {
-            if (stats.team(p.getUUID()) == Team.NONE) PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
+            if (stats.team(p.getUUID()) == Team.NONE && !p.isCreative()) PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
         }
     }
 
@@ -481,6 +481,8 @@ public class MatchManager extends SavedData {
         if (team == Team.NONE || stats.team(p.getUUID()) != Team.NONE || state.finished()) return;
         stats.setTeam(p.getUUID(), team);
         if (!state.started()) start();
+        // Nothing comes along from Creative mode.
+        if (p.isCreative()) p.getInventory().clearContent();
         preparePlayer(p, team, true);
         if (team == Team.HUMAN) giveStarterKit(p);
         p.sendSystemMessage(Component.translatable(team == Team.ZOMBIE ? "message.zombietakeover.howto_zombie" : "message.zombietakeover.howto_human",
@@ -488,6 +490,32 @@ public class MatchManager extends SavedData {
         recount();
         sync();
         setDirty();
+    }
+
+    /**
+     * A player leaves their side (if any) to build in Creative mode: on no side, not counted, nobody's target. It
+     * doesn't start the match. {@code /zombietakeover side} brings them back.
+     */
+    public void goCreative(ServerPlayer p) {
+        stats.join(p.getUUID(), p.getGameProfile().getName());
+        if (stats.team(p.getUUID()) != Team.NONE) {
+            stats.setTeam(p.getUUID(), Team.NONE);
+            removeZombieStats(p);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        p.sendSystemMessage(Component.translatable("message.zombietakeover.creative").withStyle(ChatFormatting.GRAY));
+        recount();
+        sync();
+        setDirty();
+    }
+
+    /** {@code /zombietakeover side}: the pick-a-side screen again, for a player on no side. */
+    public void openSidePicker(ServerPlayer p) {
+        if (stats.team(p.getUUID()) != Team.NONE || state.finished()) {
+            p.sendSystemMessage(Component.translatable("message.zombietakeover.already_on_side").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
     }
 
     /** Puts a player into the match on their side: mode, stats and (optionally) spawn point. */
@@ -746,7 +774,7 @@ public class MatchManager extends SavedData {
         }
         Team team = stats.team(p.getUUID());
         if (team == Team.NONE) {
-            if (!state.finished()) holdForPick(p);
+            if (!state.finished() && !p.isCreative()) holdForPick(p);
             return;
         }
         boolean live = state.started() && !state.finished();

@@ -22,6 +22,10 @@ public class TeamSelectScreen extends Screen {
                 .bounds(left, y, bw, 24).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.zombietakeover.choose.human"), b -> pick(Team.HUMAN))
                 .bounds(right, y, bw, 24).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.zombietakeover.choose.creative"), b -> {
+                    PacketDistributor.sendToServer(new com.zombietakeover.net.GoCreativePayload());
+                    onClose();
+                }).bounds(width / 2 - 75, y + 34, 150, 20).build());
     }
 
     private void pick(Team team) {
@@ -38,7 +42,8 @@ public class TeamSelectScreen extends Screen {
         g.drawCenteredString(font, Component.translatable("screen.zombietakeover.choose.subtitle"), width / 2, height / 2 - 62, 0xAAAAAA);
         drawBlurb(g, "screen.zombietakeover.choose.zombie_desc", lc, height / 2 - 40, Board.ZOMBIE_COLOR);
         drawBlurb(g, "screen.zombietakeover.choose.human_desc", rc, height / 2 - 40, Board.HUMAN_COLOR);
-        g.drawCenteredString(font, Component.translatable("screen.zombietakeover.choose.final"), width / 2, height / 2 + 50, 0x888888);
+        g.drawCenteredString(font, Component.translatable("screen.zombietakeover.choose.final"), width / 2, height / 2 + 78, 0x888888);
+        g.drawCenteredString(font, Component.translatable("screen.zombietakeover.choose.creative_desc"), width / 2, height / 2 + 90, 0x888888);
     }
 
     private void drawBlurb(GuiGraphics g, String key, int cx, int y, int color) {

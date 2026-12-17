@@ -169,5 +169,9 @@
   "subtitles.zombietakeover.gun.reload": "Gun reloads",
   "key.zombietakeover.reload": "Reload gun",
   "hud.zombietakeover.reloading": "Reloading…",
-  "message.zombietakeover.frenzy": "Only a few zombies are left, and they are in a frenzy: faster, and hunting the nearest human!"
+  "message.zombietakeover.frenzy": "Only a few zombies are left, and they are in a frenzy: faster, and hunting the nearest human!",
+  "screen.zombietakeover.choose.creative": "Creative (build)",
+  "screen.zombietakeover.choose.creative_desc": "Creative: fly and build, on no side. Join later with /zombietakeover side.",
+  "message.zombietakeover.creative": "You're in Creative mode, on no side: nobody attacks you and you don't count. Type /zombietakeover side to join the match.",
+  "message.zombietakeover.already_on_side": "You're already on a side. Type /zombietakeover creative to leave it and build."
 }

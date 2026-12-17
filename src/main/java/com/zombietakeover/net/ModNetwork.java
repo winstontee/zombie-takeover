@@ -15,7 +15,7 @@ public final class ModNetwork {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        var reg = event.registrar("4");
+        var reg = event.registrar("5");
         reg.playToClient(MatchSyncPayload.TYPE, MatchSyncPayload.CODEC, (p, ctx) -> ClientMatchData.latest = p);
         reg.playToClient(CityMapPayload.TYPE, CityMapPayload.CODEC,
                 (p, ctx) -> ClientMatchData.layout = CityLayout.generate(p.seed(), p.markets(), p.depots()));
@@ -38,6 +38,11 @@ public final class ModNetwork {
         reg.playToServer(ReloadPayload.TYPE, ReloadPayload.CODEC, (p, ctx) -> {
             if (ctx.player() instanceof ServerPlayer sp) com.zombietakeover.item.GunController.requestReload(sp);
         });
+        reg.playToServer(GoCreativePayload.TYPE, GoCreativePayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (!(ctx.player() instanceof ServerPlayer sp)) return;
+            MatchManager m = MatchManager.get(sp.level());
+            if (m != null) m.goCreative(sp);
+        }));
         reg.playToServer(ChooseTeamPayload.TYPE, ChooseTeamPayload.CODEC, (p, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             MatchManager m = MatchManager.get(sp.level());

@@ -56,16 +56,24 @@ public final class SelfTestCommand {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
-        d.register(Commands.literal("zombietakeover").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("selftest").executes(c -> selftest(c.getSource())))
-                .then(Commands.literal("selftest_ai").executes(c -> selftestAi(c.getSource())))
-                .then(Commands.literal("status").executes(c -> status(c.getSource())))
-                .then(Commands.literal("selftest_guns").executes(c -> GunSelfTest.run(c.getSource())))
-                .then(Commands.literal("sim").executes(c -> sim(c.getSource())))
-                .then(Commands.literal("start").executes(c -> start(c.getSource())))
-                .then(Commands.literal("build_underground").executes(c -> buildUnderground(c.getSource())))
-                .then(Commands.literal("selftest_level2").then(Commands.argument("step", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 9))
+        d.register(Commands.literal("zombietakeover")
+                .then(Commands.literal("side").executes(c -> side(c.getSource())))
+                .then(Commands.literal("creative").executes(c -> creative(c.getSource()))));
+        d.register(Commands.literal("zombietakeover") // admin and test commands: operators only
+                .then(Commands.literal("selftest").requires(ZombieTakeoverAdmin.OP).executes(c -> selftest(c.getSource())))
+                .then(Commands.literal("selftest_ai").requires(ZombieTakeoverAdmin.OP).executes(c -> selftestAi(c.getSource())))
+                .then(Commands.literal("status").requires(ZombieTakeoverAdmin.OP).executes(c -> status(c.getSource())))
+                .then(Commands.literal("selftest_guns").requires(ZombieTakeoverAdmin.OP).executes(c -> GunSelfTest.run(c.getSource())))
+                .then(Commands.literal("sim").requires(ZombieTakeoverAdmin.OP).executes(c -> sim(c.getSource())))
+                .then(Commands.literal("start").requires(ZombieTakeoverAdmin.OP).executes(c -> start(c.getSource())))
+                .then(Commands.literal("build_underground").requires(ZombieTakeoverAdmin.OP).executes(c -> buildUnderground(c.getSource())))
+                .then(Commands.literal("selftest_level2").requires(ZombieTakeoverAdmin.OP).then(Commands.argument("step", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 9))
                         .executes(c -> Level2SelfTest.run(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "step"))))));
+    }
+
+    /** Operator-only subcommands; {@code side} and {@code creative} are for everyone. */
+    private static final class ZombieTakeoverAdmin {
+        static final java.util.function.Predicate<CommandSourceStack> OP = s -> s.hasPermission(2);
     }
 
     private static int failures;
@@ -645,6 +653,22 @@ public final class SelfTestCommand {
         return 1;
     }
 
+    /** Anyone: open the pick-a-side screen again (to join the match from Creative mode). */
+    private static int side(CommandSourceStack src) {
+        MatchManager m = MatchManager.get(src.getLevel());
+        if (m == null || !(src.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return 0;
+        m.openSidePicker(p);
+        return 1;
+    }
+
+    /** Anyone: leave your side and build in Creative mode. */
+    private static int creative(CommandSourceStack src) {
+        MatchManager m = MatchManager.get(src.getLevel());
+        if (m == null || !(src.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return 0;
+        m.goCreative(p);
+        return 1;
+    }
+
     private static int start(CommandSourceStack src) {
         MatchManager m = MatchManager.get(src.getLevel());
         if (m == null) { src.sendFailure(Component.literal("Not a Zombie City world")); return 0; }
@@ -681,6 +705,29 @@ public final class SelfTestCommand {
         boolean inside = m.layout().inside(out.getBlockX(), out.getBlockZ()) && out.getBlockY() == CityBuilder.FLOOR_Y;
         check(src, inside, "escapee_brought_back", "zombie now at " + out.blockPosition());
         out.discard();
+    }
+
+    /**
+     * Creative: a player on a side who goes Creative is on no side and nobody's target; joining a side again
+     * empties the Creative inventory first.
+     */
+    private static void creativeTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000001c7"), "zt_selftest_builder");
+        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, profile);
+        m.stats().join(fake.getUUID(), "zt_selftest_builder");
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.ZOMBIE);
+        m.goCreative(fake);
+        boolean off = m.team(fake) == com.zombietakeover.match.Team.NONE && fake.isCreative()
+                && !com.zombietakeover.entity.Sides.isHuman(fake) && !com.zombietakeover.entity.Sides.isZombie(fake);
+        check(src, off, "creative_on_no_side", "team=" + m.team(fake) + " creative=" + fake.isCreative());
+        fake.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_BLOCK, 64));
+        m.chooseTeam(fake, com.zombietakeover.match.Team.HUMAN);
+        boolean clean = m.team(fake) == com.zombietakeover.match.Team.HUMAN && !fake.isCreative()
+                && fake.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND_BLOCK) == 0;
+        check(src, clean, "creative_leaves_items_behind", "team=" + m.team(fake) + " creative=" + fake.isCreative()
+                + " diamond blocks=" + fake.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND_BLOCK));
+        m.stats().setTeam(fake.getUUID(), com.zombietakeover.match.Team.NONE);
+        fake.getInventory().clearContent();
     }
 
     private static int selftest(CommandSourceStack src) {
@@ -911,6 +958,7 @@ public final class SelfTestCommand {
         toughnessTest(src, level);
         gunTest(src, level, m);
         wallsTest(src, level, m);
+        creativeTest(src, level, m);
         arsenalTest(src, level, m);
         wreckerSetup(level, m);
         crateHitsTest(src, level, m);
