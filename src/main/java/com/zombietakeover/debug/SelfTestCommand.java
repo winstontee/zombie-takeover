@@ -87,7 +87,7 @@ public final class SelfTestCommand {
      * selftest_ai).
      */
     private static void gunTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
-        int py = CityBuilder.FLOOR_Y + 60, x0 = 100, z0 = 100;
+        int py = CityBuilder.FLOOR_Y + 60, x0 = 60, z0 = -90; // inside the walls, or keepInside would pull the targets away
         for (int x = x0 - 1; x <= x0 + 14; x++)
             for (int z = z0 - 1; z <= z0 + 6; z++) level.setBlock(new BlockPos(x, py - 1, z), Blocks.GLASS.defaultBlockState(), 2);
         var profile = new com.mojang.authlib.GameProfile(java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000001a5"), "zt_selftest_gun");
@@ -669,6 +669,20 @@ public final class SelfTestCommand {
         return 1;
     }
 
+    /** Nobody stays outside the walls: a zombie standing outside is put back on a road inside. */
+    private static void wallsTest(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        int x = m.layout().half() + 6;
+        level.getChunk(x >> 4, 0);
+        ZombieFollower out = ModEntities.ZOMBIE_FOLLOWER.get().create(level);
+        out.moveTo(x + 0.5, CityBuilder.FLOOR_Y, 0.5, 0, 0);
+        out.setNoAi(true);
+        level.addFreshEntity(out);
+        m.keepInsideForTest();
+        boolean inside = m.layout().inside(out.getBlockX(), out.getBlockZ()) && out.getBlockY() == CityBuilder.FLOOR_Y;
+        check(src, inside, "escapee_brought_back", "zombie now at " + out.blockPosition());
+        out.discard();
+    }
+
     private static int selftest(CommandSourceStack src) {
         failures = 0;
         ServerLevel level = src.getServer().overworld();
@@ -896,6 +910,7 @@ public final class SelfTestCommand {
         arenaGatherer = gatherer.getUUID();
         toughnessTest(src, level);
         gunTest(src, level, m);
+        wallsTest(src, level, m);
         arsenalTest(src, level, m);
         wreckerSetup(level, m);
         crateHitsTest(src, level, m);

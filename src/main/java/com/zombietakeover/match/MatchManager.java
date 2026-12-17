@@ -315,6 +315,7 @@ public class MatchManager extends SavedData {
             return;
         }
         if (level.getGameTime() % 20 == 0) {
+            keepInside();
             recount();
             for (ServerPlayer p : level.players()) if (isZombiePlayer(p)) p.getFoodData().setFoodLevel(20);
             sync();
@@ -338,6 +339,31 @@ public class MatchManager extends SavedData {
             spawnWave();
         }
         if (state.tick(zombies, humans, ticksSinceLoad > COUNT_GRACE_TICKS) != MatchState.Result.NONE) end();
+    }
+
+    /** Selftest: run the once-a-second wall check now. */
+    public void keepInsideForTest() { keepInside(); }
+
+    /**
+     * Nobody stays outside the walls: any character outside the city (players on a side, people, zombies, cats) is
+     * put back on the nearest road inside. Creative and spectator players and the antidote turret are left alone.
+     */
+    private void keepInside() {
+        List<LivingEntity> escaped = new ArrayList<>();
+        for (Entity e : level.getAllEntities()) {
+            if (!(e instanceof LivingEntity l) || !l.isAlive() || l instanceof com.zombietakeover.entity.AntidoteTurret) continue;
+            if (l instanceof Player p && (p.isSpectator() || p.isCreative() || stats.team(p.getUUID()) == Team.NONE)) continue;
+            if (!layout.inside(l.getBlockX(), l.getBlockZ())) escaped.add(l);
+        }
+        for (LivingEntity l : escaped) {
+            int[] s = layout.nearestSpot(l.getBlockX(), l.getBlockZ());
+            LOG.info("ESCAPED {} {} {} {} {}", net.minecraft.world.entity.EntityType.getKey(l.getType()), l.getName().getString(),
+                    l.getBlockX(), l.getBlockY(), l.getBlockZ());
+            if (l instanceof Mob mob) mob.getNavigation().stop();
+            if (l instanceof ServerPlayer sp) sp.teleportTo(level, s[0] + 0.5, CityBuilder.FLOOR_Y, s[1] + 0.5, sp.getYRot(), sp.getXRot());
+            else l.teleportTo(s[0] + 0.5, CityBuilder.FLOOR_Y, s[1] + 0.5);
+            l.fallDistance = 0;
+        }
     }
 
     public void recount() {
