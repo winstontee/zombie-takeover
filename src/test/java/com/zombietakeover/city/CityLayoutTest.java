@@ -148,4 +148,14 @@ class CityLayoutTest {
         CityLayout l = CityLayout.generate(42L, 3, 4);
         assertEquals(64, l.lots().size());
     }
+
+    @Test
+    void nearestSpotPullsAnOutsidePositionBackInside() {
+        CityLayout l = CityLayout.generate(42L, 3, 4);
+        int x = l.half() + 30, z = 3;
+        int[] s = l.nearestSpot(x, z);
+        assertTrue(l.inside(s[0], s[1]));
+        double best = Math.hypot(s[0] - x, s[1] - z);
+        for (int[] o : l.spawnSpots()) assertTrue(Math.hypot(o[0] - x, o[1] - z) >= best);
+    }
 }

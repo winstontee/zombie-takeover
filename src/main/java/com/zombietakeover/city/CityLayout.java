@@ -136,6 +136,17 @@ public final class CityLayout {
         return List.of(new int[]{c, -HALF - 1}, new int[]{c, HALF}, new int[]{-HALF - 1, c}, new int[]{HALF, c});
     }
 
+    /** The road spot from {@link #spawnSpots()} closest to the column (used to bring escapees back inside). */
+    public int[] nearestSpot(int x, int z) {
+        int[] best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int[] p : spawnSpots()) {
+            double d = Math.hypot(p[0] - x, p[1] - z);
+            if (d < bestD) { bestD = d; best = p; }
+        }
+        return best;
+    }
+
     /**
      * Where a player may appear: points along the middle of every road, every 4 blocks, away from the gates
      * (12 blocks) and the plaza turret (20 blocks).
