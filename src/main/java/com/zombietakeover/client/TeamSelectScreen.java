@@ -8,11 +8,18 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** "Zombie or Human?" shown when joining a Zombie City. */
+/** "Zombie or Human?" shown when joining a Zombie City, and again at the end of Level 1 for Level 2. */
 public class TeamSelectScreen extends Screen {
-    public TeamSelectScreen() {
-        super(Component.translatable("screen.zombietakeover.choose.title"));
+    private final boolean level2;
+
+    public TeamSelectScreen() { this(false); }
+
+    public TeamSelectScreen(boolean level2) {
+        super(Component.translatable(level2 ? "screen.zombietakeover.choose.title_level2" : "screen.zombietakeover.choose.title"));
+        this.level2 = level2;
     }
+
+    private String key(String k) { return "screen.zombietakeover.choose." + k + (level2 ? "_level2" : ""); }
 
     @Override
     protected void init() {
@@ -39,10 +46,13 @@ public class TeamSelectScreen extends Screen {
         int bw = 150, gap = 20;
         int lc = width / 2 - gap / 2 - bw / 2, rc = width / 2 + gap / 2 + bw / 2;
         g.drawCenteredString(font, title, width / 2, height / 2 - 76, 0xFFFFFF);
-        g.drawCenteredString(font, Component.translatable("screen.zombietakeover.choose.subtitle"), width / 2, height / 2 - 62, 0xAAAAAA);
-        drawBlurb(g, "screen.zombietakeover.choose.zombie_desc", lc, height / 2 - 40, Board.ZOMBIE_COLOR);
-        drawBlurb(g, "screen.zombietakeover.choose.human_desc", rc, height / 2 - 40, Board.HUMAN_COLOR);
-        g.drawCenteredString(font, Component.translatable("screen.zombietakeover.choose.final"), width / 2, height / 2 + 78, 0x888888);
+        Component sub = Component.translatable("screen.zombietakeover.choose.subtitle");
+        var sync = com.zombietakeover.net.ClientMatchData.latest;
+        if (level2 && sync != null) sub = Component.translatable("screen.zombietakeover.choose.subtitle_level2", (sync.changeoverTicks() + 19) / 20);
+        g.drawCenteredString(font, sub, width / 2, height / 2 - 62, 0xAAAAAA);
+        drawBlurb(g, key("zombie_desc"), lc, height / 2 - 40, Board.ZOMBIE_COLOR);
+        drawBlurb(g, key("human_desc"), rc, height / 2 - 40, Board.HUMAN_COLOR);
+        g.drawCenteredString(font, Component.translatable(key("final")), width / 2, height / 2 + 78, 0x888888);
         g.drawCenteredString(font, Component.translatable("screen.zombietakeover.choose.creative_desc"), width / 2, height / 2 + 90, 0x888888);
     }
 

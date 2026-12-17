@@ -30,7 +30,7 @@ H2=$(echo "$S2" | grep -o 'humans=[0-9]*' | cut -d= -f2)
 [[ -n "$H1" && -n "$H2" && "$H2" -le "$H1" ]] || fail "population changed on restart ($H1 -> $H2)"
 
 # Level 2: run Level 1's clock out, check the change-over, restart mid-Level 2, then wipe the zombies out.
-tools/run_server.sh --fresh "zombietakeover selftest_level2 1" "sleep:8" "zombietakeover selftest_level2 2" "sleep:16" "zombietakeover selftest_level2 3" "sleep:3" >/dev/null
+tools/run_server.sh --fresh "zombietakeover selftest_level2 1" "sleep:8" "zombietakeover selftest_level2 2" "sleep:28" "zombietakeover selftest_level2 3" "sleep:3" >/dev/null
 cp $LOG run-server/smoke-4.log
 grep -E "SELFTEST (PASS|FAIL)" run-server/smoke-4.log | sed 's/.*\]: //'
 grep -q "SELFTEST_L2 STEP 3 ok" run-server/smoke-4.log || fail "level 2 change-over checks failed"
@@ -44,7 +44,7 @@ grep -q "SELFTEST FAIL" run-server/smoke-4.log run-server/smoke-5.log && fail "a
 echo "level 2: ok"
 
 # Level 2 after a human win: players come back as zombies, both sides topped up, time-out goes to the humans.
-tools/run_server.sh --fresh "zombietakeover selftest_level2 6" "sleep:8" "zombietakeover selftest_level2 7" "sleep:16" "zombietakeover selftest_level2 8" "sleep:3" "zombietakeover selftest_level2 9" >/dev/null
+tools/run_server.sh --fresh "zombietakeover selftest_level2 6" "sleep:8" "zombietakeover selftest_level2 7" "sleep:28" "zombietakeover selftest_level2 8" "sleep:3" "zombietakeover selftest_level2 9" >/dev/null
 cp $LOG run-server/smoke-6.log
 grep -E "SELFTEST (PASS|FAIL)" run-server/smoke-6.log | sed 's/.*\]: //'
 grep -q "SELFTEST FAIL" run-server/smoke-6.log && fail "a level 2 after-human-win check failed"

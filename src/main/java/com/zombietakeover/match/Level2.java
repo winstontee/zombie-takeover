@@ -8,6 +8,8 @@ import com.zombietakeover.entity.Guard;
 import com.zombietakeover.entity.ZombieFollower;
 import com.zombietakeover.registry.ModEntities;
 import com.zombietakeover.world.UndergroundBuilder;
+import net.neoforged.neoforge.network.PacketDistributor;
+import com.zombietakeover.net.OpenTeamChoicePayload;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -39,8 +41,8 @@ import org.jetbrains.annotations.Nullable;
  * {@link MatchManager}.
  */
 public final class Level2 {
-    /** The "city has fallen" screen; the Level 2 clock starts after it. */
-    public static final int CHANGEOVER_TICKS = 200;
+    /** The "city has fallen" screen, while players pick their side; the Level 2 clock starts after it. */
+    public static final int CHANGEOVER_TICKS = 400;
     /** With no human player left, survivors still underground arm up and come out after this long. */
     public static final int AI_RELEASE_TICKS = 2 * 60 * 20;
     /** A follower this close to a leader on the other level (surface vs underground) is moved beside them. */
@@ -54,6 +56,7 @@ public final class Level2 {
 
     private final MatchManager match;
     private final Set<UUID> out = new HashSet<>();
+    private final java.util.Map<UUID, Team> picks = new java.util.HashMap<>();
     private int changeover;
     private boolean built = true;
     private boolean moved = true;
@@ -71,6 +74,25 @@ public final class Level2 {
         return plan;
     }
 
+    /** Players can still pick their Level 2 side: until everyone is moved underground or onto the streets. */
+    public boolean acceptingPicks() { return changingOver() && !moved; }
+
+    /** The side {@code p} starts Level 2 on: their pick, or the side that lost Level 1. */
+    public Team startingSide(ServerPlayer p) {
+        return Level2Picks.sideFor(picks.get(p.getUUID()), match.state().level2PlayerTeam());
+    }
+
+    /** Players can't be hurt during the change-over, while the pick-a-side screen is up. */
+    public boolean shieldsPlayers() { return changingOver(); }
+
+    /** A player on a side picks where they'll be in Level 2. */
+    public void pick(ServerPlayer p, Team team) {
+        if (!acceptingPicks() || team == Team.NONE) return;
+        picks.put(p.getUUID(), team);
+        p.sendSystemMessage(Component.translatable(team == Team.ZOMBIE ? "message.zombietakeover.level2_pick_zombie" : "message.zombietakeover.level2_pick_human")
+                .withStyle(team == Team.ZOMBIE ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA));
+    }
+
     public boolean changingOver() { return changeover > 0 || !built || !moved; }
 
     public boolean built() { return built; }
@@ -83,20 +105,21 @@ public final class Level2 {
 
     public Set<UUID> out() { return Collections.unmodifiableSet(out); }
 
-    /** Level 1 is over: everyone switches to the side that lost, and the survivors retreat underground. */
+    /** Level 1 is over: players pick their Level 2 side while the survivors retreat underground. */
     void begin() {
         ServerLevel level = match.level();
         match.state().startLevel2(Config.LEVEL2_MINUTES.get() * 60 * 20);
         Team comeback = match.state().level2PlayerTeam();
         out.clear();
-        int humanPlayers = 0;
+        picks.clear();
+        int onSides = 0;
         for (ServerPlayer p : level.players()) {
-            Team team = match.stats().team(p.getUUID());
-            if (team == Team.NONE) continue;
-            if (team != comeback) switchSides(p, comeback);
-            if (comeback == Team.HUMAN) humanPlayers++;
+            if (match.stats().team(p.getUUID()) == Team.NONE) continue;
+            onSides++;
+            PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload(true));
         }
-        survivors = humanPlayers + Config.LEVEL2_SURVIVORS.get();
+        // Room in the bunker for every player, whichever side they pick.
+        survivors = onSides + Config.LEVEL2_SURVIVORS.get();
         changeover = CHANGEOVER_TICKS;
         built = false;
         moved = false;
@@ -112,10 +135,9 @@ public final class Level2 {
             p.connection.send(new ClientboundSetTitleTextPacket(title));
             p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
         }
-        match.broadcastMessage(Component.translatable(humansBack ? "message.zombietakeover.level2" : "message.zombietakeover.level2_zombies",
-                Config.LEVEL2_MINUTES.get()).withStyle(ChatFormatting.GOLD));
-        LOG.info("LEVEL2 START level1Winner={} players={} survivors={} humanPlayers={} zombies={}",
-                match.state().level1Winner(), comeback, survivors, humanPlayers, match.zombies());
+        match.broadcastMessage(Component.translatable("message.zombietakeover.level2_pick", CHANGEOVER_TICKS / 20).withStyle(ChatFormatting.GOLD));
+        LOG.info("LEVEL2 START level1Winner={} comeback={} survivors={} playersOnSides={} zombies={}",
+                match.state().level1Winner(), comeback, survivors, onSides, match.zombies());
         match.setDirty();
     }
 
@@ -129,9 +151,13 @@ public final class Level2 {
                 .withStyle(to == Team.ZOMBIE ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA));
     }
 
-    /** One tick of the change-over: carve a slice of the underground, then move everyone. */
+    /** One tick of the change-over: count down the pick, carve a slice of the underground, then move everyone. */
     void tickChangeover() {
         ServerLevel level = match.level();
+        if (changeover > 0) {
+            changeover--;
+            if (changeover % 20 == 0) match.setDirty();
+        }
         if (!built) {
             if (job == null) {
                 job = new UndergroundBuilder.Job(underground(), survivors);
@@ -145,15 +171,25 @@ public final class Level2 {
             }
             return;
         }
-        if (!moved) {
+        if (!moved && changeover == 0) {
+            applyPicks();
             moveEveryone();
             moved = true;
             match.setDirty();
         }
-        if (changeover > 0) {
-            changeover--;
-            if (changeover % 20 == 0) match.setDirty();
+    }
+
+    /** Everyone on a side starts Level 2 where they picked (or with the comeback side if they didn't). */
+    private void applyPicks() {
+        for (ServerPlayer p : match.level().players()) {
+            Team team = match.stats().team(p.getUUID());
+            if (team == Team.NONE) continue;
+            Team side = startingSide(p);
+            if (side != team) switchSides(p, side);
+            p.sendSystemMessage(Component.translatable(Level2Picks.briefing(side, match.state().level2PlayerTeam()), Config.LEVEL2_MINUTES.get())
+                    .withStyle(ChatFormatting.GOLD));
         }
+        picks.clear();
     }
 
     private void moveEveryone() {
@@ -441,6 +477,9 @@ public final class Level2 {
         tag.putBoolean("L2Built", built);
         tag.putBoolean("L2Moved", moved);
         tag.putInt("L2Survivors", survivors);
+        CompoundTag pickTag = new CompoundTag();
+        picks.forEach((id, t) -> pickTag.putString(id.toString(), t.name()));
+        tag.put("L2Picks", pickTag);
         ListTag list = new ListTag();
         for (UUID id : out) list.add(NbtUtils.createUUID(id));
         tag.put("L2Out", list);
@@ -452,6 +491,10 @@ public final class Level2 {
         built = !tag.contains("L2Built") || tag.getBoolean("L2Built");
         moved = !tag.contains("L2Moved") || tag.getBoolean("L2Moved");
         survivors = tag.getInt("L2Survivors");
+        CompoundTag pickTag = tag.getCompound("L2Picks");
+        for (String k : pickTag.getAllKeys()) {
+            try { picks.put(UUID.fromString(k), Team.valueOf(pickTag.getString(k))); } catch (IllegalArgumentException ignored) { }
+        }
         for (Tag t : tag.getList("L2Out", Tag.TAG_INT_ARRAY)) out.add(NbtUtils.loadUUID(t));
     }
 }

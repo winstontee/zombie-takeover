@@ -17,13 +17,15 @@ import java.util.Deque;
  * Dev only, never active in normal play: with {@code -Dzombietakeover.shots=<script>} the client plays a script of
  * scenes in a singleplayer world and saves screenshots, so the look of things can be checked without a person at the
  * screen. Script lines: {@code cmd <command>} (run by the integrated server), {@code camera first|back|front},
- * {@code gui on|off}, {@code use on|off} (hold right-click), {@code attack on|off} (hold left-click), {@code reload} (press R), {@code useclick} (one right-click), {@code wait <ticks>}, {@code shot <name>}, {@code quit}.
+ * {@code gui on|off}, {@code use on|off} (hold right-click), {@code attack on|off} (hold left-click), {@code reload} (press R), {@code useclick} (one right-click), {@code wait <ticks>}, {@code screen team|level2|none} (the pick-a-side screen), {@code shot <name>}, {@code quit}.
  */
 public final class ShotDirector {
     private static final Logger LOG = LogUtils.getLogger();
     private static final Deque<String> SCRIPT = new ArrayDeque<>();
     private static boolean loaded;
     private static int waitTicks = 60;
+    /** A script step opened the pick-a-side screen: leave it up for the screenshot. */
+    private static boolean keepScreen;
 
     private ShotDirector() {}
 
@@ -44,7 +46,8 @@ public final class ShotDirector {
             }
             LOG.info("SHOTS script with {} steps", SCRIPT.size());
         }
-        if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) mc.setScreen(null);
+        if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)
+                && !(keepScreen && mc.screen instanceof com.zombietakeover.client.TeamSelectScreen)) mc.setScreen(null);
         if (waitTicks > 0) { waitTicks--; return; }
         while (!SCRIPT.isEmpty() && waitTicks == 0) {
             String line = SCRIPT.poll();
@@ -66,6 +69,10 @@ public final class ShotDirector {
                 case "useclick" -> net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey());
                 case "reload" -> net.minecraft.client.KeyMapping.click(com.zombietakeover.client.ClientModEvents.RELOAD.getKey());
                 case "wait" -> waitTicks = Integer.parseInt(arg);
+                case "screen" -> {
+                    keepScreen = !arg.equals("none");
+                    mc.setScreen(keepScreen ? new com.zombietakeover.client.TeamSelectScreen(arg.equals("level2")) : null);
+                }
                 case "shot" -> {
                     Screenshot.grab(mc.gameDirectory, arg + ".png", mc.getMainRenderTarget(), msg -> {});
                     LOG.info("SHOTS saved {}", arg);

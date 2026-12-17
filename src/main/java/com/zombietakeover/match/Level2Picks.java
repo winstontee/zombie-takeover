@@ -9,4 +9,10 @@ public final class Level2Picks {
     public static Team sideFor(@Nullable Team picked, Team comeback) {
         return picked == null || picked == Team.NONE ? comeback : picked;
     }
+
+    /** The lang key of what a player on {@code side} has to do in Level 2, when {@code comeback} makes the comeback. */
+    public static String briefing(Team side, Team comeback) {
+        if (side == Team.HUMAN) return comeback == Team.HUMAN ? "message.zombietakeover.level2" : "message.zombietakeover.level2_defend_human";
+        return comeback == Team.ZOMBIE ? "message.zombietakeover.level2_zombies" : "message.zombietakeover.level2_defend_zombie";
+    }
 }

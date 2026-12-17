@@ -15,7 +15,7 @@ public final class ClientMatchData {
     public static volatile CityLayout layout;
     public static volatile MatchEndPayload ended;
 
-    public static Runnable onTeamChoice = () -> {};
+    public static java.util.function.Consumer<Boolean> onTeamChoice = level2 -> {};
     public static Consumer<MatchEndPayload> onMatchEnd = p -> {};
     public static Consumer<GunShotPayload> onGunShot = p -> {};
     public static Consumer<ReloadStartedPayload> onReload = p -> {};

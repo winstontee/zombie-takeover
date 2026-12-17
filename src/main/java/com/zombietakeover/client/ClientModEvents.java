@@ -30,9 +30,11 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
-        ClientMatchData.onTeamChoice = () -> {
+        ClientMatchData.onTeamChoice = level2 -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen == null && mc.player != null) mc.setScreen(new TeamSelectScreen()); // never interrupt another screen
+            if (mc.player == null) return;
+            // Never interrupt another screen, except for the Level 2 pick, which can't wait.
+            if (mc.screen == null || (level2 && !(mc.screen instanceof TeamSelectScreen))) mc.setScreen(new TeamSelectScreen(level2));
         };
         ClientMatchData.onMatchEnd = p -> Minecraft.getInstance().setScreen(new MatchStatsScreen(p));
         ClientMatchData.onGunShot = ClientGunFx::onShot;

@@ -20,7 +20,7 @@ public final class ModNetwork {
         reg.playToClient(CityMapPayload.TYPE, CityMapPayload.CODEC,
                 (p, ctx) -> ClientMatchData.layout = CityLayout.generate(p.seed(), p.markets(), p.depots()));
         reg.playToClient(OpenTeamChoicePayload.TYPE, OpenTeamChoicePayload.CODEC,
-                (p, ctx) -> ctx.enqueueWork(() -> ClientMatchData.onTeamChoice.run()));
+                (p, ctx) -> ctx.enqueueWork(() -> ClientMatchData.onTeamChoice.accept(p.level2())));
         reg.playToClient(MatchEndPayload.TYPE, MatchEndPayload.CODEC, (p, ctx) -> {
             ClientMatchData.ended = p;
             ctx.enqueueWork(() -> ClientMatchData.onMatchEnd.accept(p));

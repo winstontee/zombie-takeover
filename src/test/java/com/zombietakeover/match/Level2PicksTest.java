@@ -17,4 +17,12 @@ class Level2PicksTest {
         assertEquals(Team.ZOMBIE, Level2Picks.sideFor(Team.ZOMBIE, Team.HUMAN));
         assertEquals(Team.HUMAN, Level2Picks.sideFor(Team.HUMAN, Team.ZOMBIE));
     }
+
+    @Test
+    void eachSideIsToldItsOwnGoal() {
+        assertEquals("message.zombietakeover.level2", Level2Picks.briefing(Team.HUMAN, Team.HUMAN));
+        assertEquals("message.zombietakeover.level2_defend_human", Level2Picks.briefing(Team.HUMAN, Team.ZOMBIE));
+        assertEquals("message.zombietakeover.level2_zombies", Level2Picks.briefing(Team.ZOMBIE, Team.ZOMBIE));
+        assertEquals("message.zombietakeover.level2_defend_zombie", Level2Picks.briefing(Team.ZOMBIE, Team.HUMAN));
+    }
 }

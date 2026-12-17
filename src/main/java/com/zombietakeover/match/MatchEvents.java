@@ -43,6 +43,14 @@ public final class MatchEvents {
         else if (victim instanceof Civilian || victim instanceof Guard || victim instanceof ZombieFollower) m.onMobKilled(victim, event.getSource());
     }
 
+    /** Players can't be hurt during the Level 2 change-over, while they pick their side. */
+    @SubscribeEvent
+    public static void pickingShield(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !MatchManager.isLevel2(p.level())) return;
+        MatchManager m = MatchManager.get(p.level());
+        if (m != null && m.level2().shieldsPlayers()) event.setCanceled(true);
+    }
+
     /** No friendly fire: zombies can't hurt zombies, humans can't hurt humans (players or mobs); frozen attackers do nothing. */
     @SubscribeEvent
     public static void friendlyFire(LivingIncomingDamageEvent event) {

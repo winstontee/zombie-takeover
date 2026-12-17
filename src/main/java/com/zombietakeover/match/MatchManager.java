@@ -457,7 +457,7 @@ public class MatchManager extends SavedData {
     private void holdForPick(ServerPlayer p) {
         p.setGameMode(GameType.SPECTATOR);
         p.teleportTo(level, 0.5, CityBuilder.FLOOR_Y + 25, 0.5, p.getYRot(), 30f);
-        PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
+        PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload(false));
     }
 
     /** Players still choosing a side can't fly around scouting where everyone is. */
@@ -471,13 +471,18 @@ public class MatchManager extends SavedData {
     private void remindUnpicked() {
         if (state.finished()) return;
         for (ServerPlayer p : level.players()) {
-            if (stats.team(p.getUUID()) == Team.NONE && !p.isCreative()) PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
+            if (stats.team(p.getUUID()) == Team.NONE && !p.isCreative()) PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload(false));
         }
     }
 
     /** A player picks a side. Sides are final for the match. */
     public void chooseTeam(ServerPlayer p, Team team) {
         stats.join(p.getUUID(), p.getGameProfile().getName());
+        // At the end of Level 1, players on a side pick where they'll be in Level 2.
+        if (state.level() == 2 && !state.finished() && level2.acceptingPicks() && stats.team(p.getUUID()) != Team.NONE) {
+            level2.pick(p, team);
+            return;
+        }
         if (team == Team.NONE || stats.team(p.getUUID()) != Team.NONE || state.finished()) return;
         stats.setTeam(p.getUUID(), team);
         if (!state.started()) start();
@@ -511,11 +516,15 @@ public class MatchManager extends SavedData {
 
     /** {@code /zombietakeover side}: the pick-a-side screen again, for a player on no side. */
     public void openSidePicker(ServerPlayer p) {
+        if (state.level() == 2 && !state.finished() && level2.acceptingPicks() && stats.team(p.getUUID()) != Team.NONE) {
+            PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload(true));
+            return;
+        }
         if (stats.team(p.getUUID()) != Team.NONE || state.finished()) {
             p.sendSystemMessage(Component.translatable("message.zombietakeover.already_on_side").withStyle(ChatFormatting.GRAY));
             return;
         }
-        PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload());
+        PacketDistributor.sendToPlayer(p, new OpenTeamChoicePayload(false));
     }
 
     /** Puts a player into the match on their side: mode, stats and (optionally) spawn point. */

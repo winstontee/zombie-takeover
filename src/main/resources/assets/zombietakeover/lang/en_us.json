@@ -49,7 +49,7 @@
   "screen.zombietakeover.choose.human": "Play as Human",
   "screen.zombietakeover.choose.zombie_desc": "Infect people to grow the outbreak. Smash ammo and food crates to cripple the city. Tougher, no weapons.",
   "screen.zombietakeover.choose.human_desc": "Defend the city with the guards. Loot chests for weapons, food and the Guard Rifle. Die to a zombie and you turn.",
-  "screen.zombietakeover.choose.final": "Your side is final for this match.",
+  "screen.zombietakeover.choose.final": "Your side holds for Level 1. You pick again if Level 2 starts.",
   "screen.zombietakeover.leaderboard": "Kill leaderboard",
   "screen.zombietakeover.close_hint": "Press K or Esc to close",
   "screen.zombietakeover.stats.title": "Match over",
@@ -173,5 +173,15 @@
   "screen.zombietakeover.choose.creative": "Creative (build)",
   "screen.zombietakeover.choose.creative_desc": "Creative: fly and build, on no side. Join later with /zombietakeover side.",
   "message.zombietakeover.creative": "You're in Creative mode, on no side: nobody attacks you and you don't count. Type /zombietakeover side to join the match.",
-  "message.zombietakeover.already_on_side": "You're already on a side. Type /zombietakeover creative to leave it and build."
+  "message.zombietakeover.already_on_side": "You're already on a side. Type /zombietakeover creative to leave it and build.",
+  "screen.zombietakeover.choose.title_level2": "Level 2: pick your side",
+  "screen.zombietakeover.choose.subtitle_level2": "Level 2 starts in %s s",
+  "screen.zombietakeover.choose.zombie_desc_level2": "Start on the streets and hunt the survivors. Tougher, no weapons.",
+  "screen.zombietakeover.choose.human_desc_level2": "Start in the bunker with the survivors. The warehouse across the sewers has the big guns.",
+  "screen.zombietakeover.choose.final_level2": "Not picked in time: you join the side that lost Level 1.",
+  "message.zombietakeover.level2_pick_zombie": "You'll start Level 2 as a zombie.",
+  "message.zombietakeover.level2_pick_human": "You'll start Level 2 as a human, in the bunker.",
+  "message.zombietakeover.level2_pick": "Level 1 is over! Pick your side for Level 2 (%s seconds). Type /zombietakeover side if you closed the screen.",
+  "message.zombietakeover.level2_defend_human": "Level 2: the zombies are making a comeback. You start in the bunker with the survivors; the warehouse across the city has the big guns. Hold out for %s minutes and the city is yours.",
+  "message.zombietakeover.level2_defend_zombie": "Level 2: the survivors are making a comeback from a bunker under the city. Hold the streets for %s minutes and the city stays yours. Die now and you're out."
 }

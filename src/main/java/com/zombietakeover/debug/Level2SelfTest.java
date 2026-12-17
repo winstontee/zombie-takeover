@@ -308,6 +308,8 @@ final class Level2SelfTest {
     }
 
     private static final java.util.UUID SWITCHER = java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a4");
+    private static final java.util.UUID PICKER = java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a5");
+    private static final java.util.UUID IDLE = java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a6");
 
     /** A fresh match the humans win: Level 2 still starts, and players come back as zombies. */
     private static void humansWinStart(CommandSourceStack src, ServerLevel level, MatchManager m) {
@@ -317,6 +319,19 @@ final class Level2SelfTest {
         m.forceTimeUpForTest(MatchState.Result.HUMANS);
         check(src, m.state().level() == 2 && !m.state().finished() && m.state().level2PlayerTeam() == Team.ZOMBIE,
                 "level2_after_human_win", "level=" + m.state().level() + " result=" + m.state().result() + " players come back as " + m.state().level2PlayerTeam());
+
+        // Everyone picks a side for Level 2: a pick holds (even for Level 1's winning side), no pick means the comeback.
+        var picker = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(PICKER, "zt_l2_picker"));
+        var idle = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(IDLE, "zt_l2_idle"));
+        m.stats().join(PICKER, "zt_l2_picker");
+        m.stats().setTeam(PICKER, Team.HUMAN);
+        m.stats().join(IDLE, "zt_l2_idle");
+        m.stats().setTeam(IDLE, Team.HUMAN);
+        m.chooseTeam(picker, Team.HUMAN);
+        check(src, m.level2().acceptingPicks() && m.level2().startingSide(picker) == Team.HUMAN && m.level2().startingSide(idle) == Team.ZOMBIE
+                        && m.level2().shieldsPlayers(),
+                "level2_pick_honoured", "open=" + m.level2().acceptingPicks() + " picker starts as " + m.level2().startingSide(picker)
+                        + ", no pick starts as " + m.level2().startingSide(idle) + ", players shielded=" + m.level2().shieldsPlayers());
 
         var p = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(SWITCHER, "zt_l2_switcher"));
         m.stats().join(SWITCHER, "zt_l2_switcher");
@@ -329,6 +344,8 @@ final class Level2SelfTest {
 
     /** After the change-over: both sides topped up, and running out of time hands the game to Level 1's winners. */
     private static void humansWinChangeover(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        check(src, !m.level2().acceptingPicks() && !m.level2().shieldsPlayers(), "level2_picks_closed",
+                "open=" + m.level2().acceptingPicks() + " shielded=" + m.level2().shieldsPlayers());
         int zombies = level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).size();
         check(src, !m.level2().changingOver() && zombies >= Config.LEVEL2_ZOMBIES.get(), "zombies_topped_up",
                 zombies + " zombies, changingOver=" + m.level2().changingOver());
