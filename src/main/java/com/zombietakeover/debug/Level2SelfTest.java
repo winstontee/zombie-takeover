@@ -65,6 +65,10 @@ final class Level2SelfTest {
             }
             case 7 -> humansWinStart(src, level, m);
             case 8 -> humansWinChangeover(src, level, m);
+            case 10 -> newMatchReset(src, level, m);
+            case 11 -> check(src, m.state().started() && m.populated() && !people(level).isEmpty()
+                            && !level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).isEmpty(),
+                    "new_match_repopulated", "started=" + m.state().started() + " populated=" + m.populated() + " people=" + people(level).size());
             case 9 -> check(src, m.state().level() == 2 && m.state().result() == MatchState.Result.HUMANS,
                     "level2_timeout_goes_to_level1_winner", "level " + m.state().level() + " result " + m.state().result());
             default -> check(src, m.state().level() == 2 && m.state().result() == MatchState.Result.HUMANS,
@@ -305,6 +309,45 @@ final class Level2SelfTest {
                 m.zombies() + " zombies left: " + fast + " frenzied, " + hunting + " hunting a human");
 
         for (ZombieFollower z : level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive)) z.discard();
+    }
+
+    /** After a game over: a new match in the same world clears the game but keeps what players built. */
+    private static void newMatchReset(CommandSourceStack src, ServerLevel level, MatchManager m) {
+        int[] road = m.layout().spawnSpots().get(0);
+        BlockPos gold = new BlockPos(road[0], CityBuilder.FLOOR_Y, road[1]);
+        level.setBlock(gold, Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        com.zombietakeover.city.Lot market = m.layout().lots().stream().filter(l -> l.type() == com.zombietakeover.city.LotType.MARKET).findFirst().orElseThrow();
+        int[] c = m.layout().crates(market).get(0);
+        BlockPos crate = new BlockPos(c[0], CityBuilder.FLOOR_Y, c[1]);
+        level.setBlock(crate, Blocks.AIR.defaultBlockState(), 3);
+        BlockPos chest = m.containers().get(0);
+        if (level.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity box) {
+            box.unpackLootTable(null);
+            box.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 7));
+        }
+
+        m.resetForNewMatch();
+
+        int mobs = level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive).size() + people(level).size()
+                + level.getEntities(ModEntities.ANTIDOTE_TURRET.get(), Mob::isAlive).size();
+        check(src, mobs == 0, "new_match_clears_mobs", mobs + " mobs left");
+        boolean frozen = src.getServer().tickRateManager().isFrozen();
+        check(src, !m.state().started() && !m.state().finished() && m.state().level() == 1 && !frozen && !m.populated(), "new_match_resets_state",
+                "started=" + m.state().started() + " finished=" + m.state().finished() + " level=" + m.state().level() + " frozen=" + frozen);
+        boolean crateBack = level.getBlockState(crate).getBlock() instanceof com.zombietakeover.block.SupplyCrateBlock;
+        check(src, crateBack && level.getBlockState(gold).is(Blocks.GOLD_BLOCK), "new_match_keeps_builds",
+                "crate back=" + crateBack + " gold block=" + level.getBlockState(gold));
+        boolean chestEmpty = level.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity box2 && box2.isEmpty();
+        check(src, chestEmpty, "new_match_empties_chests", "chest at " + chest.toShortString() + " still holds " + (level.getBlockEntity(chest) instanceof net.minecraft.world.Container ct ? ct.getItem(0) : "no container"));
+        int wrong = 0, sampled = 0;
+        String firstWrong = "";
+        for (Long key : m.level2().underground().cells().keySet()) {
+            if ((sampled++ % 37) != 0) continue;
+            BlockPos pos = BlockPos.of(key);
+            BlockState want = m.originalBlock(pos);
+            if (level.getBlockState(pos) != want && wrong++ == 0) firstWrong = pos.toShortString() + " is " + level.getBlockState(pos) + ", want " + want;
+        }
+        check(src, sampled > 0 && wrong == 0, "new_match_fills_underground", wrong + " sampled cells not restored, e.g. " + firstWrong);
     }
 
     private static final java.util.UUID SWITCHER = java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a4");

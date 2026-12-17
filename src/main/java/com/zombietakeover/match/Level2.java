@@ -151,6 +151,17 @@ public final class Level2 {
                 .withStyle(to == Team.ZOMBIE ? ChatFormatting.DARK_GREEN : ChatFormatting.AQUA));
     }
 
+    /** A new match in the same world: back to "Level 2 hasn't happened". */
+    void reset() {
+        out.clear();
+        picks.clear();
+        changeover = 0;
+        built = true;
+        moved = true;
+        survivors = 0;
+        job = null;
+    }
+
     /** One tick of the change-over: count down the pick, carve a slice of the underground, then move everyone. */
     void tickChangeover() {
         ServerLevel level = match.level();

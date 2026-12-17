@@ -183,5 +183,9 @@
   "message.zombietakeover.level2_pick_human": "You'll start Level 2 as a human, in the bunker.",
   "message.zombietakeover.level2_pick": "Level 1 is over! Pick your side for Level 2 (%s seconds). Type /zombietakeover side if you closed the screen.",
   "message.zombietakeover.level2_defend_human": "Level 2: the zombies are making a comeback. You start in the bunker with the survivors; the warehouse across the city has the big guns. Hold out for %s minutes and the city is yours.",
-  "message.zombietakeover.level2_defend_zombie": "Level 2: the survivors are making a comeback from a bunker under the city. Hold the streets for %s minutes and the city stays yours. Die now and you're out."
+  "message.zombietakeover.level2_defend_zombie": "Level 2: the survivors are making a comeback from a bunker under the city. Hold the streets for %s minutes and the city stays yours. Die now and you're out.",
+  "screen.zombietakeover.stats.new_match": "New match (same world)",
+  "message.zombietakeover.new_match": "New match in this city: everything you built is still here. Pick your side to start.",
+  "message.zombietakeover.new_match_running": "The match is still on. Only an operator can restart it before it ends.",
+  "message.zombietakeover.new_match_none": "No match has been played here yet: pick a side to start one."
 }

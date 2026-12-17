@@ -44,12 +44,13 @@ grep -q "SELFTEST FAIL" run-server/smoke-4.log run-server/smoke-5.log && fail "a
 echo "level 2: ok"
 
 # Level 2 after a human win: players come back as zombies, both sides topped up, time-out goes to the humans.
-tools/run_server.sh --fresh "zombietakeover selftest_level2 6" "sleep:8" "zombietakeover selftest_level2 7" "sleep:28" "zombietakeover selftest_level2 8" "sleep:3" "zombietakeover selftest_level2 9" >/dev/null
+tools/run_server.sh --fresh "zombietakeover selftest_level2 6" "sleep:8" "zombietakeover selftest_level2 7" "sleep:28" "zombietakeover selftest_level2 8" "sleep:3" "zombietakeover selftest_level2 9" "zombietakeover selftest_level2 10" "zombietakeover start" "sleep:6" "zombietakeover selftest_level2 11" >/dev/null
 cp $LOG run-server/smoke-6.log
 grep -E "SELFTEST (PASS|FAIL)" run-server/smoke-6.log | sed 's/.*\]: //'
 grep -q "SELFTEST FAIL" run-server/smoke-6.log && fail "a level 2 after-human-win check failed"
 grep -q "SELFTEST_L2 STEP 9 ok" run-server/smoke-6.log || fail "level 2 after a human win did not finish"
 grep -q "GAME OVER level=2 result=HUMANS" run-server/smoke-6.log || fail "the zombies' comeback running out of time did not go to the humans"
+grep -q "SELFTEST_L2 STEP 11 ok" run-server/smoke-6.log || fail "a new match in the same world did not start again"
 echo "level 2 after a human win: ok"
 
 tools/run_server.sh --fresh --level-type minecraft:normal "zombietakeover status" >/dev/null

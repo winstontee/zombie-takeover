@@ -21,7 +21,11 @@ public class MatchStatsScreen extends Screen {
     @Override
     protected void init() {
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(width / 2 - 60, height - 30, 120, 20).build());
+                .bounds(width / 2 - 125, height - 30, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.zombietakeover.stats.new_match"), b -> {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.zombietakeover.net.NewMatchPayload());
+                    onClose();
+                }).bounds(width / 2 + 5, height - 30, 120, 20).build());
     }
 
     @Override

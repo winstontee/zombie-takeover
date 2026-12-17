@@ -345,6 +345,114 @@ public class MatchManager extends SavedData {
     public static final ResourceLocation FRENZY_SPEED_ID = com.zombietakeover.ZombieTakeover.id("frenzy_speed");
     public static final ResourceLocation FRENZY_RANGE_ID = com.zombietakeover.ZombieTakeover.id("frenzy_range");
 
+    /**
+     * {@code /zombietakeover newmatch} or the end-screen button: anyone once the match is over, operators at any
+     * time. Returns true if the new match was set up.
+     */
+    public boolean requestNewMatch(boolean operator, @Nullable ServerPlayer asker) {
+        if (!NewMatch.allowed(state.started(), state.finished(), operator)) {
+            if (asker != null) {
+                asker.sendSystemMessage(Component.translatable(state.started() ? "message.zombietakeover.new_match_running" : "message.zombietakeover.new_match_none")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+            return false;
+        }
+        resetForNewMatch();
+        return true;
+    }
+
+    /**
+     * Resets the match in this world for a new game, as if nobody had picked a side yet: mobs, items and
+     * projectiles go, crates come back, the city's chests and barrels are emptied (the next start fills them), Level 2's underground is filled back in, scores and sides are cleared and
+     * players go back to the pick. Every block players built stays, and so do decorations (frames, paintings,
+     * armour stands, carts and boats). The next pick starts the match, which repopulates and refurnishes the city.
+     */
+    public void resetForNewMatch() {
+        boolean undergroundUsed = state.level() == 2;
+        for (ServerPlayer p : level.players()) {
+            removeZombieStats(p);
+            p.removeAllEffects();
+            p.clearFire();
+            if (!p.isCreative()) p.getInventory().clearContent();
+            p.setHealth(p.getMaxHealth());
+            p.getFoodData().setFoodLevel(20);
+            p.getFoodData().setSaturation(5f);
+        }
+        List<Entity> gone = new ArrayList<>();
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof Player) continue;
+            boolean mob = e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand);
+            if (mob || e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb
+                    || e instanceof net.minecraft.world.entity.projectile.Projectile) gone.add(e);
+        }
+        gone.forEach(Entity::discard);
+        if (undergroundUsed) restoreUnderground();
+        for (Lot lot : layout.lots()) {
+            if (!lot.isSupplySite()) continue;
+            var crate = lot.type() == LotType.DEPOT ? com.zombietakeover.registry.ModBlocks.AMMO_CRATE.get() : com.zombietakeover.registry.ModBlocks.FOOD_CRATE.get();
+            for (int[] c : layout.crates(lot)) level.setBlock(new BlockPos(c[0], CityBuilder.FLOOR_Y, c[1]), crate.defaultBlockState(), 3);
+        }
+        crateHits.clear();
+        for (BlockPos pos : containers()) {
+            if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container box) box.clearContent();
+        }
+
+        int ticks = Config.TIMER_MINUTES.get() * 60 * 20;
+        state.restore(false, ticks, ticks, MatchState.Result.NONE, MatchState.create(layout, ticks).cratesLeftView(), 1, false);
+        stats.restore(List.of(), 0, 0, 0);
+        momentum.restore(Momentum.Phase.OFFLINE, 0, new long[0]);
+        level2.reset();
+        populated = false;
+        residentsAtStart = 0;
+        waveTimer = 0;
+        waveCount = 0;
+        announcedEnd = false;
+        turretDestroyedAt = -1;
+        turretId = null;
+        turretActivations = 0;
+        frenzyAnnouncedLevel = 0;
+        ticksSinceLoad = 0;
+        level.getServer().tickRateManager().setFrozen(false);
+
+        for (ServerPlayer p : level.players()) {
+            stats.join(p.getUUID(), p.getGameProfile().getName());
+            if (!p.isCreative()) holdForPick(p);
+        }
+        broadcast(Component.translatable("message.zombietakeover.new_match").withStyle(ChatFormatting.GOLD));
+        LOG.info("NEW MATCH underground restored={}", undergroundUsed);
+        recount();
+        sync();
+        setDirty();
+    }
+
+    /** Fills Level 2's bunker, sewers and warehouse back in with what the world generator put there. */
+    private void restoreUnderground() {
+        int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        for (Long key : level2.underground().cells().keySet()) {
+            BlockPos pos = BlockPos.of(key);
+            net.minecraft.world.level.block.state.BlockState want = originalBlock(pos);
+            if (level.getBlockState(pos) == want) continue;
+            // Empty chests first, or replacing them spills their contents.
+            if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container c) c.clearContent();
+            level.setBlock(pos, want, flags);
+        }
+    }
+
+    /** The block the world generator put at {@code pos}: the city's own blocks, or the flat world's layers. */
+    public net.minecraft.world.level.block.state.BlockState originalBlock(BlockPos pos) {
+        int dy = pos.getY() - CityBuilder.FLOOR_Y;
+        if (dy >= -1 && dy <= CityBuilder.MAX_HEIGHT) {
+            var city = CityBuilder.blockAt(layout, pos.getX(), dy, pos.getZ());
+            if (city != null) return city;
+        }
+        if (level.getChunkSource().getGenerator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource flat) {
+            var layers = flat.settings().getLayers();
+            int i = pos.getY() - level.getMinBuildHeight();
+            if (i >= 0 && i < layers.size() && layers.get(i) != null) return layers.get(i);
+        }
+        return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+    }
+
     /** Selftest: run the once-a-second frenzy check now. */
     public void frenzyForTest() { frenzy(); }
 

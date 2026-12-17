@@ -58,7 +58,8 @@ public final class SelfTestCommand {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
         d.register(Commands.literal("zombietakeover")
                 .then(Commands.literal("side").executes(c -> side(c.getSource())))
-                .then(Commands.literal("creative").executes(c -> creative(c.getSource()))));
+                .then(Commands.literal("creative").executes(c -> creative(c.getSource())))
+                .then(Commands.literal("newmatch").executes(c -> newMatch(c.getSource()))));
         d.register(Commands.literal("zombietakeover") // admin and test commands: operators only
                 .then(Commands.literal("selftest").requires(ZombieTakeoverAdmin.OP).executes(c -> selftest(c.getSource())))
                 .then(Commands.literal("selftest_ai").requires(ZombieTakeoverAdmin.OP).executes(c -> selftestAi(c.getSource())))
@@ -67,7 +68,7 @@ public final class SelfTestCommand {
                 .then(Commands.literal("sim").requires(ZombieTakeoverAdmin.OP).executes(c -> sim(c.getSource())))
                 .then(Commands.literal("start").requires(ZombieTakeoverAdmin.OP).executes(c -> start(c.getSource())))
                 .then(Commands.literal("build_underground").requires(ZombieTakeoverAdmin.OP).executes(c -> buildUnderground(c.getSource())))
-                .then(Commands.literal("selftest_level2").requires(ZombieTakeoverAdmin.OP).then(Commands.argument("step", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 9))
+                .then(Commands.literal("selftest_level2").requires(ZombieTakeoverAdmin.OP).then(Commands.argument("step", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 11))
                         .executes(c -> Level2SelfTest.run(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "step"))))));
     }
 
@@ -667,6 +668,14 @@ public final class SelfTestCommand {
         if (m == null || !(src.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return 0;
         m.goCreative(p);
         return 1;
+    }
+
+    /** Anyone once the match is over, operators at any time: a new match in this world, builds kept. */
+    private static int newMatch(CommandSourceStack src) {
+        MatchManager m = MatchManager.get(src.getLevel());
+        if (m == null) { src.sendFailure(Component.literal("Not a Zombie City world")); return 0; }
+        var player = src.getEntity() instanceof net.minecraft.server.level.ServerPlayer p ? p : null;
+        return m.requestNewMatch(src.hasPermission(2), player) ? 1 : 0;
     }
 
     private static int start(CommandSourceStack src) {
