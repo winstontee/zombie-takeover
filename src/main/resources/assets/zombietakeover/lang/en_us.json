@@ -168,5 +168,6 @@
   "subtitles.zombietakeover.gun.auto_shotgun": "Auto shotgun fires",
   "subtitles.zombietakeover.gun.reload": "Gun reloads",
   "key.zombietakeover.reload": "Reload gun",
-  "hud.zombietakeover.reloading": "Reloading…"
+  "hud.zombietakeover.reloading": "Reloading…",
+  "message.zombietakeover.frenzy": "Only a few zombies are left, and they are in a frenzy: faster, and hunting the nearest human!"
 }

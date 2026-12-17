@@ -293,7 +293,18 @@ final class Level2SelfTest {
         check(src, !people.isEmpty() && under == 0 && armed > 0 && civArmed + people.stream().filter(p -> p instanceof Guard).count() > 0,
                 "survivors_released", people.size() + " people, " + under + " still underground, " + armed + " armed from the warehouse");
 
-        for (ZombieFollower z : zombies) z.discard();
+        // The last 15 frenzy: faster, and hunting the nearest human on the streets.
+        for (int i = 10; i < zombies.size(); i++) zombies.get(i).discard();
+        m.recount();
+        m.frenzyForTest();
+        List<? extends ZombieFollower> last = level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive);
+        long fast = last.stream().filter(z -> z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                .getModifier(com.zombietakeover.match.MatchManager.FRENZY_SPEED_ID) != null).count();
+        long hunting = last.stream().filter(z -> z.getTarget() != null && com.zombietakeover.entity.Sides.isHuman(z.getTarget())).count();
+        check(src, !last.isEmpty() && fast == last.size() && hunting == last.size(), "frenzy_hunts",
+                m.zombies() + " zombies left: " + fast + " frenzied, " + hunting + " hunting a human");
+
+        for (ZombieFollower z : level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive)) z.discard();
     }
 
     private static final java.util.UUID SWITCHER = java.util.UUID.fromString("5e1f7e57-0000-4000-8000-0000000002a4");

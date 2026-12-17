@@ -317,6 +317,7 @@ public class MatchManager extends SavedData {
         if (level.getGameTime() % 20 == 0) {
             keepInside();
             recount();
+            if (!(state.level() == 2 && level2.changingOver())) frenzy();
             for (ServerPlayer p : level.players()) if (isZombiePlayer(p)) p.getFoodData().setFoodLevel(20);
             sync();
             setDirty();
@@ -339,6 +340,59 @@ public class MatchManager extends SavedData {
             spawnWave();
         }
         if (state.tick(zombies, humans, ticksSinceLoad > COUNT_GRACE_TICKS) != MatchState.Result.NONE) end();
+    }
+
+    public static final ResourceLocation FRENZY_SPEED_ID = com.zombietakeover.ZombieTakeover.id("frenzy_speed");
+    public static final ResourceLocation FRENZY_RANGE_ID = com.zombietakeover.ZombieTakeover.id("frenzy_range");
+
+    /** Selftest: run the once-a-second frenzy check now. */
+    public void frenzyForTest() { frenzy(); }
+
+    private int frenzyAnnouncedLevel;
+
+    /**
+     * The last {@link Frenzy#THRESHOLD} zombies frenzy: every zombie mob is faster, can track across the whole city
+     * and goes for the nearest human on the streets. Ends (modifiers off) if the count climbs back above it.
+     */
+    private void frenzy() {
+        List<? extends ZombieFollower> followers = level.getEntities(ModEntities.ZOMBIE_FOLLOWER.get(), Mob::isAlive);
+        if (!Frenzy.active(zombies)) {
+            for (ZombieFollower z : followers) {
+                var speed = z.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (speed != null) speed.removeModifier(FRENZY_SPEED_ID);
+                var range = z.getAttribute(Attributes.FOLLOW_RANGE);
+                if (range != null) range.removeModifier(FRENZY_RANGE_ID);
+            }
+            return;
+        }
+        if (frenzyAnnouncedLevel != state.level()) {
+            frenzyAnnouncedLevel = state.level();
+            broadcast(Component.translatable("message.zombietakeover.frenzy").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+        }
+        List<LivingEntity> prey = new ArrayList<>();
+        prey.addAll(level.getEntities(ModEntities.CIVILIAN.get(), Mob::isAlive));
+        prey.addAll(level.getEntities(ModEntities.GUARD.get(), Mob::isAlive));
+        for (ServerPlayer p : level.players()) if (isHumanPlayer(p)) prey.add(p);
+        prey.removeIf(h -> !Frenzy.onStreet(h.getY(), CityBuilder.FLOOR_Y));
+        for (ZombieFollower z : followers) {
+            var speed = z.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed != null && !speed.hasModifier(FRENZY_SPEED_ID)) {
+                speed.addTransientModifier(new AttributeModifier(FRENZY_SPEED_ID, Frenzy.SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            }
+            var range = z.getAttribute(Attributes.FOLLOW_RANGE);
+            if (range != null && !range.hasModifier(FRENZY_RANGE_ID)) {
+                range.addTransientModifier(new AttributeModifier(FRENZY_RANGE_ID, Frenzy.FOLLOW_RANGE - range.getBaseValue(), AttributeModifier.Operation.ADD_VALUE));
+            }
+            LivingEntity t = z.getTarget();
+            if (t != null && t.isAlive() && Sides.isHuman(t)) continue;
+            LivingEntity nearest = null;
+            double best = Double.MAX_VALUE;
+            for (LivingEntity h : prey) {
+                double d = h.distanceToSqr(z);
+                if (d < best) { best = d; nearest = h; }
+            }
+            if (nearest != null) z.setTarget(nearest);
+        }
     }
 
     /** Selftest: run the once-a-second wall check now. */
